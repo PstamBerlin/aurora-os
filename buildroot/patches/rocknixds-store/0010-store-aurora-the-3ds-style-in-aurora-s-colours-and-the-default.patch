@@ -1,0 +1,254 @@
+diff --git a/store/src/eshop.c b/store/src/eshop.c
+index 5bf5f39..eac823f 100644
+--- a/store/src/eshop.c
++++ b/store/src/eshop.c
+@@ -1,3 +1,4 @@
++// Aurora OS: the dark colours moved to Aurora's violet (tools: the hue 258, the lightness kept), the default style.
+ // eshop.c: the 3DS style, laid out as the 3DS's own shop: a status bar, a banner, a ticker and a line under it on the
+ // top screen; on the bottom the Menu tab, a field, and two rows of tiles (the apps above, the categories below) with a
+ // speech bubble on the one under the cursor. All of it is drawn here: no pictures but the apps' own.
+@@ -11,11 +12,11 @@
+ #include <dirent.h>
+ #include <sys/statvfs.h>
+ 
+-#define E_TEXT   TH(0x4a4438, 0xe6ecf0)
+-#define E_DIM    TH(0x8d8670, 0x93a2ae)
+-#define E_ORANGE 0xf7861c
+-#define E_ORANGE2 0xffad3c
+-#define E_BLUE   0x28a4e8
++#define E_TEXT   TH(0x4a4438, 0xe6dff7)
++#define E_DIM    TH(0x8d8670, 0x9983ce)
++#define E_ORANGE 0xffb84d      /* Aurora OS: butter and violet instead of the shop's orange and blue */
++#define E_ORANGE2 0xffd86b
++#define E_BLUE   0x9d7bff
+ 
+ enum { C_SETTINGS = TAB_COUNT, CAT_N };
+ static const char *cat_names[CAT_N] = { "Games", "Apps", "Installed", "Updates", "Settings / Other" };
+@@ -114,7 +115,7 @@ static void free_space(char *o, size_t n) {
+ /* ---- the top screen ------------------------------------------------------------------------------------------------ */
+ static void status_bar(Surf *s) {
+     int W = s->w;
+-    vgrad(s, 0, 0, W, 18, TH(0xffffff, 0x243440), TH(0xe4e4e4, 0x16242f));
++    vgrad(s, 0, 0, W, 18, TH(0xffffff, 0x291851), TH(0xe4e4e4, 0x1c1038));
+     for (int i = 0; i < 4; i++) rr(s, 4 + i * 4, 12 - i * 3, 3, 3 + i * 3, 1, U.offline ? 0xb0b0b0 : E_BLUE, U.offline ? 0x909090 : 0x1478c0);
+     rr(s, 24, 3, 76, 13, 6, U.offline ? 0xb4b4b4 : 0x5cc4f8, U.offline ? 0x8a8a8a : 0x1c8cd4);
+     nt_center(s, F10, 62, 6, 0xffffff, U.offline ? "Offline" : "Internet");
+@@ -128,7 +129,7 @@ static void status_bar(Surf *s) {
+     time_t now = time(0); struct tm tm;
+     char t[40] = "";
+     if (localtime_r(&now, &tm)) strftime(t, sizeof t, "%m/%d (%a)  %H:%M", &tm);
+-    nt(s, F12, right - nt_w(F12, t), 5, TH(0x303030, 0xe0e0e0), t);
++    nt(s, F12, right - nt_w(F12, t), 5, TH(0x303030, 0xd9cdf3), t);
+ }
+ 
+ static void logo(Surf *s, int right, int y) {
+@@ -165,10 +166,10 @@ static void app_banner(Surf *s, const App *a, int y0, int y1) {
+ static void category_banner(Surf *s, int cat, int y0, int y1) {
+     int W = s->w, mid = (y0 + y1) / 2;
+     if (cat == C_SETTINGS) {
+-        vgrad(s, 0, y0, W, y1 - y0, TH(0xfffdf0, 0x0f1317), TH(0xf2ecd2, 0x0f1317));
++        vgrad(s, 0, y0, W, y1 - y0, TH(0xfffdf0, 0x100a1e), TH(0xf2ecd2, 0x100a1e));
+         bag(s, W * 2 / 3, mid + 10, 112, E_ORANGE2, 0xffffff);
+-        bag(s, W * 2 / 3, mid + 11, 96, TH(0xfff8e4, 0x0f1317), E_ORANGE2);
+-        wrench(s, W / 7, mid + 36, 58, E_ORANGE2, TH(0xfaf6e0, 0x0f1317));
++        bag(s, W * 2 / 3, mid + 11, 96, TH(0xfff8e4, 0x100a1e), E_ORANGE2);
++        wrench(s, W / 7, mid + 36, 58, E_ORANGE2, TH(0xfaf6e0, 0x100a1e));
+         nt(s, F14, 10, y0 + 10, E_TEXT, "Settings / Other");
+         return;
+     }
+@@ -186,8 +187,8 @@ void eshop_top(Surf *s) {
+     App *a = cur();
+     int title = U.page == PG_TITLE;
+     if (title && a) {
+-        vgrad(s, 0, y0, W, y1 - y0, TH(0xfffef4, 0x0f1317), TH(0xf0ebd0, 0x0f1317));
+-        vgrad(s, 0, y0, W, 20, TH(0xfdf8e0, 0x243440), TH(0xe8e0bc, 0x16242f));
++        vgrad(s, 0, y0, W, y1 - y0, TH(0xfffef4, 0x100a1e), TH(0xf0ebd0, 0x100a1e));
++        vgrad(s, 0, y0, W, 20, TH(0xfdf8e0, 0x291851), TH(0xe8e0bc, 0x1c1038));
+         nt(s, F14, 8, y0 + 5, E_TEXT, "Software information");
+         surf_clip(s, 0, y0 + 20, W, y1 - y0 - 20);
+         if (U.about || !a->shot.px) {
+@@ -216,8 +217,8 @@ void eshop_top(Surf *s) {
+         rr_blend(s, 0, y0, W, y1 - y0, 0, 0x000000, 70);
+     status_bar(s);
+     /* the ticker */
+-    vgrad(s, 0, y1, W, 24, TH(0xc4c4c0, 0x2e404e), TH(0x9c9c98, 0x1f2e39));
+-    hline(s, 0, W - 1, y1, TH(0xe8e8e4, 0x2c4c60));
++    vgrad(s, 0, y1, W, 24, TH(0xc4c4c0, 0x331d65), TH(0x9c9c98, 0x241548));
++    hline(s, 0, W - 1, y1, TH(0xe8e8e4, 0x392172));
+     char t[260];
+     snprintf(t, sizeof t, "%s", U.refreshing ? "Checking for updates..." :
+              U.row == 0 && a ? a->summary : "Welcome to the Banana Store. Everything here is free.");
+@@ -225,7 +226,7 @@ void eshop_top(Surf *s) {
+     int tw = nt_w(F14, t), x = tw <= W - 16 ? (W - tw) / 2 : W - U.frame % (tw + W);
+     nt(s, F14, x, y1 + 7, 0xffffff, t);
+     /* the line under it */
+-    vgrad(s, 0, H - 26, W, 26, TH(0xf8f4e0, 0x22313c), TH(0xe6dfc0, 0x15222c));
++    vgrad(s, 0, H - 26, W, 26, TH(0xf8f4e0, 0x26164c), TH(0xe6dfc0, 0x1b0f35));
+     free_space(t, sizeof t);
+     nt_center(s, F14, W / 2, H - 18, E_TEXT, t);
+     if (U.page_t < 8) rr_blend(s, 0, y0, W, y1 - y0, 0, TH(0xffffff, 0x000000), 200 - U.page_t * 25);
+@@ -241,8 +242,8 @@ void eshop_top(Surf *s) {
+ #define CAT_STEP 76
+ 
+ static void backdrop(Surf *s) {
+-    vgrad(s, 0, 0, s->w, s->h, TH(0xf1ecb4, 0x0f1317), TH(0xfffef2, 0x0f1317));
+-    vgrad(s, 0, s->h * 2 / 3, s->w, s->h / 3, TH(0xfaf6d4, 0x0f1317), TH(0xfffdee, 0x0f1317));
++    vgrad(s, 0, 0, s->w, s->h, TH(0xf1ecb4, 0x100a1e), TH(0xfffef2, 0x100a1e));
++    vgrad(s, 0, s->h * 2 / 3, s->w, s->h / 3, TH(0xfaf6d4, 0x100a1e), TH(0xfffdee, 0x100a1e));
+ }
+ 
+ static void orange_tab(Surf *s, int x, int y, int w, int h) {
+@@ -261,8 +262,8 @@ static void menu_tab(Surf *s) {
+ 
+ static void check_field(Surf *s) {      /* where the 3DS has its search: looking for updates */
+     int W = s->w;
+-    rr(s, 108, 4, W - 148, 23, 3, TH(0xffffff, 0x1d2830), TH(0xffffff, 0x1d2830));
+-    rr_ring(s, 108, 4, W - 148, 23, 3, 2, TH(0xbab478, 0x34566c), 255);
++    rr(s, 108, 4, W - 148, 23, 3, TH(0xffffff, 0x20123f), TH(0xffffff, 0x20123f));
++    rr_ring(s, 108, 4, W - 148, 23, 3, 2, TH(0xbab478, 0x422682), 255);
+     nt_fit(s, F12, 116, 11, W - 164, E_DIM, U.refreshing ? "Checking..." : "Check for updates");
+     orange_tab(s, W - 34, -10, 46, 39);
+     float spin = U.refreshing ? U.frame * 0.15f : 0;
+@@ -291,9 +292,9 @@ static void cursor_frame(Surf *s, int x, int y, int w) {
+ static void bubble(Surf *s, int y, int tail_h, const char *str) {
+     int W = s->w, w = MIN(W - 16, nt_w(F14, str) + 28);
+     rr_blend(s, (W - w) / 2 + 1, y + 2, w, 23, 8, 0x000000, 40);
+-    rr(s, (W - w) / 2, y, w, 23, 8, TH(0xffffff, 0x293640), TH(0xffffff, 0x293640));
+-    rr_ring(s, (W - w) / 2, y, w, 23, 8, 1, TH(0xcfc8a0, 0x34566c), 255);
+-    tri(s, W / 2, tail_h < 0 ? y : y + 22, 7, tail_h, TH(0xffffff, 0x293640));
++    rr(s, (W - w) / 2, y, w, 23, 8, TH(0xffffff, 0x2b1a55), TH(0xffffff, 0x2b1a55));
++    rr_ring(s, (W - w) / 2, y, w, 23, 8, 1, TH(0xcfc8a0, 0x422682), 255);
++    tri(s, W / 2, tail_h < 0 ? y : y + 22, 7, tail_h, TH(0xffffff, 0x2b1a55));
+     nt_fit_center(s, F14, W / 2, y + 7, w - 16, E_TEXT, str);
+ }
+ 
+@@ -316,12 +317,12 @@ static void list_bottom(Surf *s) {
+         int on = i == sel, sz = on ? APP_SZ : APP_SZ - 6, x = cx - sz / 2, y = APP_CY - sz / 2;
+         if (on && on_apps) cursor_frame(s, x, y, sz);
+         rr_blend(s, x + 1, y + 3, sz, sz, 9, 0x000000, 35);
+-        rr(s, x, y, sz, sz, 9, TH(0xffffff, 0x293640), TH(0xf0f0ec, 0x1d2830));
++        rr(s, x, y, sz, sz, 9, TH(0xffffff, 0x2b1a55), TH(0xf0f0ec, 0x20123f));
+         icon_box(s, a, cx - 32, APP_CY - 32, 2);
+         if (!on_apps) {
+-            rr_blend(s, x, y, sz, sz, 9, TH(0xfaf6d4, 0x0f1317), 110);
++            rr_blend(s, x, y, sz, sz, 9, TH(0xfaf6d4, 0x100a1e), 110);
+             nt_fit_center(s, F12, cx, APP_CY + APP_SZ / 2 + 8, APP_STEP - 8, E_DIM, a->name);
+-        } else if (!on) nt_fit_center(s, F12, cx, APP_CY + APP_SZ / 2 + 14, APP_STEP - 8, TH(0xb4ac8c, 0x566672), a->name);
++        } else if (!on) nt_fit_center(s, F12, cx, APP_CY + APP_SZ / 2 + 14, APP_STEP - 8, TH(0xb4ac8c, 0x573c96), a->name);
+         ribbon(s, a, cx, y - 8);
+     }
+     /* the categories */
+@@ -332,10 +333,10 @@ static void list_bottom(Surf *s) {
+         if (on && !on_apps) cursor_frame(s, x, y, CAT_SZ);
+         uint32_t c = cat_cols[i];
+         rr_blend(s, x + 1, y + 3, CAT_SZ, CAT_SZ, 9, 0x000000, 35);
+-        rr(s, x, y, CAT_SZ, CAT_SZ, 9, i == C_SETTINGS ? TH(c, 0x293640) : col_add(c, 0x1c1c1c), i == C_SETTINGS ? TH(0xf0f0ec, 0x1d2830) : c);
++        rr(s, x, y, CAT_SZ, CAT_SZ, 9, i == C_SETTINGS ? TH(c, 0x293640) : col_add(c, 0x1c1c1c), i == C_SETTINGS ? TH(0xf0f0ec, 0x20123f) : c);
+         glyph(s, i, cx, CAT_CY - 7, 2, 0xffffff);
+         nt_center(s, F10, cx, CAT_CY + 19, i == C_SETTINGS ? E_TEXT : 0xffffff, cat_short[i]);
+-        if (i != U.tab && on_apps) rr_blend(s, x, y, CAT_SZ, CAT_SZ, 9, TH(0xfffdee, 0x0f1317), 60);
++        if (i != U.tab && on_apps) rr_blend(s, x, y, CAT_SZ, CAT_SZ, 9, TH(0xfffdee, 0x100a1e), 60);
+         if (i == TAB_UPDATES && nup) {
+             char nb[8]; snprintf(nb, sizeof nb, "%d", nup);
+             disc(s, x + CAT_SZ - 3, y + 3, 9, 0xe83428, 255);
+@@ -357,7 +358,7 @@ static void title_bottom(Surf *s) {
+     menu_tab(s);
+     if (!a) return;
+     rr_blend(s, 9, 37 + OY, W - 16, 78, 8, 0x000000, 30);
+-    rr(s, 8, 35 + OY, W - 16, 78, 8, TH(0xffffff, 0x232f38), TH(0xfaf9f2, 0x1b252d));
++    rr(s, 8, 35 + OY, W - 16, 78, 8, TH(0xffffff, 0x25154a), TH(0xfaf9f2, 0x1d113b));
+     icon_box(s, a, 16, 42 + OY, 2);
+     nt_fit(s, F14, 90, 44 + OY, W - 106, E_TEXT, a->name);
+     nt_fit(s, F12, 90, 62 + OY, W - 106, E_DIM, a->dev);
+@@ -370,15 +371,15 @@ static void title_bottom(Surf *s) {
+     int go = a->state == ST_INSTALL || a->state == ST_UPDATE;
+     int g = go ? (int)(sinf(U.frame * 0.11f) * 1.4f + 3.5f) : 0;
+     if (go) rr_blend(s, 40 - g, 128 + OY - g, W - 80 + g * 2, 44 + g * 2, 14, E_ORANGE2, 110);
+-    rr(s, 40, 128 + OY, W - 80, 44, 10, go ? E_ORANGE2 : TH(0xeeead4, 0x232f38), go ? E_ORANGE : TH(0xdcd7bc, 0x1b252d));
++    rr(s, 40, 128 + OY, W - 80, 44, 10, go ? E_ORANGE2 : TH(0xeeead4, 0x25154a), go ? E_ORANGE : TH(0xdcd7bc, 0x1d113b));
+     nt_center(s, F18, W / 2, 143 + OY, go ? 0xffffff : E_DIM, button_word(a));
+     nt_center(s, F10, W / 2, 184 + OY, E_DIM, "SELECT: description");
+     orange_tab(s, -12, H - 30, 100, 42);
+     nt_center(s, F14, 42, H - 20, 0xffffff, "Back");
+     if (a->have[0] && strcmp(a->id, "store")) {
+-        rr(s, W - 88, H - 30, 100, 42, 10, TH(0xffffff, 0x293640), TH(0xeceade, 0x1d2830));
+-        rr_ring(s, W - 88, H - 30, 100, 42, 10, 1, TH(0xc4bea0, 0x34566c), 255);
+-        nt_center(s, F14, W - 43, H - 20, TH(0xc8382c, 0xff8072), "Remove");
++        rr(s, W - 88, H - 30, 100, 42, 10, TH(0xffffff, 0x2b1a55), TH(0xeceade, 0x20123f));
++        rr_ring(s, W - 88, H - 30, 100, 42, 10, 1, TH(0xc4bea0, 0x422682), 255);
++        nt_center(s, F14, W - 43, H - 20, TH(0xc8382c, 0xb4a0e3), "Remove");
+     }
+ }
+ 
+@@ -389,8 +390,8 @@ void eshop_bottom(Surf *s) {
+ }
+ 
+ static void dlg_button(Surf *s, int x, int w, const char *word, int primary) {
+-    rr(s, x, DLG_BTN_Y, w, DLG_BTN_H, 8, primary ? E_ORANGE2 : TH(0xffffff, 0x293640), primary ? E_ORANGE : TH(0xe8e4d4, 0x1d2830));
+-    rr_ring(s, x, DLG_BTN_Y, w, DLG_BTN_H, 8, 1, primary ? 0xd86c08 : TH(0xbcb696, 0x34566c), 255);
++    rr(s, x, DLG_BTN_Y, w, DLG_BTN_H, 8, primary ? E_ORANGE2 : TH(0xffffff, 0x2b1a55), primary ? E_ORANGE : TH(0xe8e4d4, 0x20123f));
++    rr_ring(s, x, DLG_BTN_Y, w, DLG_BTN_H, 8, 1, primary ? 0xd86c08 : TH(0xbcb696, 0x422682), 255);
+     nt_center(s, F14, x + w / 2, DLG_BTN_Y + 9, primary ? 0xffffff : E_TEXT, word);
+ }
+ 
+@@ -399,17 +400,17 @@ void eshop_overlay(Surf *s) {
+     if (U.picker || U.confirm || U.modal) rr_blend(s, 0, 0, W, H, 0, 0x000000, 125);
+     if (U.picker) {
+         int x = (W - PICK_W) / 2;
+-        rr(s, x, PICK_TOP, PICK_W, PICK_H, 10, TH(0xfffdf2, 0x1f2931), TH(0xf4efd4, 0x171f26));
++        rr(s, x, PICK_TOP, PICK_W, PICK_H, 10, TH(0xfffdf2, 0x211341), TH(0xf4efd4, 0x190e32));
+         nt_center(s, F14, W / 2, PICK_TOP + 11, E_TEXT, "Menu");
+         for (int i = 0; i < PICK_N; i++) {
+             int on = i == U.picker_sel;
+-            rr(s, x + 10, PICK_Y(i), PICK_W - 20, 24, 7, on ? E_ORANGE2 : TH(0xffffff, 0x293640), on ? E_ORANGE : TH(0xeeebdc, 0x1d2830));
++            rr(s, x + 10, PICK_Y(i), PICK_W - 20, 24, 7, on ? E_ORANGE2 : TH(0xffffff, 0x2b1a55), on ? E_ORANGE : TH(0xeeebdc, 0x20123f));
+             nt_center(s, F12, W / 2, PICK_Y(i) + 8, on ? 0xffffff : E_TEXT, style_name(i));
+             if (i == U.style) disc(s, x + 22, PICK_Y(i) + 12, 3.5f, on ? 0xffffff : E_ORANGE, 255);
+         }
+     } else if (U.confirm || U.modal) {
+         int top = H / 2 - 62;
+-        rr(s, 14, top, W - 28, 124, 10, TH(0xfffdf4, 0x1f2931), TH(0xf6f2dc, 0x171f26));
++        rr(s, 14, top, W - 28, 124, 10, TH(0xfffdf4, 0x211341), TH(0xf6f2dc, 0x190e32));
+         char title[120], body[300];
+         int st = JOB_IDLE;
+         if (U.confirm) {
+@@ -418,7 +419,7 @@ void eshop_overlay(Surf *s) {
+             snprintf(body, sizeof body, "Its tile leaves the menu. Its saves and settings stay on the card.");
+         } else st = job_text(title, sizeof title, body, sizeof body);
+         nt_fit_center(s, F14, W / 2, top + 14, W - 48, E_TEXT, title);
+-        nt_wrap(s, F12, 28, top + 36, W - 56, 3, st == JOB_FAILED ? TH(0xc8382c, 0xff8072) : E_DIM, body);
++        nt_wrap(s, F12, 28, top + 36, W - 56, 3, st == JOB_FAILED ? TH(0xc8382c, 0xb4a0e3) : E_DIM, body);
+         if (U.confirm) {
+             dlg_button(s, 28, W / 2 - 32, "No", 0);
+             dlg_button(s, W / 2 + 4, W / 2 - 32, "Yes", 1);
+diff --git a/store/src/main.c b/store/src/main.c
+index 319d209..7092601 100644
+--- a/store/src/main.c
++++ b/store/src/main.c
+@@ -120,7 +120,7 @@ void quit_store(void) { stop = 1; }
+ 
+ /* ---- the styles ---------------------------------------------------------------------------------------------------- */
+ static const char *style_ids[STYLE_COUNT] = { "banana", "3ds", "dsi" };
+-static const char *style_names[STYLE_COUNT] = { "Banana", "3DS style", "DSi style" };
++static const char *style_names[STYLE_COUNT] = { "Classic", "Aurora", "DSi style" };   /* Aurora OS: the 3DS style in Aurora's colours */
+ 
+ static int style_of(const char *s) {
+     for (int i = 0; i < STYLE_COUNT; i++) if (!strncmp(s, style_ids[i], strlen(style_ids[i]))) return i;
+@@ -150,7 +150,7 @@ static void style_load(void) {
+         FILE *f = fopen(path, "r");
+         if (f) { if (!fgets(b, sizeof b, f)) b[0] = 0; fclose(f); }
+     }
+-    set_style(style_of(b));
++    set_style(b[0] ? style_of(b) : STYLE_3DS);   /* Aurora OS: Aurora (the 3DS style) until another is picked */
+     char d[8] = "";
+     const char *de = getenv("STORE_DARK");
+     if (de && *de) snprintf(d, sizeof d, "%s", de);
+@@ -159,7 +159,7 @@ static void style_load(void) {
+         FILE *f = fopen(path, "r");
+         if (f) { if (!fgets(d, sizeof d, f)) d[0] = 0; fclose(f); }
+     }
+-    U.dark = d[0] == '1';
++    U.dark = d[0] ? d[0] == '1' : 1;   /* Aurora OS: dark (Aurora's violet) until switched off */
+ }
+ 
+ static void dark_save(void) {
