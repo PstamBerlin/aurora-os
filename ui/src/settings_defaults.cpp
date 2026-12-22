@@ -28,6 +28,7 @@ namespace banana
 
 		// each list ends in nullptr: valid() walks it to the end
 		const char* const ON_OFF[] = { "on", "off", nullptr };
+		const char* const GAME_SPEED[] = { "normal", "fast", nullptr };	// Aurora OS
 		// nds_companion also takes test: the DS Pokémon companion's test page for any game (developer use)
 		const char* const NDS_COMPANION[] = { "off", "on", "test", nullptr };
 		const char* const SOUNDS[] = { "on", "quiet", "off", nullptr };
@@ -67,7 +68,8 @@ namespace banana
 		const KeyDef KEYS[] = {
 			{ "accent", "yellow", ENUM, ACCENTS, 0, 0 },
 			{ "accent_text", "auto", ENUM, ACCENT_TEXT, 0, 0 },
-			{ "theme", "dark", TEXT, nullptr, 0, 0 },
+			{ "theme", "user:aurora-os", TEXT, nullptr, 0, 0 },	// Aurora OS: its own theme first
+			{ "game_speed", "normal", ENUM, GAME_SPEED, 0, 0 },
 			{ "motion", "on", ENUM, ON_OFF, 0, 0 },
 			{ "ds_cart_art", "box", ENUM, DS_CART_ART, 0, 0 },
 			{ "homesync_games", "all", ENUM, ALL_CHOSEN, 0, 0 },

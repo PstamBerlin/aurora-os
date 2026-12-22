@@ -28,7 +28,13 @@ cpu() {   # cpu <governor> <max kHz> [min kHz]
     echo $1 > $CPU/scaling_governor
 }
 gpu() { [ -n "$GPU" ] && echo $1 > $GPU/governor 2>/dev/null; }
-case $1 in
+# Aurora OS: Settings > Sleep & power > Game speed: Fast puts every game's profile (not the menu's, not the DS's own
+# governor) on "performance" (read with the shell's own read: no programs run)
+P=$1
+case $P in powersave|balanced|steady)
+    while IFS=' =' read -r k v; do [ "$k" = game_speed ] && [ "$v" = fast ] && P=performance; done 2>/dev/null < /data/banana/settings.conf ;;
+esac
+case $P in
 ui)           cpu schedutil $hi; gpu powersave ;;   # (schedutil: the top clock only while an animation draws)
 powersave)    cap 1416000; cpu schedutil $best; gpu simple_ondemand ;;
 balanced)     cpu schedutil $hi; gpu simple_ondemand ;;
