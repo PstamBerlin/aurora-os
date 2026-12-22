@@ -582,7 +582,7 @@ namespace banana
 		// the Theme options page (Look & sound > Theme options): what the theme chosen above does
 		{
 			const char* TO = "Theme options";
-			add(TO, "picture", "Accent colour", "The colour of the selection, the logo and the boot animation's banana.", menu, "accent",
+			add(TO, "picture", "Accent colour", "The colour of the selection, the logo and the boot animation's star.", menu, "accent",
 				{ "Yellow", "Orange", "Blue", "Red", "Green", "Purple", "Pink" }, { "yellow", "orange", "blue", "red", "green", "purple", "pink" });
 			add(TO, "picture", "Text on accent", "The colour of the text on the selection.", menu, "accent_text",
 				{ "Auto", "Dark", "Light" }, { "auto", "dark", "light" });
@@ -647,7 +647,7 @@ namespace banana
 		}
 		add(D, "picture", "Battery", "How the battery shows on the top screen.", menu, "battery", { "Icon", "Icon and %" }, { "icon", "percent" });
 		hint({ "Just the battery icon.", "The icon, and how full it is in percent." });
-		add(D, "picture", "Boot animation", "The bananas and the cartridge as the handheld starts.", menu, "splash", { "On", "Off" }, { "on", "off" });
+		add(D, "picture", "Boot animation", "The star, the name and the cartridge as the handheld starts.", menu, "splash", { "On", "Off" }, { "on", "off" });
 		hint({ "Plays as it starts, and backwards as it shuts down.", "Goes straight to the menu, and straight to black." });
 		const char* P = "Sleep & power";
 		add(P, "moon", "Sleep when idle", "Puts the handheld to sleep when you leave it alone. Your game pauses.", power, "autosleep_minutes",
@@ -674,7 +674,7 @@ namespace banana
 		const char* N = "Nintendo DS";
 		add(N, "nds", "Emulator", "Which emulator plays DS games. X on a game picks one for that game only.",
 			menu, "nds_emulator", { "SuperDrastic", "BananaDS" }, { "superdrastic", "bananads" });
-		items.back().hints = { "DraStic: the fastest. Its own settings are in Emulator configurations.", "Banana's own, built on melonDS: the most accurate. Its own settings are in Emulator configurations." };
+		items.back().hints = { "DraStic: the fastest. Its own settings are in Emulator configurations.", "Aurora OS's own, built on melonDS: the most accurate. Its own settings are in Emulator configurations." };
 		add(N, "nds", "Quick resume", "What quitting a game does.",
 			menu, "quick_resume", { "Off", "On" }, { "off", "on" });
 		items.back().hints = { "Quitting ends the game. Next time it starts from its title screen.", "Quitting keeps your place, even through a shutdown. Next time the game carries on from there." };
@@ -793,7 +793,7 @@ namespace banana
 		items.back().hints = { "Quitting ends the game. Next time it starts from its title screen.", "Quitting keeps your place. Next time the game carries on from there (not in Hardcore)." };
 		add(O, "gamepad", "Frontend", "What runs the systems other than the DS, N64 and PlayStation.",
 			menu, "ra_frontend", { "Auto", "BananaFront", "RetroArch" }, { "auto", "bananafront", "retroarch" });
-		items.back().hints = { "BananaFront for the systems tested on it, RetroArch for the rest.", "BananaOS's own: lighter on the battery and quicker to start, with RetroArch's saves and settings.", "Always RetroArch, with its own menu and Core Downloader." };
+		items.back().hints = { "BananaFront for the systems tested on it, RetroArch for the rest.", "Aurora OS's own: lighter on the battery and quicker to start, with RetroArch's saves and settings.", "Always RetroArch, with its own menu and Core Downloader." };
 		add(O, "gamepad", "Second screen", "What the other screen shows while a game plays.", "", "ra_second", {}, {}, Item::PAGE);
 		add(O, "picture", "Picture & sound", "Shader, screen border, VSync and audio latency for RetroArch games.", "", "ra_picture", {}, {}, Item::PAGE);
 		{
@@ -877,7 +877,7 @@ namespace banana
 				{
 					const char* help = id == "gba"
 						? "The emulator for GBA games. gpSP: the fastest. mGBA: the most accurate, and the one RetroAchievements accepts for hardcore. Cores downloaded with RetroArch's Core Downloader (its Online Updater) are listed here too."
-						: "The emulator (RetroArch core) for this system's games: the first is BananaOS's own. Cores downloaded with RetroArch's Core Downloader (its Online Updater) are listed here too.";
+						: "The emulator (RetroArch core) for this system's games: the first is Aurora OS's own. Cores downloaded with RetroArch's Core Downloader (its Online Updater) are listed here too.";
 					add(S, "gamepad", "Emulator", help, menu, ("core." + id).c_str(), names, values);
 				}
 				// a value of its own, or the general one (general: that row's key)
@@ -1027,7 +1027,7 @@ namespace banana
 		add(S, "gear", "Apps in play time", "Whether the time spent in apps (the Store, Activity, Banana Player, PortMaster and the other Store apps) counts as play time, in the menu and in Activity. Games and ports always count.",
 			menu, "playtime_apps", { "Counted", "Not counted" }, { "on", "off" });
 		items.back().hints = { "Apps count as play time, as games do.", "Only games count. Time already counted stays." };
-		add(S, "gear", "Updates", "New versions of Banana: checking, installing, and going back.", "", "sys_updates", {}, {}, Item::PAGE);
+		add(S, "gear", "Updates", "New versions of Aurora OS: checking, installing, and going back.", "", "sys_updates", {}, {}, Item::PAGE);
 		add(D, "picture", "Scrape artworks", "Covers, logos and title screens: fetch them, for the systems you pick.", "", "sys_boxart", {}, {}, Item::PAGE);
 		// the account the first-time setup asks for, here too (#56: skipped there, logging in meant the whole setup again):
 		// A types its name, then its password, and the site says at once whether they work (startRaCheck)
@@ -1040,7 +1040,7 @@ namespace banana
 			add(UP, "gear", "Test versions", "Whether the update check counts test versions.",
 				menu, "update_prerelease", { "Included", "Left out" }, { "on", "off" });
 			items.back().hints = { "Test versions count. Every release so far is one.", "Only stable versions." };
-			add(UP, "gear", "Update check", "When Banana looks for a new version. Nothing downloads without you.",
+			add(UP, "gear", "Update check", "When Aurora OS looks for a new version. Nothing downloads without you.",
 				menu, "update_daily", { "When asked", "Daily" }, { "off", "on" });
 			items.back().hints = { "Only when you choose Check for updates.", "Also once a day, when Wi-Fi connects." };
 			add(UP, "gear", "Previous version", "Restarts into the version from before the last update. Press A twice.", "", "switch", { "" }, { "" }, Item::ACTION);
@@ -1166,7 +1166,7 @@ namespace banana
 			add(DB, "nds", "Swap X and Y", "Swaps X and Y in both DS emulators, for hands used to the other layout.",
 				menu, "nds_swap_xy", { "Off", "On" }, { "off", "on" });
 			items.back().hints = { "X and Y as printed.", "X presses Y, Y presses X." };
-			add(DB, "nds", "Reset buttons", "L2, R2, L3 and R3 back to Banana's, A, B, X and Y as printed. Press A twice.",
+			add(DB, "nds", "Reset buttons", "L2, R2, L3 and R3 back to Aurora OS's, A, B, X and Y as printed. Press A twice.",
 				"", "nds-reset-ds-buttons", { "" }, { "" }, Item::ACTION);
 		}
 		const char* PW = "Power";
@@ -1347,7 +1347,7 @@ namespace banana
 			for (auto& a : list) { it.names.push_back(a.name); it.values.push_back(a.value); }
 			if (own) { it.names = { "From the theme" }; it.values = { getConfValue(it.file, "accent", "yellow") }; }
 			it.help = own ? "This theme sets its own accent colour. Pick Dark, Light or a theme without one to choose it here."
-				: "The colour of the selection, the logo and the boot animation's banana.";
+				: "The colour of the selection, the logo and the boot animation's star.";
 		}
 		if (it.kind == Item::BRIGHTNESS)
 		{
@@ -1456,7 +1456,7 @@ namespace banana
 			if (fd >= 0) ::close(fd);
 		}
 		std::ostringstream a;
-		a << "Banana " << (version.empty() ? "dev" : version) << (slot.empty() ? "" : " (slot " + slot + ")") << " on the " << (model.empty() ? "handheld" : model) << ". ";
+		a << "Aurora OS " << (version.empty() ? "dev" : version) << (slot.empty() ? "" : " (slot " + slot + ")") << " on the " << (model.empty() ? "handheld" : model) << ". ";
 		if (battery >= 0) a << "Battery " << battery << "%. ";
 		if (space[0]) a << "Card: " << space << ". ";
 		// the kernel too (#70): its version as uname gives it
@@ -1464,7 +1464,7 @@ namespace banana
 		if (uname(&un) == 0) a << "Linux " << un.release << ".";
 		// RetroArch's version: it comes with BananaOS's updates (its Online Updater doesn't update RetroArch itself)
 		std::string ra = readLine("/usr/share/retroarch/version");
-		if (!ra.empty()) a << " RetroArch " << ra << ", updated with BananaOS.";
+		if (!ra.empty()) a << " RetroArch " << ra << ", updated with Aurora OS.";
 		about = a.str();
 
 		// System > About's facts, as a phone's About lists them: a line each, the label then its value
@@ -1880,7 +1880,7 @@ namespace banana
 				build();
 				for (auto& x : items) load(x);
 				for (size_t i = 0; i < items.size(); i++) if (items[i].key == key) sel = (int)i;
-				message = rc == 0 ? (key == "nds-reset-buttons" ? "DraStic's buttons are Banana's again." : key == "nds-reset-ds-buttons" ? "L2, R2, L3 and R3 are Banana's again." : "Back to Banana's settings.")
+				message = rc == 0 ? (key == "nds-reset-buttons" ? "DraStic's buttons are Aurora OS's again." : key == "nds-reset-ds-buttons" ? "L2, R2, L3 and R3 are Aurora OS's again." : "Back to Banana's settings.")
 					: out.empty() ? "Couldn't reset: the card may be read-only." : out;
 				return CHANGED;
 			}
@@ -1892,7 +1892,7 @@ namespace banana
 				if (p) { char ln[256]; while (fgets(ln, sizeof ln, p)) out += ln; }
 				bool ok = p && pclose(p) == 0;
 				while (!out.empty() && out.back() == '\n') out.pop_back();
-				message = ok ? "RetroArch is back to Banana's settings. The old ones are in " + out + " on the card." : out.empty() ? "RetroArch couldn't be reset." : out;
+				message = ok ? "RetroArch is back to Aurora OS's settings. The old ones are in " + out + " on the card." : out.empty() ? "RetroArch couldn't be reset." : out;
 				for (auto& x : items) if (x.file.find("retroarch.cfg") != std::string::npos) load(x);
 				return MOVED;
 			}
@@ -3168,7 +3168,7 @@ namespace banana
 		if (cur.kind == Item::INFO && cur.key != "hk") help = about;	// (Hotkeys' rows have their own)
 		if (cur.key == "wifi") help = "Wi-Fi: " + wifiInfo + ". Network, below, joins one; networks can also be written in banana/wifi.conf on a computer (see banana/README.txt).";
 		if (cur.key == "ssh")
-			help = "For working on Banana itself: ssh root@" + (ip.empty() ? std::string("<address>") : ip) +
+			help = "For working on Aurora OS itself: ssh root@" + (ip.empty() ? std::string("<address>") : ip) +
 				", with the public keys in banana/ssh/authorized_keys on the card (no passwords). Files: sftp and scp too, or File sharing.";
 		if (cur.key == "hs_server")
 		{
@@ -4877,7 +4877,7 @@ namespace banana
 			int pc = t > 0 ? (int)std::min<long long>(100, a * 100 / t) : 0;
 			tag = std::to_string(pc) + "% · " + mb(a) + " of " + mb(t) + " MB";
 			act = "Cancel";
-			return "Downloading Banana " + online.latest;
+			return "Downloading Aurora OS " + online.latest;
 		}
 		if (onlineNewer())
 		{
@@ -4885,12 +4885,12 @@ namespace banana
 			{
 				tag = armed == 2000 ? "Press A again" : "Downloaded";
 				act = armed == 2000 ? "Confirm" : "Install";
-				return "Install Banana " + online.latest;
+				return "Install Aurora OS " + online.latest;
 			}
 			long long have = partialBytes();
 			tag = have > 0 && online.size > 0 ? "Resume: " + mb(have) + " of " + mb(online.size) + " MB" : mb(online.size) + " MB";
 			act = "Download";
-			return "Download Banana " + online.latest;
+			return "Download Aurora OS " + online.latest;
 		}
 		act = "Check";
 		if (online.state == "current") tag = "Up to date";
@@ -5536,7 +5536,7 @@ namespace banana
 			if (armed != 4000 + i) { armed = 4000 + i; return MOVED; }
 			armed = -1;
 			std::string v = pkgs[i].version;
-			message = deletePkg(i) ? "Banana " + v + "'s package deleted from banana/updates." : "Banana " + v + "'s package couldn't be deleted.";
+			message = deletePkg(i) ? "Aurora OS " + v + "'s package deleted from banana/updates." : "Aurora OS " + v + "'s package couldn't be deleted.";
 			listPkgs();
 			usel = std::min(usel, 1 + (int)pkgs.size()); utop = std::min(utop, std::max(0, usel - ROWS + 1));
 			return MOVED;
@@ -5655,7 +5655,7 @@ namespace banana
 			else
 			{
 				const Pkg& k = pkgs[i - 2];
-				name = "Banana " + k.version;
+				name = "Aurora OS " + k.version;
 				hot = armed == 1000 + i - 2 || armed == 4000 + i - 2 || (armed == 5000 && pkgOld(k));
 				tag = armed == 1000 + i - 2 ? "Press A again" : armed == 4000 + i - 2 ? "Press Y again: delete" : armed == 5000 && pkgOld(k) ? "Press X again: remove" : (k.board == board || board.empty() || k.board == "universal" ? (k.board == "universal" ? std::string("for both handhelds") : "for the " + k.board) : "not for this handheld");
 			}
@@ -6972,7 +6972,7 @@ namespace banana
 		else if (ustatus == "verifying") { pct = 94; step = "Checking what was written"; }
 		else { pct = 3; step = "Unpacking and checking the package"; }
 		const std::string title = updated ? "Update ready" : failed ? "Update failed" : "Installing update";
-		const std::string ver = "Banana " + (installVersion.empty() ? std::string("update") : installVersion);
+		const std::string ver = "Aurora OS " + (installVersion.empty() ? std::string("update") : installVersion);
 		auto centred = [&](const std::string& t, bool medium, float size, float top, const Color& c)
 		{
 			float w = text(t, medium, size, 0, 0, c, false, 0, true);
@@ -7018,9 +7018,9 @@ namespace banana
 	static const char* GAME_EMUS[] = { "", "superdrastic", "bananads" };
 	static const char* GAME_EMU_NAMES[] = { "", "SuperDrastic", "BananaDS" };
 	// a Game Boy Advance game's own emulator (banana/gba-per-game.conf, read by banana-ui as it starts the game: gbarun.h,
-	// #322): the list's line, Banana's own (RetroArch, the game panel and its companions), or GBA DS (kyannon/gba-ds)
+	// #322): the list's line, Aurora OS's own (RetroArch, the game panel and its companions), or GBA DS (kyannon/gba-ds)
 	static const char* GBA_EMUS[] = { "", "banana", "gbads" };
-	static const char* GBA_EMU_NAMES[] = { "", "BananaOS's (game panel)", "GBA DS" };
+	static const char* GBA_EMU_NAMES[] = { "", "Aurora OS's (game panel)", "GBA DS" };
 	// GBA DS on the card (the Store's, or unzipped into roms/ports by hand): the row is there only then
 	static bool gbadsOnCard()
 	{
@@ -7567,11 +7567,11 @@ namespace banana
 		const bool plus = board_() == "rgds-plus";
 		if (row >= PG_RA && row - PG_RA < (int)pgRa.size()) return pgRa[row - PG_RA].help;
 		return row == PG_GBA
-				? "GBA DS: kyannon's emulator, its map or HUD on the bottom screen for the games it supports. BananaOS's: RetroArch "
+				? "GBA DS: kyannon's emulator, its map or HUD on the bottom screen for the games it supports. Aurora OS's: RetroArch "
 				  "on one screen and the game panel on the other, with the Pokémon and game companions. As the list: the Game Boy "
-				  "Advance list's own way; with GBA DS switched on there, a game a companion is for still gets BananaOS's."
+				  "Advance list's own way; with GBA DS switched on there, a game a companion is for still gets Aurora OS's."
 				: row == PG_EMU
-				? "SuperDrastic: DraStic onto both panels, the fastest. BananaDS: Banana's own emulator (melonDS's core), the most "
+				? "SuperDrastic: DraStic onto both panels, the fastest. BananaDS: Aurora OS's own emulator (melonDS's core), the most "
 				  "accurate. The choice is for this game only; the others follow Settings > Nintendo DS > Emulator."
 				: row == PG_SHADER ? (plus ? joinTr(GAME_SHADER_HELP, PLUS_SHADER_NOTE) : std::string(GAME_SHADER_HELP))
 				: row == PG_3D ? "SuperDrastic (DraStic) only. On draws the DS's 3D beside the game, the faster way; Off draws it in step with "

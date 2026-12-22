@@ -1,0 +1,80 @@
+diff --git a/src/menu.c b/src/menu.c
+index 4b1f0cb..80b20f4 100644
+--- a/src/menu.c
++++ b/src/menu.c
+@@ -127,11 +127,11 @@ static uint32_t C_ONSEL = 0xffffff, C_ONSELSUB = 0xd6e6f5;      /* text and icon
+ static uint32_t C_PILLBG = 0x243040, C_BODY = 0xc2ccd8, C_DIM = 0x5a6676, C_DIMBG = 0x161d26, C_DIMBORDER = 0x2a3442;
+ static uint32_t C_EMPTY0 = 0x1a222c, C_EMPTY1 = 0x202a36, C_NOPIC = 0x2c3a4c, C_BARSEL = 0xe7eef6, C_BAROFFSEL = 0x2e3a49;
+ static void theme_banana(void) {
+-    C_BG = 0x191820; C_DOT = 0x25232b; C_PANEL = 0x211f26; C_BORDER = 0x4a443f; C_LIGHT = 0xf1ede2; C_GREY = 0xa39d8e;
+-    C_BLUE = 0xf0b429; C_CYAN = 0xffe68a; C_DARK = 0x17161c; C_LINE = 0x3a3540;
+-    C_ONSEL = 0x17161c; C_ONSELSUB = 0x3a2e14; C_PILLBG = 0x2e2b33; C_BODY = 0xd5cfc2; C_DIM = 0x6b6559;
+-    C_DIMBG = 0x1a191f; C_DIMBORDER = 0x3a3540; C_EMPTY0 = 0x1a191f; C_EMPTY1 = 0x24222a; C_NOPIC = 0x38333b;
+-    C_BARSEL = 0x17161c; C_BAROFFSEL = 0xc9921f;
++    /* Aurora OS: Aurora's colours */ C_BG = 0x120c28; C_DOT = 0x1a1236; C_PANEL = 0x1c1338; C_BORDER = 0x5b4d86; C_LIGHT = 0xf3efff; C_GREY = 0xb9b0d9;
++    C_BLUE = 0xffd86b; C_CYAN = 0xffe9a6; C_DARK = 0x1a1236; C_LINE = 0x3a2f60;
++    C_ONSEL = 0x1a1236; C_ONSELSUB = 0x3a2e14; C_PILLBG = 0x2a2148; C_BODY = 0xe3dcf7; C_DIM = 0x7d72a6;
++    C_DIMBG = 0x16102c; C_DIMBORDER = 0x3a2f60; C_EMPTY0 = 0x16102c; C_EMPTY1 = 0x1e1640; C_NOPIC = 0x3a2f60;
++    C_BARSEL = 0x1a1236; C_BAROFFSEL = 0xe0b84f;
+ }
+ 
+ /* ---------- drawing: XRGB8888 canvases in ordinary memory, copied to the panel's buffer when done ---------- */
+@@ -195,10 +195,32 @@ static void dotbox(canvas *c, int x0, int y0, int x1, int y1, float rad, int bw,
+         for (int x = x0 + in + step / 2; x + d <= x1 - in; x += step) fill(c, x, y, x + d, y + d, dot, 1.0f);
+ }
+ 
+-/* pixel art: rows of '#' scaled by an integer factor */
++/* Aurora OS: the small shapes (rows of '#') drawn smooth, not as squares: each pixel of the result samples the shape
++ * between its cells (bilinear) and a soft edge a little below half way rounds the steps off, antialiased (one-cell
++ * lines and diagonals stay joined) */
++static float bm_cell(const char *const *rows, int n, int cols, int r, int col) {
++    return (r < 0 || r >= n || col < 0 || col >= cols) ? 0.0f : rows[r][col] == '#' ? 1.0f : 0.0f;
++}
+ static void bitmap(canvas *c, const char *const *rows, int n, int x, int y, int k, uint32_t rgb) {
+-    for (int r = 0; r < n; r++) for (int col = 0; rows[r][col]; col++)
+-        if (rows[r][col] == '#') fill(c, x + col * k, y + r * k, x + (col + 1) * k, y + (r + 1) * k, rgb, 1.0f);
++    int cols = (int)strlen(rows[0]);
++    if (k < 2) {   /* too small to smooth: as squares */
++        for (int r = 0; r < n; r++) for (int col = 0; rows[r][col]; col++)
++            if (rows[r][col] == '#') fill(c, x + col * k, y + r * k, x + (col + 1) * k, y + (r + 1) * k, rgb, 1.0f);
++        return;
++    }
++    float w = 0.08f + 0.6f / k;   /* the soft edge's half width, in cells: about one result pixel */
++    for (int py = 0; py < n * k; py++) for (int px = 0; px < cols * k; px++) {
++        float u = (px + 0.5f) / k - 0.5f, v = (py + 0.5f) / k - 0.5f;
++        int c0 = (int)floorf(u), r0 = (int)floorf(v);
++        float fu = u - c0, fv = v - r0;
++        float a = bm_cell(rows, n, cols, r0, c0), b = bm_cell(rows, n, cols, r0, c0 + 1);
++        float d = bm_cell(rows, n, cols, r0 + 1, c0), e = bm_cell(rows, n, cols, r0 + 1, c0 + 1);
++        float val = (a + (b - a) * fu) * (1 - fv) + (d + (e - d) * fu) * fv;
++        float t = (val - (0.36f - w)) / (2 * w);
++        if (t <= 0) continue;
++        if (t > 1) t = 1;
++        blendpx(c, x + px, y + py, rgb, t * t * (3 - 2 * t));
++    }
+ }
+ static const char *const IC_PLAY[12] = { "............", "...#........", "...##.......", "...###......", "...####.....", "...#####....",
+     "...######...", "...#####....", "...####.....", "...###......", "...##.......", "...#........" };
+@@ -694,17 +716,19 @@ static int setup(void) {
+     }
+     if (!(bgtop = malloc((size_t)pw[0] * ph[0] * 4))) return 0;
+     { const char *t = getenv("DSFLIP_MENU_THEME"); if (t && !strcmp(t, "banana")) theme_banana(); }
+-    const char *const med[] = { getenv("DSFLIP_MENU_FONT"), "/usr/share/banana/rnds/fonts/PixelifySans-Medium.ttf",
++    const char *const med[] = { getenv("DSFLIP_MENU_FONT"), "/usr/share/banana/themes/aurora/fonts/Manrope-ExtraBold.ttf",   /* Aurora OS */
++        "/usr/share/banana/rnds/fonts/PixelifySans-Medium.ttf",
+         "/storage/.config/emulationstation/themes/rocknixds-pixel-dark/rnds/fonts/PixelifySans-Medium.ttf",
+         "/storage/.config/emulationstation/themes/rocknixds-pixel-light/rnds/fonts/PixelifySans-Medium.ttf",
+         "/usr/share/fonts/liberation/LiberationSans-Bold.ttf", "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
+         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf" };
+-    const char *const reg[] = { "/usr/share/banana/rnds/fonts/PixelifySans-Regular.ttf", getenv("DSFLIP_MENU_FONT"),
++    const char *const reg[] = { "/usr/share/banana/themes/aurora/fonts/Manrope-Bold.ttf",   /* Aurora OS */
++        "/usr/share/banana/rnds/fonts/PixelifySans-Regular.ttf", getenv("DSFLIP_MENU_FONT"),
+         "/storage/.config/emulationstation/themes/rocknixds-pixel-dark/rnds/fonts/PixelifySans-Regular.ttf",
+         "/storage/.config/emulationstation/themes/rocknixds-pixel-light/rnds/fonts/PixelifySans-Regular.ttf",
+         "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
+         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf" };
+-    if (!font_load(&F_MED, med, 8) || !font_load(&F_REG, reg, 7)) { dsflip_log("[menu] no font: DraStic's menu instead\n"); return 0; }
++    if (!font_load(&F_MED, med, 9) || !font_load(&F_REG, reg, 8)) { dsflip_log("[menu] no font: DraStic's menu instead\n"); return 0; }
+     if (lang_init("superdrastic")) cjk_ready();   /* the language, and the pixel font for its characters */
+     const char *snd[SND_N] = { "scroll.wav", "select.wav", "back.wav" };
+     for (int k = 0; k < SND_N; k++) {
