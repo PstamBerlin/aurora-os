@@ -84,8 +84,8 @@
     // the Wii U's: "columns" and "rows" are also what the buttons and the "page" hooks go by
     "columns": "=pick(zoom, 7, 5, 3)",
     "rows": "=pick(zoom, 4, 3, 2)",
-    "size": "=pick(zoom, 64, 92, 120)",
-    "gap": "=pick(zoom, 14, 20, 26)",
+    "size": "=pick(zoom, 76, 102, 128)",
+    "gap": "=pick(zoom, 8, 14, 18)",
     "names": "=zoom >= 2",
     "step": "=size + gap",
     "stepY": "=size + gap + (names ? 26 : 0)",
@@ -246,7 +246,7 @@
           { "type": "group", "x": 138, "y": 162, "w": 168, "h": 168, "anchor": "center",
             "scale": "=motion ? 0.94 + 0.06 * easeOutBack(progress(moved, 320)) : 1",
             "radius": 40, "fill": "=alpha(tint, 0)", "shadow": { "y": 6, "blur": 30, "spread": -6, "color": "=alpha(tint, 0.55)" },
-            "children": [ { "type": "image", "src": "{sys.icon}", "x": -6, "y": -6, "w": 180, "h": 180, "fit": "contain" } ] },
+            "children": [ { "type": "image", "src": "{sys.icon}", "x": -16, "y": -16, "w": 200, "h": 200, "fit": "contain" } ] },
           { "type": "group", "x": 252, "y": 84, "w": 360, "layout": "column", "gap": 4, "children": [
             { "type": "text", "w": 360, "text": "{sys.name}", "font": "manrope-xbold", "size": 30, "color": "=ink", "wrap": true, "maxLines": 2, "lineHeight": 35 },
             { "type": "text", "w": 360, "text": "=sys.app ? 'App' : sys.maker", "font": "manrope-bold", "size": 16, "color": "=sub" },
@@ -290,7 +290,7 @@
           "item": { "type": "group", "x": "=gx", "w": "=step", "h": "=stepY", "children": [
             { "use": "cell" },
             { "use": "face", "children": [
-              { "type": "image", "src": "{item.icon}", "x": "-4%", "y": "-4%", "w": "108%", "h": "108%", "fit": "contain" },
+              { "type": "image", "src": "{item.icon}", "x": 0, "y": 0, "w": "100%", "h": "100%", "fit": "contain" },
               { "use": "star" } ] },
             { "type": "text", "x": 0, "y": "=gap / 2 + size + 8", "w": "=step", "align": "center", "text": "{item.name}",
               "font": "manrope-bold", "size": 14, "color": "=ink", "visible": "=names" }
