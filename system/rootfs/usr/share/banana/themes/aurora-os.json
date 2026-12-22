@@ -218,8 +218,8 @@
           "border": 3.5, "borderColor": "=mix(item.color, white, 0.55)", "visible": "=sel", "opacity": "=1 - 0.6 * breathe",
           "shadow": { "blur": "=16 + 18 * lit", "spread": 2, "color": "=alpha(item.color, 0.55 + 0.35 * lit)" } },
         { "type": "rect", "radius": "=r", "fill": "=sel ? alpha(item.color, 0.32) : tile", "border": 1, "borderColor": "=edge",
-          "shadow": { "y": 3, "blur": 8, "color": "=shade" } },
-        { "type": "rect", "radius": "=r", "gradient": { "angle": 180, "stops": [ "#ffffff26", "#ffffff00 55%" ] } }
+          "shadow": { "y": 3, "blur": 8, "color": "=shade" }, "visible": "=view != 'home'" },
+        { "type": "rect", "radius": "=r", "gradient": { "angle": 180, "stops": [ "#ffffff26", "#ffffff00 55%" ] }, "visible": "=view != 'home'" }
       ]
     },
     // what's on a tile: as "cell" (moving with it), its own children given where it's used
@@ -245,8 +245,8 @@
           // the system, big: its tile, its name, its numbers
           { "type": "group", "x": 138, "y": 162, "w": 168, "h": 168, "anchor": "center",
             "scale": "=motion ? 0.94 + 0.06 * easeOutBack(progress(moved, 320)) : 1",
-            "radius": 40, "fill": "=alpha(tint, 0.30)", "border": 1, "borderColor": "=edge", "shadow": { "y": 6, "blur": 22, "color": "=alpha(tint, 0.45)" },
-            "children": [ { "type": "image", "src": "{sys.icon}", "x": 16, "y": 16, "w": 136, "h": 136, "fit": "contain" } ] },
+            "radius": 40, "fill": "=alpha(tint, 0)", "shadow": { "y": 6, "blur": 30, "spread": -6, "color": "=alpha(tint, 0.55)" },
+            "children": [ { "type": "image", "src": "{sys.icon}", "x": -6, "y": -6, "w": 180, "h": 180, "fit": "contain" } ] },
           { "type": "group", "x": 252, "y": 84, "w": 360, "layout": "column", "gap": 4, "children": [
             { "type": "text", "w": 360, "text": "{sys.name}", "font": "manrope-xbold", "size": 30, "color": "=ink", "wrap": true, "maxLines": 2, "lineHeight": 35 },
             { "type": "text", "w": 360, "text": "=sys.app ? 'App' : sys.maker", "font": "manrope-bold", "size": 16, "color": "=sub" },
@@ -290,7 +290,7 @@
           "item": { "type": "group", "x": "=gx", "w": "=step", "h": "=stepY", "children": [
             { "use": "cell" },
             { "use": "face", "children": [
-              { "type": "image", "src": "{item.icon}", "x": "10%", "y": "10%", "w": "80%", "h": "80%", "fit": "contain" },
+              { "type": "image", "src": "{item.icon}", "x": "-4%", "y": "-4%", "w": "108%", "h": "108%", "fit": "contain" },
               { "use": "star" } ] },
             { "type": "text", "x": 0, "y": "=gap / 2 + size + 8", "w": "=step", "align": "center", "text": "{item.name}",
               "font": "manrope-bold", "size": 14, "color": "=ink", "visible": "=names" }
