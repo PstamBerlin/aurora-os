@@ -26,15 +26,12 @@ SKY_TOP = ("radial-gradient(55% 60% at 18% 8%, #8a5cffaa, transparent 70%),"
 SKY_BOT = ("radial-gradient(60% 55% at 85% 0%, #7b4dff77, transparent 70%),"
            "radial-gradient(55% 60% at 5% 100%, #ff5fb444, transparent 70%), linear-gradient(180deg, #140d2c, #0e0a20)")
 
-# the logo: a four-pointed aurora star, violet to pink to butter, with a soft glow
+# the logo: three aurora ribbons, violet, pink and butter (Peter, 22 Dec: the four-pointed star looked "AI"; no glow)
 def logo_svg(px):
     return f"""<svg xmlns='http://www.w3.org/2000/svg' width='{px}' height='{px}' viewBox='0 0 100 100'>
-<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>
-<stop offset='0' stop-color='#b08cff'/><stop offset='.55' stop-color='#ff7cc3'/><stop offset='1' stop-color='#ffd86b'/></linearGradient>
-<radialGradient id='h' cx='.38' cy='.32' r='.5'><stop offset='0' stop-color='#fff' stop-opacity='.75'/><stop offset='1' stop-color='#fff' stop-opacity='0'/></radialGradient></defs>
-<path d='M50 4 C54 34 66 46 96 50 C66 54 54 66 50 96 C46 66 34 54 4 50 C34 46 46 34 50 4 Z' fill='url(#g)'/>
-<path d='M50 4 C54 34 66 46 96 50 C66 54 54 66 50 96 C46 66 34 54 4 50 C34 46 46 34 50 4 Z' fill='url(#h)'/>
-<circle cx='78' cy='22' r='6' fill='#ffd86b'/></svg>"""
+<path d='M10 60 C26 26 44 70 60 40 S84 20 92 26' fill='none' stroke='#8a5cff' stroke-width='11' stroke-linecap='round'/>
+<path d='M10 72 C28 42 46 82 62 54 S84 38 92 42' fill='none' stroke='#ff7cc3' stroke-width='8' stroke-linecap='round'/>
+<path d='M10 82 C30 60 48 90 64 68 S84 58 92 59' fill='none' stroke='#ffd86b' stroke-width='5' stroke-linecap='round'/></svg>"""
 
 def shoot(html, path, w, h, scale):
     with tempfile.TemporaryDirectory() as d:
@@ -53,7 +50,7 @@ def main():
         # CART_X / CLIP_Y expect), AURORA OS on it, the power light off
         bot = f"""<div style='position:relative;width:640px;height:480px;background:{SKY_BOT}'>
   <div style='position:absolute;left:40px;top:322px;width:560px;height:190px;border-radius:28px;
-    background:linear-gradient(180deg,#ffffff2e,#ffffff12);border:1.5px solid #ffffff55;box-shadow:0 -6px 30px #7b4dff40'></div>
+    background:linear-gradient(180deg,#ffffff2e,#ffffff12);border:1.5px solid #ffffff55'></div>
   <div style='position:absolute;left:40px;top:322px;width:560px;height:60px;border-radius:28px 28px 0 0;
     background:linear-gradient(180deg,#ffffff26,#ffffff00)'></div>
   <div style='position:absolute;left:260px;top:316px;width:120px;height:28px;border-radius:9px;background:#0b0718;

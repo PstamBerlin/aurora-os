@@ -20,6 +20,9 @@
 #include "away.h"
 #include "soft.h"
 #include "splash.h"
+#ifdef __GLIBC__
+#include <malloc.h>	// malloc_trim (Aurora OS)
+#endif
 #include "arrival.h"
 #include "lang.h"
 #include "settings.h"
@@ -3705,6 +3708,11 @@ int main(int argc, char** argv)
 			std::lock_guard<std::mutex> l(worker.uiLock);
 			ui->trim();
 		}
+#ifdef __GLIBC__
+		// Aurora OS: the caches just freed go back to the system, so the game has the memory (glibc keeps freed memory
+		// for the menu otherwise; the RG DS Plus has 1 GB, and the 3DS emulator needs most of it)
+		malloc_trim(0);
+#endif
 		const char* FIFO = "/run/banana/retroarch.cmd";
 		// run-ps1 and run-pico8's fake-08 fallback end up in run-retroarch just the same, so they get the game panel
 		// (settings.conf retroarch_panel) and its touch tiles too; the official PICO-8, when it is on the card, takes

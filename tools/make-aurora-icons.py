@@ -74,6 +74,18 @@ def icon_html(sid, style, px):
 <rect x='8' y='8' width='176' height='176' rx='46' fill='url(#t{u})'/>
 <rect x='8' y='8' width='176' height='176' rx='46' fill='url(#h{u})'/>
 <svg x='44' y='44' width='104' height='104' viewBox='{vb}' fill='#ffffff' filter='url(#sh{u})'>{body}</svg></svg>"""
+    if style == "calm":
+        # Peter, 22 Dec: Aurora's tinted glass tiles without glow (it looked "AI"): the shape plain and crisp, a fine
+        # rim, a little light along the top edge
+        return f"""<svg xmlns='http://www.w3.org/2000/svg' width='{s}' height='{s}' viewBox='0 0 192 192'>
+<defs><linearGradient id='t{u}' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='{c}' stop-opacity='.62'/>
+<stop offset='.6' stop-color='{mix(c, '#7b4dff', .45)}' stop-opacity='.34'/><stop offset='1' stop-color='#5a3fd0' stop-opacity='.40'/></linearGradient>
+<linearGradient id='g{u}' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#fff' stop-opacity='.14'/><stop offset='.3' stop-color='#fff' stop-opacity='0'/></linearGradient></defs>
+<rect x='8' y='8' width='176' height='176' rx='46' fill='#140c2e' fill-opacity='.88'/>
+<rect x='8' y='8' width='176' height='176' rx='46' fill='url(#t{u})'/>
+<rect x='8' y='8' width='176' height='176' rx='46' fill='url(#g{u})'/>
+<rect x='9' y='9' width='174' height='174' rx='45' fill='none' stroke='{mix(c, '#ffffff', .55)}' stroke-opacity='.5' stroke-width='2'/>
+<svg x='44' y='44' width='104' height='104' viewBox='{vb}' fill='{mix(c, '#ffffff', .82)}'>{body}</svg></svg>"""
     if style == "mix":
         # Peter's pick: C's glowing shape on dark glass, with a bit of B's colour sweep in the tile (the system's
         # colour at the top left fading into Aurora violet), and a rim in its colour
@@ -99,7 +111,7 @@ def icon_html(sid, style, px):
 <svg x='40' y='40' width='112' height='112' viewBox='{vb}' fill='url(#f{u})' filter='url(#glow{u})'>{body}</svg></svg>"""
 
 
-STYLES = [("mix", "C + B: Neon with colour", "C's glowing shapes on dark glass, with a bit of B's colour sweep in each tile."), ("glass", "A · Glass", "See-through frosted tiles in each system's colour, a bright rim and light across the top. Matches the glass menu best."),
+STYLES = [("calm", "Calm: no glow", "Aurora's tinted glass, crisp shapes, no glow."), ("mix", "C + B: Neon with colour", "C's glowing shapes on dark glass, with a bit of B's colour sweep in each tile."), ("glass", "A · Glass", "See-through frosted tiles in each system's colour, a bright rim and light across the top. Matches the glass menu best."),
           ("aurora", "B · Aurora colour", "Solid tiles: each system's colour sweeping into Aurora violet, with a soft shine. Bold and easy to tell apart."),
           ("neon", "C · Neon", "Dark glass tiles, the shape itself glowing in the system's colour. Calm and night-like, a bit harder to read small.")]
 
@@ -109,10 +121,10 @@ def lab(out):
     bg = ("radial-gradient(60% 55% at 85% 0%,#7b4dff77,transparent 70%),radial-gradient(55% 60% at 5% 100%,#ff5fb444,transparent 70%),"
           "linear-gradient(180deg,#140d2c,#0e0a20)")
     cards = ""
-    for key, title, note in [x for x in STYLES if x[0] in ("mix", "neon")]:
+    for key, title, note in [x for x in STYLES if x[0] in ("calm", "mix")]:
         icons = "".join(f"<div class='i{' sel' if k == 0 else ''}'>{icon_html(s, key, 74)}</div>" for k, s in enumerate(sample))
-        pick = " pick" if key == "mix" else ""
-        tag = "<span class='tag'>your pick</span>" if key == "mix" else ""
+        pick = " pick" if key == "calm" else ""
+        tag = "<span class='tag'>your pick</span>" if key == "calm" else ""
         cards += f"<div class='card{pick}'>{tag}<h2>{html.escape(title)}</h2><div class='scr' style='background:{bg}'>{icons}</div><p>{html.escape(note)}</p></div>"
     open(out, "w").write(f"""<!doctype html><html><head><meta charset='utf-8'><style>
 body{{margin:0;padding:22px;background:#0b0a14;color:#efeaff;font:600 15px/1.4 -apple-system,sans-serif;width:1360px}}

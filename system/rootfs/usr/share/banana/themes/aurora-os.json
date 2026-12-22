@@ -114,7 +114,7 @@
     "blackout": "=motion && view == 'launch' ? progress(launch.t - 1250, 250) : 0"
   },
 
-  "behavior": { "launchMs": 1500, "scrollMs": 160, "settleMs": 3000, "wrap": false, "cues": { "insert": 150 },
+  "behavior": { "launchMs": 1500, "scrollMs": 160, "settleMs": 600, "wrap": false, "cues": { "insert": 150 },
                 "zoom": { "steps": 3, "start": 0 } },
 
   "input": {
@@ -215,8 +215,7 @@
       "opacity": "=sel ? (view == 'launch' ? 0 : 1) : 1 - go",
       "children": [
         { "type": "rect", "x": -6, "y": -6, "right": -6, "bottom": -6, "radius": "=r + 6", "fill": "#00000000",
-          "border": 3.5, "borderColor": "=mix(item.color, white, 0.55)", "visible": "=sel", "opacity": "=1 - 0.6 * breathe",
-          "shadow": { "blur": "=16 + 18 * lit", "spread": 2, "color": "=alpha(item.color, 0.55 + 0.35 * lit)" } },
+          "border": 3.5, "borderColor": "=mix(item.color, white, 0.55)", "visible": "=sel" },
         { "type": "rect", "radius": "=r", "fill": "=sel ? alpha(item.color, 0.32) : tile", "border": 1, "borderColor": "=edge",
           "shadow": { "y": 3, "blur": 8, "color": "=shade" }, "visible": "=view != 'home'" },
         { "type": "rect", "radius": "=r", "gradient": { "angle": 180, "stops": [ "#ffffff26", "#ffffff00 55%" ] }, "visible": "=view != 'home'" }
@@ -238,14 +237,11 @@
     "home": {
       "top": [
         { "use": "backdrop", "with": { "pic": "=pics + 'top.jpg'" } },
-        { "type": "rect", "x": 140, "y": 170, "w": 200, "h": 150, "anchor": "center", "radius": 75, "fill": "=alpha(tint, 0)",
-          "shadow": { "blur": 150, "spread": 60, "color": "=alpha(tint, 0.55)" }, "opacity": "=wash" },
-        { "type": "rect", "w": 640, "h": 480, "gradient": { "angle": 180, "stops": [ "=alpha(tint, 0.0)", "=alpha(tint, 0.16)" ] }, "opacity": "=wash" },
         { "type": "group", "x": "=slide", "opacity": "=motion ? 0.4 + 0.6 * easeOut(progress(moved, 220)) : 1", "children": [
           // the system, big: its tile, its name, its numbers
           { "type": "group", "x": 138, "y": 162, "w": 168, "h": 168, "anchor": "center",
             "scale": "=motion ? 0.94 + 0.06 * easeOutBack(progress(moved, 320)) : 1",
-            "radius": 40, "fill": "=alpha(tint, 0)", "shadow": { "y": 6, "blur": 30, "spread": -6, "color": "=alpha(tint, 0.55)" },
+            "radius": 40, "fill": "=alpha(tint, 0)",
             "children": [ { "type": "image", "src": "{sys.icon}", "x": -16, "y": -16, "w": 200, "h": 200, "fit": "contain" } ] },
           { "type": "group", "x": 252, "y": 84, "w": 360, "layout": "column", "gap": 4, "children": [
             { "type": "text", "w": 360, "text": "{sys.name}", "font": "manrope-xbold", "size": 30, "color": "=ink", "wrap": true, "maxLines": 2, "lineHeight": 35 },
@@ -280,7 +276,6 @@
       ],
       "bottom": [
         { "use": "backdrop", "with": { "pic": "=pics + 'bottom.jpg'" } },
-        { "type": "rect", "w": 640, "h": 480, "gradient": { "angle": 160, "stops": [ "=alpha(tint, 0.22)", "=alpha(tint, 0.02)", "=alpha(tint, 0.0)" ] }, "opacity": "=wash" },
         { "use": "zoom" },
         { "type": "group", "x": 626, "y": 10, "anchor": "top right", "layout": "row", "gap": 8, "children": [
           { "use": "round", "with": { "pic": "aurora/ui/search.png", "tap": "select" } },
@@ -303,9 +298,6 @@
     "library": {
       "top": [
         { "use": "backdrop", "with": { "pic": "=pics + 'top.jpg'" } },
-        { "type": "rect", "x": 147, "y": 170, "w": 200, "h": 150, "anchor": "center", "radius": 75, "fill": "=alpha(tint, 0)",
-          "shadow": { "blur": 150, "spread": 60, "color": "=alpha(tint, 0.55)" }, "opacity": "=wash" },
-        { "type": "rect", "w": 640, "h": 480, "gradient": { "angle": 180, "stops": [ "=alpha(tint, 0.0)", "=alpha(tint, 0.16)" ] }, "opacity": "=wash" },
         { "type": "group", "x": "=slide", "opacity": "=(motion ? 0.4 + 0.6 * easeOut(progress(moved, 200)) : 1) * (1 - land)", "visible": "=!empty && land < 1", "children": [
           // the game's box or logo on a tile
           { "type": "group", "x": 40, "y": 62, "w": 214, "h": 214, "radius": 28, "fill": "=tile", "border": 1,
@@ -364,14 +356,11 @@
         // a game starting: the slot, then the cartridge sliding down into it, a click, the slot lighting up in the
         // game's colour, its name; then black as the game takes the screens (Motion off: the cartridge seated, still)
         { "type": "group", "visible": "=view == 'launch' && !empty", "opacity": "=land", "children": [
-          // the light from the slot
-          { "type": "rect", "x": 320, "y": 336, "w": 300, "h": 20, "anchor": "center", "radius": 10, "fill": "=alpha(tint, 0)",
-            "shadow": { "blur": "=30 + 60 * glow", "spread": "=4 + 30 * glow", "color": "=alpha(tintHi, 0.25 + 0.6 * glow)" } },
           // the cartridge, cut off at the slot's line so it looks pushed in
           { "type": "group", "x": 0, "y": 0, "w": 640, "h": 338, "clip": true, "children": [
             { "type": "group", "x": 320, "y": "=lerp(-250, 120, drop) + 22 * seat", "w": 216, "h": 246, "anchor": "top center",
               "radius": [ 22, 22, 8, 8 ], "gradient": { "angle": 180, "stops": [ "=mix(tintHi, white, 0.55)", "=mix(tint, white, 0.25)" ] },
-              "border": 1.5, "borderColor": "#ffffffaa", "shadow": { "y": 10, "blur": 26, "color": "#00000066" },
+              "border": 1.5, "borderColor": "#ffffffaa", 
               "children": [
                 // grip lines at the top
                 { "type": "rect", "x": 78, "y": 12, "w": 60, "h": 4, "radius": 2, "fill": "#00000026" },
@@ -409,7 +398,6 @@
       ],
       "bottom": [
         { "use": "backdrop", "with": { "pic": "=pics + 'bottom.jpg'" } },
-        { "type": "rect", "w": 640, "h": 480, "gradient": { "angle": 160, "stops": [ "=alpha(tint, 0.22)", "=alpha(tint, 0.02)", "=alpha(tint, 0.0)" ] }, "opacity": "=wash" },
         // back to the systems
         { "type": "group", "x": 14, "y": 10, "layout": "row", "gap": 6, "align": "center", "padding": 8, "h": 42, "radius": 21,
           "fill": "=tile", "border": 1, "borderColor": "=edge", "shadow": { "y": 2, "blur": 6, "color": "=shade" }, "onTap": "b",
