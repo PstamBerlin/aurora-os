@@ -75,7 +75,9 @@ shutdown_from_settings first
 add_game() {    # a DS game and a GBA one, so both launchers run (DraStic's and RetroArch's); SSH for measuring
     enable_ssh
     mkdir -p "$DATA/roms/nds" "$DATA/roms/gba"
-    head -c 65536 /dev/zero > "$DATA/roms/nds/Boot Test.nds"
+    # Aurora OS has no DraStic: BananaDS quits at once on an empty file, so the DS game is the 2D test ROM, which keeps
+    # running until the TERM below (tools/test-roms, as phase 2b)
+    cp "$(dirname "$0")/test-roms/ds2dtest.nds" "$DATA/roms/nds/Boot Test.nds"
     head -c 65536 /dev/zero > "$DATA/roms/gba/Boot Test Advance.gba"
     ls "$DATA/banana/" | tr '\n' ' '; echo
     [ -f "$DATA/banana/README.txt" ] && ok "the card has its folders and README" || bad "no README on the card"
