@@ -11,12 +11,14 @@
 #   run-3ds <roms/3ds/Pocket Native/game.sh>
 L=$1
 [ -f "$L" ] || { echo "run-3ds: no $L" >&2; exit 1; }
-# Aurora OS: a game file (your own decrypted game, homebrew: .3ds .cci .3dsx .cxi) opens in Peel 3DS, which Aurora OS
-# installs from the Store the first time it is online (aurora-peel); its saves and settings stay in /data/peel
+# Aurora OS: a game file (your own decrypted game, homebrew: .3ds .cci .3dsx .cxi) plays with the built-in 3DS
+# emulator, Peel 3DS's emulator part in /usr/share/aurora-3ds (package aurora-3ds), or with the Peel 3DS app's newer
+# one when it is installed from the Store; the saves and settings stay in /data/peel either way
 case "$L" in *.sh) ;; *)
     P=/data/store/apps/peel3ds
+    [ -x "$P/run-peel" ] || P=/usr/share/aurora-3ds
     if [ ! -x "$P/run-peel" ]; then
-        echo "run-3ds: Peel 3DS isn't installed yet (it installs itself once the handheld is online, or from the Store)" >&2
+        echo "run-3ds: no 3DS emulator in this build" >&2
         exit 1
     fi
     export HOME=/data/home XDG_DATA_HOME=/data/home/.local/share XDG_CONFIG_HOME=/data/home/.config XDG_RUNTIME_DIR=/run

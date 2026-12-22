@@ -85,6 +85,7 @@ BR2_PACKAGE_BANANAFRONT=y
 # the 3DS shelf: Pocket Native's handheld program (the games come from its PC kit; the RG DS too since 0.6.0: a
 # tester's kit games ran from ports but not from the shelf, which had only the kit's own program to fall back on)
 BR2_PACKAGE_POCKET_NATIVE=y
+BR2_PACKAGE_AURORA_3DS=y
 BR2_PACKAGE_PPSSPP=y
 # PokeDaisy with its companion on the bottom panel (#370): 1.7.0 with a temporary patch, see its package
 BR2_PACKAGE_POKEDAISY=y

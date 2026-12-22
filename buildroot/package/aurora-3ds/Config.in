@@ -1,0 +1,10 @@
+config BR2_PACKAGE_AURORA_3DS
+	bool "aurora-3ds"
+	depends on BR2_aarch64
+	depends on BR2_TOOLCHAIN_USES_GLIBC
+	help
+	  Aurora OS's built-in 3DS emulator: the emulator part of Peel 3DS (github.com/ievy3/Peel-3DS,
+	  GPL-3.0-or-later; Azahar's libretro core and Peel's frontend and Mesa driver, tuned for the RG DS Plus),
+	  without Peel's own library app and without its experimental Vulkan parts (too big for the system slot).
+	  Installed in /usr/share/aurora-3ds; the 3DS tile on the home screen runs games with it
+	  (/usr/libexec/banana/run-3ds). Source: Peel-3DS-v<version>-source.tar.gz on its release page.
