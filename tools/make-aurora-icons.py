@@ -19,6 +19,10 @@ part = src[src.index("# a system's colour on its tile"):src.index("def rgb(")]
 ns = {"math": math}
 exec(part, ns)
 COLOURS, OURS = ns["COLOURS"], ns["OURS"]
+# Aurora OS's own tile: Peter's Games, his H3 hexagon with a P, in his blue
+COLOURS["petersgames"] = "#3a4de0"
+OURS["petersgames"] = ('<path fill-rule="evenodd" d="M32 2 L58 17 L58 47 L32 62 L6 47 L6 17 Z M32 7.5 L53.2 19.8 L53.2 44.2 L32 56.5 L10.8 44.2 L10.8 19.8 Z"/>'
+                       '<path fill-rule="evenodd" d="M24 18 H35 A9.5 9.5 0 0 1 35 37 H30 V46 H24 Z M30 23.5 V31.5 H35 A4 4 0 0 0 35 23.5 Z"/>')
 
 
 def shape(sid):

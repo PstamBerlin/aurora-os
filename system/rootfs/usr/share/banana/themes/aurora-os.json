@@ -47,7 +47,7 @@
     "pico-8": "aurora/icons/pico-8.png",
     "storeapps": "aurora/icons/storeapps.png", "rocknixdsstore": "aurora/icons/rocknixdsstore.png", "activity": "aurora/icons/activity.png",
     "favorites": "aurora/icons/favorites.png", "recently-played": "aurora/icons/recently-played.png", "search": "aurora/icons/search.png",
-    "together": "aurora/icons/together.png", "files": "aurora/icons/files.png", "downloads": "aurora/icons/downloads.png",
+    "together": "aurora/icons/together.png", "files": "aurora/icons/files.png", "downloads": "aurora/icons/downloads.png", "petersgames": "aurora/icons/petersgames.png",
     // Settings' groups and signs, by the names Settings asks for ("phone": Network's; "picture": Look & sound's)
     "gamepad": "aurora/icons/gamepad.png", "picture": "aurora/icons/picture.png", "phone": "aurora/icons/phone.png",
     "moon": "aurora/icons/moon.png", "gear": "aurora/icons/gear.png", "music": "aurora/icons/music.png",
