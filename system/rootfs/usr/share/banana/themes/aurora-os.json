@@ -286,7 +286,7 @@
           { "use": "round", "with": { "pic": "aurora/ui/search.png", "tap": "select" } },
           { "use": "round", "with": { "pic": "aurora/ui/gear.png", "tap": "start" } } ] },
         { "type": "list", "source": "systems", "direction": "pages", "columns": "=columns", "rows": "=rows", "x": 0, "y": "=62 + rise",
-          "w": 640, "h": 352, "itemW": "=step", "itemH": "=stepY", "stepX": "=step", "stepY": "=stepY", "clip": true,
+          "w": 640, "h": 352, "itemW": "=step", "itemH": "=stepY", "stepX": "=step", "stepY": "=stepY", "clip": false,
           "item": { "type": "group", "x": "=gx", "w": "=step", "h": "=stepY", "children": [
             { "use": "cell" },
             { "use": "face", "children": [
@@ -429,7 +429,7 @@
                 { "type": "text", "w": 24, "y": 2, "align": "center", "text": "{letter}", "font": "manrope-xbold", "size": 13, "color": "=accent.ink" } ] } ] },
           { "use": "round", "with": { "pic": "aurora/ui/search.png", "tap": "select" } } ] },
         { "type": "list", "source": "games", "direction": "pages", "columns": "=columns", "rows": "=rows", "x": 0, "y": "=62 + rise",
-          "w": 640, "h": 352, "itemW": "=step", "itemH": "=stepY", "stepX": "=step", "stepY": "=stepY", "clip": true,
+          "w": 640, "h": 352, "itemW": "=step", "itemH": "=stepY", "stepX": "=step", "stepY": "=stepY", "clip": false,
           "item": { "type": "group", "x": "=gx", "w": "=step", "h": "=stepY", "children": [
             { "use": "cell" },
             { "use": "face", "children": [
