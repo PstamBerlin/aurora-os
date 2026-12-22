@@ -426,8 +426,10 @@
                 "visible": "=!sys.apps && !item.tool && item.marquee != ''" },
               { "type": "image", "src": "{item.art}", "fit": "cover", "w": "100%", "h": "100%", "radius": "=r",
                 "visible": "=!sys.apps && !item.tool && item.marquee == '' && item.art != ''" },
-              { "type": "text", "x": "6%", "y": "6%", "w": "88%", "h": "88%", "align": "center", "valign": "middle", "text": "{item.title}",
-                "font": "manrope-xbold", "size": "=clamp(size * 0.14, 11, 14)", "color": "=ink", "wrap": true, "maxLines": 3,
+              { "type": "image", "src": "aurora/ui/noart.png", "fit": "contain", "w": "100%", "h": "100%",
+                "visible": "=!sys.apps && !item.tool && item.marquee == '' && item.art == ''" },
+              { "type": "text", "x": "15%", "y": "25%", "w": "70%", "h": "56%", "align": "center", "valign": "middle", "text": "{item.title}",
+                "font": "manrope-xbold", "size": "=clamp(size * 0.092, 7, 11.5)", "color": "=white", "wrap": true, "maxLines": 3,
                 "visible": "=!sys.apps && !item.tool && item.marquee == '' && item.art == ''" },
               // an app, or a tool among the games (PICO-8's Splore): its icon
               { "type": "image", "src": "{item.icon}", "x": "10%", "y": "10%", "w": "80%", "h": "80%",
