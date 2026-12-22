@@ -24,6 +24,23 @@ case "$L" in *.sh) ;; *)
     export HOME=/data/home XDG_DATA_HOME=/data/home/.local/share XDG_CONFIG_HOME=/data/home/.config XDG_RUNTIME_DIR=/run
     export SDL_KMSDRM_FIRST=${BANANA_TOP:-DSI-2} TERM=linux
     mkdir -p $XDG_DATA_HOME $XDG_CONFIG_HOME
+    # The game's own settings file, named as Peel's library names it (a hash of "SD 1  /  <path under roms/3ds>"):
+    # without it Peel's in-game menu cannot open its General and Graphics pages, and with it both ways of starting a
+    # game share its settings
+    case "$L" in /data/*) card="SD 1" ;; *) card="SD 2" ;; esac
+    case "$L" in */roms/3ds/*)
+        profile=$(python3 -IB -c 'import sys
+h = 14695981039346656037
+for c in sys.argv[1].encode("utf-8", "surrogateescape"):
+    h = (h ^ c) * 1099511628211 % 2**64
+print("/data/peel/games/%d.conf" % h)' "$card  /  ${L#*/roms/3ds/}") || profile=
+        if [ -n "$profile" ]; then
+            mkdir -p /data/peel/games
+            export PEEL_GAME_SETTINGS="$profile"
+            [ ! -f "$profile" ] || export PEEL_MAP_PROFILE="$profile"
+            name=${L##*/}; export PEEL_MAP_TITLE="${name%.*}"
+        fi ;;
+    esac
     cd "$P" && exec "$P/run-peel" "$L" ;;
 esac
 # the launcher the kit wrote: exec "$(dirname "$0")/pocket-native/run.sh" <title id>
