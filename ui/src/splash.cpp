@@ -61,13 +61,13 @@ namespace banana
 		if (b.empty()) return false;
 		w = b.w; h = b.h;
 		a.resize((size_t)w * h);
-		for (size_t i = 0; i < a.size(); i++) a[i] = b.px[i * 4] > 127 ? 255 : 0;
+		for (size_t i = 0; i < a.size(); i++) a[i] = b.px[i * 4];		// Aurora OS: the coverage, for soft edges
 		letters.clear();
 		bool prev = false;
 		for (int x = 0; x < w; x++)
 		{
 			bool any = false;
-			for (int y = 0; y < h; y++) any |= a[(size_t)y * w + x] != 0;
+			for (int y = 0; y < h; y++) any |= a[(size_t)y * w + x] > 40;
 			if (any && !prev) letters.push_back(x);
 			prev = any;
 		}
@@ -78,18 +78,19 @@ namespace banana
 	{
 		W = w; H = h; s = h / 480.0f;
 		light = variant == "light";
-		K = std::max(1, (int)std::lround(3 * s));
-		KW = std::max(1, (int)std::lround(6 * s));
-		KL = std::max(1, (int)std::lround(2 * s));
+		// Aurora OS: the logo, the word and LOADING are drawn smooth at the panel's resolution (tools/make-aurora-splash.py),
+		// one picture pixel to one panel pixel, not pixel art scaled up
+		K = KW = KL = 1;
+		(void)banana;
 		std::string size = w > 640 ? "1024" : "640", pal = light ? "light" : "dark";
 		int bw, bh;
 		if (!loadRgba(dir + "/" + pal + "-" + size + "-top.png", bgTop, bw, bh) || bw != W || bh != H) return false;
 		if (!loadRgba(dir + "/" + pal + "-" + size + "-bot.png", bgBot, bw, bh) || bw != W || bh != H) return false;
 		if (!loadRgba(dir + "/" + pal + "-" + size + "-lip.png", lip.px, lip.w, lip.h)) return false;
 		if (!loadRgba(dir + "/cart-" + size + ".png", cart.px, cart.w, cart.h)) return false;
-		if (!loadRgba(banana, bunch.px, bunch.w, bunch.h)) return false;
-		if (!loadMask(dir + "/word.png", word.w, word.h, word.a, word.letters)) return false;
-		if (!loadMask(dir + "/loading.png", loading.w, loading.h, loading.a, loading.letters)) return false;
+		if (!loadRgba(dir + "/logo-" + size + ".png", bunch.px, bunch.w, bunch.h)) return false;
+		if (!loadMask(dir + "/word-" + size + ".png", word.w, word.h, word.a, word.letters)) return false;
+		if (!loadMask(dir + "/loading-" + size + ".png", loading.w, loading.h, loading.a, loading.letters)) return false;
 		ink = light ? 0xff2a2620u : 0xfff1ede2u;
 		muted = light ? 0xff7a7262u : 0xffa39d8eu;
 		return true;
@@ -118,7 +119,7 @@ namespace banana
 	// the bunch at K device px per pixel; shine: the light band's position over the sprite, 0..1 (outside: none)
 	void Splash::drawBunch(uint32_t* d, int x, int y, double shine) const
 	{
-		int band = shine >= 0 && shine <= 1 ? (int)std::lround(shine * (bunch.w + bunch.h + 8)) - 4 : -100;
+		int band = shine >= 0 && shine <= 1 ? (int)std::lround(shine * (bunch.w + bunch.h + 8)) - std::max(4, bunch.w / 8) : -100;
 		for (int sy = 0; sy < bunch.h; sy++)
 			for (int sx = 0; sx < bunch.w; sx++)
 			{
@@ -126,7 +127,7 @@ namespace banana
 				if (!(p >> 24)) continue;
 				// the shine: a diagonal stripe of pale yellow across the fruit (not the outline)
 				int diag = sx + (bunch.h - sy);
-				if ((p & 0xffffff) != 0 && diag >= band && diag < band + 4) p = rnds::tintAccent(0xfffff0b4u);
+				if ((p & 0xffffff) != 0 && diag >= band && diag < band + std::max(4, bunch.w / 8)) p = over(mul255(0xffffffffu, (p >> 24) / 2), p);
 				for (int ky = 0; ky < K; ky++)
 				{
 					int yy = y + sy * K + ky;
@@ -147,8 +148,9 @@ namespace banana
 		for (int my = 0; my < m.h; my++)
 			for (int mx = fromCol; mx < toCol; mx++)
 			{
-				if (!m.a[(size_t)my * m.w + mx]) continue;
-				fill(d, x + mx * k, y + dy + my * k, k, k, colour);
+				uint8_t a = m.a[(size_t)my * m.w + mx];
+				if (!a) continue;
+				fill(d, x + mx * k, y + dy + my * k, k, k, a == 255 ? colour : mul255(colour, a));
 			}
 	}
 
@@ -160,18 +162,15 @@ namespace banana
 		const int white = 2;		// the last two letters, OS
 		shown = std::min(shown, n);
 		int x = (W - word.w * KW) / 2, y = X(WORD_Y);
-		int sh = std::max(1, KW / 3);
+		int sh = std::max(2, X(2));		// Aurora OS: the soft shadow, 2 CSS px down and right
 		for (int i = 0; i < shown; i++)
 		{
 			int c0 = word.letters[i], c1 = i + 1 < n ? word.letters[i + 1] : word.w;
 			int dy = i == shown - 1 ? lastDy : 0;
-			drawMask(d, word, KW, x + sh, y + sh, 0xff000000u, c0, c1, dy);
+			drawMask(d, word, KW, x + sh, y + sh, 0x99000000u, c0, c1, dy);
 			// light over the top rows, darker below
-			for (int my = 0; my < word.h; my++)
-				for (int mx = c0; mx < c1; mx++)
-					if (word.a[(size_t)my * word.w + mx])
-						fill(d, x + mx * KW, y + dy + my * KW, KW, KW,
-						     i >= n - white ? 0xffffffffu : my < (word.h * 11 + 19) / 20 ? rnds::tintAccent(0xffffde52u) : rnds::tintAccent(0xffeea018u));
+			// Aurora OS: AURORA white, OS in the accent (butter yellow by default)
+			drawMask(d, word, KW, x, y, i >= n - white ? rnds::tintAccent(0xffffd86bu) : 0xfff3efffu, c0, c1, dy);
 		}
 	}
 
@@ -225,7 +224,7 @@ namespace banana
 		drawBunch(top, bx, X(by), shine);
 		// one letter more every LETTER ms, each popping up from one word-pixel lower
 		int shown = t < WORD_AT ? 0 : std::min((int)word.letters.size(), 1 + (int)((t - WORD_AT) / LETTER));
-		drawWord(top, shown, t - (WORD_AT + (shown - 1) * LETTER) < 40 ? KW : 0);
+		drawWord(top, shown, t - (WORD_AT + (shown - 1) * LETTER) < 40 ? X(6) : 0);
 		if (t >= LOAD_AT) drawLoading(top, t, 3);
 
 		// ---- bottom: the cartridge goes in ----
@@ -273,7 +272,7 @@ namespace banana
 		int gone = t < UNTYPE_AT ? 0 : 1 + (int)((t - UNTYPE_AT) / UNTYPE);	// each letter dips a word-pixel, then goes
 		bool dip = t >= UNTYPE_AT && t - (UNTYPE_AT + (gone - 1) * UNTYPE) < UNTYPE / 2;
 		if (dip) gone--;
-		drawWord(top, n - gone, dip ? KW : 0);
+		drawWord(top, n - gone, dip ? X(6) : 0);
 		int bx = (W - bunch.w * K) / 2;
 		float by = BUNCH_Y;
 		if (t >= HOP_AT && t < HOP_AT + HOP) { float q = (float)((t - HOP_AT) / HOP); by = BUNCH_Y - 10 * (1 - (1 - q) * (1 - q)); }	// up, slowing

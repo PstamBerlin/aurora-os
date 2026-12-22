@@ -2448,6 +2448,8 @@ static void grab(SoftBackend& be, std::vector<uint32_t>* pic)
 static void playArrival(Display& disp, SoftBackend& be, const Options& o, Input& input, Sound& sound, Settings& sv, int sig,
 	const std::function<void()>& frameTick)
 {
+	// Aurora OS: no first-boot banana flight (its bananas and word are BananaOS's pixel art): straight to the setup
+	if (getenv("AURORA_ARRIVAL") == nullptr) return;
 	Arrival a;
 	if (!a.load(o.splash, be.width(), be.height())) { logf("arrival: no pictures in %s", o.splash.c_str()); return; }
 	a.setStart(be.pixels(0), be.pixels(1));

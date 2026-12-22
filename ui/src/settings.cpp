@@ -1091,7 +1091,7 @@ namespace banana
 			}
 		add(S, "gear", "About", "The model, the versions, the storage, the battery and the network.", "", "about", {}, {}, Item::INFO);
 		if (!readCredits().empty())
-			add(S, "gear", "Credits", "The people behind this version of BananaOS.", "", "credits", {}, {}, Item::PAGE);
+			add(S, "gear", "Credits", "The people behind Aurora OS and BananaOS, which it is built on.", "", "credits", {}, {}, Item::PAGE);
 		add(S, "gear", "Hotkeys", "The buttons that do something everywhere, and in the menu.", "", "hotkeys", {}, {}, Item::PAGE);
 		// (PR #94, swouapiy) last in System, and there only once unlocked: A seven times on About (settings.conf's
 		// developer); groupEnd leaves it out until then
@@ -5757,7 +5757,7 @@ namespace banana
 		box("hero", false, 18, 20, 604, 436);
 		icon("gear", 50, 56, 3);
 		text("Credits", true, 17, 170, 62, p.muted, true, 1.4f);
-		text(fit("BananaOS " + (ver.empty() ? std::string("dev") : ver), true, 30, 420), true, 30, 170, 88, p.ink);
+		text(fit("Aurora OS " + (ver.empty() ? std::string("dev") : ver), true, 30, 420), true, 30, 170, 88, p.ink);	// (built on BananaOS)
 		text("Thank you", true, 22, 170, 130, p.accent);
 		if (!credits.empty())
 		{
