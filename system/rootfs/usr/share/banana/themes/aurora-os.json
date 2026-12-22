@@ -426,8 +426,8 @@
                 "visible": "=!sys.apps && !item.tool && item.marquee != ''" },
               { "type": "image", "src": "{item.art}", "fit": "cover", "w": "100%", "h": "100%", "radius": "=r",
                 "visible": "=!sys.apps && !item.tool && item.marquee == '' && item.art != ''" },
-              { "type": "text", "x": 6, "y": 6, "right": 6, "bottom": 6, "align": "center", "valign": "middle", "text": "{item.title}",
-                "font": "manrope-bold", "size": "=max(10, size * 0.13)", "color": "=sub", "wrap": true, "maxLines": 3,
+              { "type": "text", "x": "6%", "y": "6%", "w": "88%", "h": "88%", "align": "center", "valign": "middle", "text": "{item.title}",
+                "font": "manrope-xbold", "size": "=clamp(size * 0.14, 11, 14)", "color": "=ink", "wrap": true, "maxLines": 3,
                 "visible": "=!sys.apps && !item.tool && item.marquee == '' && item.art == ''" },
               // an app, or a tool among the games (PICO-8's Splore): its icon
               { "type": "image", "src": "{item.icon}", "x": "10%", "y": "10%", "w": "80%", "h": "80%",
