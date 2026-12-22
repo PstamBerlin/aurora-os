@@ -271,16 +271,16 @@ clean() {   # (a download a test left running stopped first)
 clean
 ui flow "$GOOD" "upstate; shot open; press a; upstate; shot found; press a; sleep 1500; upstate; sleep 2500; upstate; shot ready; press a; upstate; press a; sleep 1000; upstate; shot applied"
 upstate flow 'row "Check for updates" tag "" act "Check" state -'
-upstate flow 'row "Download Banana 0.4.3" tag "1 MB" act "Download" state newer latest 0.4.3'
-upstate flow 'row "Install Banana 0.4.3" tag "Downloaded" act "Install" .* dl "ready .*banana-rgds-0.4.3.update.tar" packages 1'
-upstate flow 'row "Install Banana 0.4.3" tag "Press A again" act "Confirm"'
+upstate flow 'row "Download Aurora OS 0.4.3" tag "1 MB" act "Download" state newer latest 0.4.3'
+upstate flow 'row "Install Aurora OS 0.4.3" tag "Downloaded" act "Install" .* dl "ready .*banana-rgds-0.4.3.update.tar" packages 1'
+upstate flow 'row "Install Aurora OS 0.4.3" tag "Press A again" act "Confirm"'
 upstate flow 'status "done 0.4.3"'
 grep -q "^apply $FX/data/updates/banana-rgds-0.4.3.update.tar$" "$OUT/applied.txt" 2>/dev/null || bad "ui flow: apply wasn't handed the download: $(cat "$OUT/applied.txt" 2>/dev/null)"
 # cancelled from the page, then the row offers to carry on
 clean
 ui cancel "$WEB/slow/slow/feed.json" "press a; press a; sleep 1500; upstate; shot downloading; press a; sleep 1500; upstate; shot cancelled; press b; shot list"
-upstate cancel 'row "Downloading Banana 0.4.3" tag "[0-9]*% · [0-9]* of 1 MB" act "Cancel"'
-upstate cancel 'row "Download Banana 0.4.3" tag "Resume: [0-9]* of 1 MB" act "Download" .* dl "cancelled [1-9]'
+upstate cancel 'row "Downloading Aurora OS 0.4.3" tag "[0-9]*% · [0-9]* of 1 MB" act "Cancel"'
+upstate cancel 'row "Download Aurora OS 0.4.3" tag "Resume: [0-9]* of 1 MB" act "Download" .* dl "cancelled [1-9]'
 # no network: the check fails and says so
 clean
 ui offline "http://127.0.0.1:9/feed.json" "press a; upstate; shot offline"
@@ -302,7 +302,7 @@ UB=rgds-plus UV=0.5.0 ui beta "$GOOD" "press down; upstate; shot beta-row; press
 upstate beta 'row "Check for updates" .* beta off'
 upstate beta 'message "Wrong password: bananaos-cfw.dev refused it. The beta channel stays off." beta off'
 upstate beta 'message "Beta channel on: .*" beta on'
-upstate beta 'row "Download Banana 0.5.0-beta.2" tag "[0-9]* MB" act "Download" state newer latest 0.5.0-beta.2 .* beta on'
+upstate beta 'row "Download Aurora OS 0.5.0-beta.2" tag "[0-9]* MB" act "Download" state newer latest 0.5.0-beta.2 .* beta on'
 upstate beta 'message "Beta channel off: Check for updates asks GitHub again. The password is kept: A turns the channel on again." beta off'
 upstate beta 'message "Beta channel on again, with the password kept." beta on'
 upstate beta 'message "Beta password forgotten: A asks for it again." beta off'

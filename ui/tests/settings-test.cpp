@@ -128,7 +128,7 @@ int main()
 	card(d, "theme = light\nsounds = off\ncore.gba = mgba\nra_shader = crt\nra_btn_l2.snes = load\n"
 		"ra_screen.psp = bottom\nretroarch_panel = off\nboxart_top.psp = igdb\n");
 	resetSettings(d, ResetScope::System);
-	expect(value(d, "theme"), "dark", "system reset restores theme");
+	expect(value(d, "theme"), "user:aurora-os", "system reset restores theme");
 	expect(value(d, "sounds"), "on", "system reset restores sounds");
 	expect(value(d, "ra_shader"), "crt", "system reset keeps ra_shader");
 	expect(value(d, "ra_btn_l2.snes"), "load", "system reset keeps a per-system button");
