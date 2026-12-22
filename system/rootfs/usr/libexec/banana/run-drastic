@@ -3,6 +3,8 @@
 # internal resolution, its own CPU governor). DraStic and its settings live in /data/drastic so its saves, states
 # and configuration survive updates; the first run copies the program there.
 #   run-drastic <rom>
+# Aurora OS comes without DraStic: BananaDS plays, whatever a card's settings or systems.conf still say
+[ -f /etc/banana/no-drastic ] && exec /usr/libexec/banana/run-bananads "$@"
 D=/data/drastic
 SD=/usr/lib/superdrastic
 if [ ! -x $D/drastic ]; then

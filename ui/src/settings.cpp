@@ -251,6 +251,9 @@ namespace banana
 	// measured, all stayed (1 to 9 MB a name at 1x, 2 to 19 at 1.6x) until the RAM ran out
 	static const size_t CACHE_1X = 8u << 20;
 
+	// Aurora OS comes without DraStic (/etc/banana/no-drastic)
+	static bool noDrastic() { static const bool no = access("/etc/banana/no-drastic", F_OK) == 0; return no; }
+
 	Settings::Settings(rnds::Backend* b, const std::string& a, const std::string& d, float scale, const std::string& variant)
 		: be(b), assets(a), data(d), s(scale), light(variant == "light")
 	{
@@ -675,6 +678,12 @@ namespace banana
 		add(N, "nds", "Emulator", "Which emulator plays DS games. X on a game picks one for that game only.",
 			menu, "nds_emulator", { "SuperDrastic", "BananaDS" }, { "superdrastic", "bananads" });
 		items.back().hints = { "DraStic: the fastest. Its own settings are in Emulator configurations.", "Aurora OS's own, built on melonDS: the most accurate. Its own settings are in Emulator configurations." };
+		if (noDrastic())	// Aurora OS comes without DraStic: BananaDS is the only choice
+		{
+			items.back().names = { "BananaDS" };
+			items.back().values = { "bananads" };
+			items.back().hints = { "Built on melonDS. Its own settings are in Emulator configurations." };
+		}
 		add(N, "nds", "Quick resume", "What quitting a game does.",
 			menu, "quick_resume", { "Off", "On" }, { "off", "on" });
 		items.back().hints = { "Quitting ends the game. Next time it starts from its title screen.", "Quitting keeps your place, even through a shutdown. Next time the game carries on from there." };
@@ -690,7 +699,8 @@ namespace banana
 		add(N, "nds", "Emulator configurations", "Each DS emulator's own settings: picture, speed, sound and hotkeys.", "", "nds_emus", {}, {}, Item::PAGE);
 		{
 			const char* EC = "Emulator configurations";
-			add(EC, "nds", "SuperDrastic", "DraStic's settings: picture, speed, sound and hotkeys.", "", "nds_emu_sd", {}, {}, Item::PAGE);
+			if (!noDrastic())
+				add(EC, "nds", "SuperDrastic", "DraStic's settings: picture, speed, sound and hotkeys.", "", "nds_emu_sd", {}, {}, Item::PAGE);
 			add(EC, "nds", "BananaDS", "BananaDS's settings: picture, speed, sound and hotkeys.", "", "nds_emu_bds", {}, {}, Item::PAGE);
 		}
 		std::vector<std::string> shaderNames, shaderValues;
@@ -7379,6 +7389,11 @@ namespace banana
 		std::string cur = gameEmulator(romName);
 		pgEmu = 0;
 		for (int i = 1; i < 3; i++) if (cur == GAME_EMUS[i]) pgEmu = i;
+		if (noDrastic())	// one DS emulator: no "Emulator" row on a game's page
+		{
+			pgEmu = 0;
+			pgRows.erase(std::remove(pgRows.begin(), pgRows.end(), PG_EMU), pgRows.end());
+		}
 		// the shaders as Settings lists them (the card's included, as they are now), after "As in Settings"
 		std::vector<std::string> names, values;
 		shaderChoices(data, names, values);
@@ -7616,7 +7631,7 @@ namespace banana
 		SPal p = pal(light);
 		const std::string menu = data + "/settings.conf";
 		std::string global = getConfValue(menu, "nds_emulator", getConfValue("/etc/banana/settings.conf", "nds_emulator", "superdrastic"));
-		if (global != "bananads") global = "superdrastic";
+		if (global != "bananads") global = noDrastic() ? "bananads" : "superdrastic";
 		// the emulator this game runs in, and Settings' shader for that emulator (each keeps its own)
 		const std::string emu = pgEmu ? GAME_EMUS[pgEmu] : global;
 		std::string gsh = emu == "bananads" ? getConfValue("/data/bananads/bananads.conf", "kms.shader", "") : "";

@@ -78,8 +78,6 @@ BR2_PACKAGE_WIRELESS_REGDB=y
 # Banana
 BR2_PACKAGE_BANANA_UI=y
 BR2_PACKAGE_BANANAD=y
-BR2_PACKAGE_SUPERDRASTIC=y
-BR2_PACKAGE_DRASTIC=y
 BR2_PACKAGE_BANANADS=y
 BR2_PACKAGE_BANANAFRONT=y
 # the 3DS shelf: Pocket Native's handheld program (the games come from its PC kit; the RG DS too since 0.6.0: a
