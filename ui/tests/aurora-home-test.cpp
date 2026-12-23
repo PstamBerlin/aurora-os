@@ -6,6 +6,7 @@
 #include <sys/stat.h>
 #include <algorithm>
 #include "../src/aurora/home.h"
+#include "../src/aurora/prefs.h"
 #define STB_IMAGE_IMPLEMENTATION
 #include "../third_party/stb_image.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
@@ -96,6 +97,32 @@ int main(int argc, char** argv)
 		customArt(out.substr(0, out.size() - 1), "Bad.nds", bad);
 		CHECK(bad.icon.empty() && bad.backdrop.empty());
 	}
+	{
+		// our Settings: the sliders move in steps and never turn the screens black, tiles cycle and open groups
+		Prefs p(assets);
+		p.values.brightness = 10; p.values.volume = 50;
+		Change c = p.key(Key::Left); CHECK(c.type == Change::Brightness && c.value == 5);
+		c = p.key(Key::Left); CHECK(c.type == Change::None);
+		p.key(Key::Down); c = p.key(Key::Right); CHECK(c.type == Change::Volume && c.value == 55);
+		p.key(Key::Down); CHECK(p.selected() == 2);
+		c = p.key(Key::A); CHECK(c.type == Change::Sleep && c.value == 15);
+		p.values.sleepMinutes = 30; c = p.key(Key::A); CHECK(c.value == 0);
+		p.key(Key::Right); c = p.key(Key::A); CHECK(c.type == Change::Lid && !p.values.lidSleeps);
+		p.key(Key::Down); c = p.key(Key::A); CHECK(c.type == Change::Open && c.section == "Updates");
+		p.key(Key::Up); p.key(Key::Up); CHECK(p.selected() == 1);
+		c = p.touchDown(600, 60); CHECK(c.type == Change::Brightness && c.value == 100);
+		c = p.touchMove(320, 300); CHECK(c.value == 50);
+		c = p.touchUp(320, 300); CHECK(c.type == Change::None);
+		p.touchDown(100, 190); c = p.touchUp(100, 190); CHECK(c.type == Change::Sleep);
+		CHECK(p.key(Key::B).type == Change::Close);
+		p.values.volume = -1; p.key(Key::Up); p.key(Key::Up); p.key(Key::Down);
+		CHECK(p.key(Key::Right).type == Change::None);
+		p.values.volume = 45; p.values.brightness = 70; p.open();
+		Canvas top(1024, 768), bottom(1024, 768);
+		Status st; st.date = "23 Dec"; st.clock = "12:00"; st.battery = 80;
+		p.drawTop(top, st); p.drawBottom(bottom);
+		png(out + "settings-top.png", top); png(out + "settings-bottom.png", bottom);
+	}
 	// real game files
 	std::vector<std::string> names;
 	if (DIR* d = opendir(games.c_str())) { while (dirent* e = readdir(d)) if (e->d_name[0] != '.') names.push_back(e->d_name); closedir(d); }
@@ -111,6 +138,7 @@ int main(int argc, char** argv)
 		printf("%s: icon %dx%d, title '%s'\n", n.c_str(), g.icon.w, g.icon.h, g.title.c_str());
 		items.push_back(it);
 	}
+	Item set; set.key = "@settings"; set.title = "Settings"; items.push_back(set);
 	Item f; f.key = "@more"; f.title = "More"; f.folder = true; items.push_back(f);
 	Home h(assets);
 	h.setItems(items);

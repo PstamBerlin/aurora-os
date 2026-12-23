@@ -39,6 +39,8 @@ struct Status { std::string date, clock; int battery = -1; bool charging = false
 // <dir>/pictures/<name>.png fills the top screen while that game is chosen. A missing or broken one changes nothing.
 void customArt(const std::string& dir, const std::string& game, Item& item);
 
+struct Art;	// (draw.h)
+
 class Home
 {
 public:
@@ -65,7 +67,6 @@ public:
 	int rows() const { return nrows; }
 
 private:
-	struct Art;
 	std::unique_ptr<Art> art;
 	std::vector<Item> list;
 	std::vector<std::string> saved;	// the saved order's keys

@@ -3065,6 +3065,9 @@ int main(int argc, char** argv)
 				items.push_back(std::move(it));
 			}
 		}
+		aurora::Item own;
+		own.key = "@settings"; own.title = "Settings";
+		items.push_back(std::move(own));
 		aurora::Item more;
 		more.key = "@more"; more.title = "More"; more.folder = true;
 		items.push_back(std::move(more));
@@ -3090,8 +3093,56 @@ int main(int argc, char** argv)
 		if (front.stale) frontSync();
 		return front.act(front.home.key(to));
 	};
+	// Aurora OS's Settings (aurora/prefs.h). With Parental controls on, the menu's own, which asks for the PIN.
+	auto openPrefs = [&]
+	{
+		settingsView.setVariant(settings["theme"]);
+		if (lib.parentalOn()) { settingsView.openLocked(); return; }
+		aurora::Values& v = front.prefs.values;
+		v.brightness = atoi(settingsView.quickGet("brightness").c_str());
+		v.volume = atoi(settingsView.quickGet("volume").c_str());
+		std::string sleep = settingsView.quickGet("autosleep_minutes");
+		v.sleepMinutes = sleep.empty() ? 10 : atoi(sleep.c_str());
+		v.lidSleeps = settingsView.quickGet("lid_sleep") != "no";
+		front.prefs.open();
+		front.settings = true;
+	};
+	auto prefsDo = [&](const aurora::Change& c)
+	{
+		switch (c.type)
+		{
+			case aurora::Change::Brightness:
+				settingsView.quickSet("brightness", std::to_string(c.value));
+				bottomIdle.adopt(c.value, nowMs());	// (the dimmed bottom screen comes back to this level)
+				break;
+			case aurora::Change::Volume: settingsView.quickSet("volume", std::to_string(c.value)); break;
+			case aurora::Change::Sleep: settingsView.quickSet("autosleep_minutes", std::to_string(c.value)); break;
+			case aurora::Change::Lid: settingsView.quickSet("lid_sleep", c.value ? "yes" : "no"); break;
+			case aurora::Change::Open: settingsView.setVariant(settings["theme"]); settingsView.openQuick(c.section); sound.play("select"); break;
+			case aurora::Change::Close: front.settings = false; sound.play("back"); break;
+			default: break;
+		}
+	};
+	auto prefsKey = [&](Key k)
+	{
+		aurora::Key to;
+		switch (k)
+		{
+			case Key::UP: to = aurora::Key::Up; break;
+			case Key::DOWN: to = aurora::Key::Down; break;
+			case Key::LEFT: to = aurora::Key::Left; break;
+			case Key::RIGHT: to = aurora::Key::Right; break;
+			case Key::A: to = aurora::Key::A; break;
+			case Key::B: to = aurora::Key::B; break;
+			case Key::L: to = aurora::Key::L; break;
+			case Key::R: to = aurora::Key::R; break;
+			default: return;
+		}
+		prefsDo(front.prefs.key(to));
+	};
 	auto frontStart = [&](const std::string& path)
 	{
+		if (path == "@settings") { sound.play("select"); openPrefs(); return; }
 		if (path.empty()) return;
 		sound.play("select");
 		if (!launchPath(lib, path)) { logf("home: %s isn't in the library", path.c_str()); front.stale = true; }
@@ -3334,8 +3385,41 @@ int main(int argc, char** argv)
 			}
 			return;
 		}
-		// Aurora OS's home screen takes everything but START (Settings, below)
-		if (front.inFront() && !(ev.type == InputEvent::PRESS && ev.key == Key::START))
+		// Aurora OS's Settings, in front of its home screen
+		if (front.inFront() && front.settings)
+		{
+			std::lock_guard<std::mutex> l(worker.uiLock);
+			if (ev.type == InputEvent::RELEASE) { if (rep.key == ev.key) rep.key = Key::NONE; return; }
+			dirty = true;
+			if (ev.type == InputEvent::PRESS)
+			{
+				if (ev.key == Key::START) { front.settings = false; rep.key = Key::NONE; sound.play("back"); return; }
+				prefsKey(ev.key);
+				if (ev.key == Key::UP || ev.key == Key::DOWN || ev.key == Key::LEFT || ev.key == Key::RIGHT)
+				{
+					rep.key = ev.key; rep.since = rep.last = nowMs();
+					sound.play("scroll");
+				}
+				else rep.key = Key::NONE;
+				return;
+			}
+			if (ev.screen != 1) return;
+			float x = ev.x * 640 / be.width(), y = ev.y * 480 / be.height();
+			if (ev.type == InputEvent::TOUCH_DOWN) prefsDo(front.prefs.touchDown(x, y));
+			else if (ev.type == InputEvent::TOUCH_MOVE) prefsDo(front.prefs.touchMove(x, y));
+			else prefsDo(front.prefs.touchUp(x, y));
+			return;
+		}
+		// Aurora OS's home screen takes everything; START there is its Settings
+		if (front.inFront() && ev.type == InputEvent::PRESS && ev.key == Key::START)
+		{
+			std::lock_guard<std::mutex> l(worker.uiLock);
+			rep.key = Key::NONE;
+			dirty = true;
+			frontStart("@settings");
+			return;
+		}
+		if (front.inFront())
 		{
 			std::lock_guard<std::mutex> l(worker.uiLock);
 			if (ev.type == InputEvent::RELEASE) { if (rep.key == ev.key) rep.key = Key::NONE; return; }
@@ -4471,7 +4555,7 @@ int main(int argc, char** argv)
 			rnds::UI::Button b;
 			std::lock_guard<std::mutex> l(worker.uiLock);
 			if (settingsView.isOpen()) applySettings(settingsView.press(rep.key));
-			else if (front.inFront()) { frontKey(rep.key); dirty = true; sound.play("scroll"); }
+			else if (front.inFront()) { if (front.settings) prefsKey(rep.key); else frontKey(rep.key); dirty = true; sound.play("scroll"); }
 			else if (uiButton(rep.key, b) && ui->press(b)) { dirty = true; sound.play("scroll"); }
 		}
 		// the clock on the top screen
@@ -4593,8 +4677,8 @@ int main(int argc, char** argv)
 					else if (events.showing(at)) st.notice = events.title;
 					else if (gameEnd.showing(at)) st.notice = gameEnd.title;
 					else if (osdUntil > at) st.notice = osdLabel + " " + std::to_string(osdPercent) + "%";
-					front.home.drawTop(front.top, st);
-					front.home.drawBottom(front.bottom);
+					if (front.settings) { front.prefs.drawTop(front.top, st); front.prefs.drawBottom(front.bottom); }
+					else { front.home.drawTop(front.top, st); front.home.drawBottom(front.bottom); }
 				}
 				else
 				{
@@ -4743,6 +4827,7 @@ int main(int argc, char** argv)
 							osdPercent = pct;
 							osdUntil = nowMs() + 1500;
 							if (what == "brightness") bottomIdle.adopt(pct, nowMs());	// bananad already wrote it
+							if (front.settings) (what == "brightness" ? front.prefs.values.brightness : front.prefs.values.volume) = pct;
 							dirty = true;
 						}
 					}

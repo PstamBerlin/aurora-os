@@ -52,6 +52,12 @@ namespace banana
 		// the library's systems.conf and ROM folder (Files: the card is the ROM folder's parent, the systems' folders stay put)
 		void setLibraryPaths(const std::string& systems, const std::string& roms) { systemsConf = systems; romRoot = roms; }
 		void open();
+		// Aurora OS's Settings (aurora/prefs.h): one group's list, B there closing back to it ("*": the grid of
+		// groups); and its own few settings read and written the way their rows here do. Keys: brightness, volume
+		// (percent, "-1": no sound card), and bananad.conf's
+		void openQuick(const std::string& section);
+		std::string quickGet(const std::string& key);
+		void quickSet(const std::string& key, const std::string& value);
 		void openPower();	// the Power list (Sleep, Restart, Shut down): Y on the groups
 		void toRow(const std::string& key);		// the cursor on that row, in its group's list (headless runs: row)
 		void openSection(const std::string& section);	// a list with no tile (Shown systems)
@@ -265,6 +271,7 @@ namespace banana
 		std::string assets, data;
 		float s;
 		bool light = false, mOpen = false;
+		std::string quickSection;	// (openQuick's group)
 		std::vector<Item> items;
 		std::string langHelp;	// (the Language row's help: who translated each)
 		std::string coreSig;	// the RetroArch cores installed when the rows were made (coreSignature)

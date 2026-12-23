@@ -20,7 +20,7 @@ SRC += src/settings_servers.cpp src/nas.cpp src/sysfolders.cpp src/fetch/names.c
 # (the Achievements page: a game's list from RetroAchievements, the game identified with rcheevos' rhash)
 SRC += src/achievements.cpp src/settings_achievements.cpp
 # (Aurora OS's home screen)
-SRC += src/aurora/home.cpp src/aurora/gameicon.cpp
+SRC += src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
 PKGS = freetype2 libdrm zlib
 UI_COMMON_FLAGS = -Isrc -I$(RC)/include $(shell $(PKG_CONFIG) --cflags $(PKGS) 2>/dev/null)
 UI_LIBS = $(shell $(PKG_CONFIG) --libs $(PKGS))
@@ -124,7 +124,7 @@ host:
 	$(MAKE) ALSA=0 banana-ui
 
 # the Pokémon companion's decoder on data made from the documented layouts (tests/run.sh runs it)
-tests/aurora-home-test: tests/aurora-home-test.cpp $(addprefix $(OBJ_DIR)/,src/aurora/home.o src/aurora/gameicon.o) src/aurora/home.h
+tests/aurora-home-test: tests/aurora-home-test.cpp $(addprefix $(OBJ_DIR)/,src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/aurora/home.h src/aurora/prefs.h
 	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/aurora-home-test.cpp $(filter %.o,$^) $(UI_LIBS)
 
 tests/pokemon-test: tests/pokemon-test.cpp $(addprefix $(OBJ_DIR)/,src/pokemon.o src/pokemap.o src/zip.o src/zipdir.o) src/pokemon.h

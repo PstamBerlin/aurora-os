@@ -2,6 +2,7 @@
 // The folder tile puts the old menu in front (everything that isn't a DS or 3DS game); B there comes back.
 #pragma once
 #include "home.h"
+#include "prefs.h"
 
 namespace aurora {
 
@@ -11,9 +12,11 @@ struct Front
 	Canvas top, bottom;
 	std::string file;			// where the order is kept
 	bool on, folder = false, finger = false;
+	Prefs prefs;
+	bool settings = false;		// our Settings is in front of the home screen
 	bool stale = true;			// the games are to be read again
 
-	Front(const std::string& assets, const std::string& file, int w, int h, bool on) : home(assets), top(w, h), bottom(w, h), file(file), on(on)
+	Front(const std::string& assets, const std::string& file, int w, int h, bool on) : home(assets), top(w, h), bottom(w, h), file(file), on(on), prefs(assets)
 	{
 		home.load(file);
 	}

@@ -1604,8 +1604,57 @@ namespace banana
 		ConfMemo memo;
 		for (auto& it : items) load(it);
 	}
+	void Settings::openQuick(const std::string& section)
+	{
+		open();
+		if (section == "*") return;
+		openSection(section);
+		quickSection = section;
+	}
+
+	std::string Settings::quickGet(const std::string& key)
+	{
+		if (key == "brightness")
+		{
+			std::string b = backlightDir + "/" + BACKLIGHT[0];
+			int max = atoi(readLine(b + "/max_brightness").c_str()), cur = atoi(readLine(b + "/brightness").c_str());
+			return std::to_string(max > 0 ? (cur * 100 + max / 2) / max : 50);
+		}
+		if (key == "volume")
+		{
+			int level = -1;
+			if (FILE* p = popen((volumeTool + " get 2>/dev/null").c_str(), "r"))
+			{
+				if (fscanf(p, "%d", &level) != 1) level = -1;
+				pclose(p);
+			}
+			return std::to_string(level);
+		}
+		return getConfValue(data + "/bananad.conf", key, getConfValue("/etc/banana/bananad.conf", key, ""));
+	}
+
+	void Settings::quickSet(const std::string& key, const std::string& value)
+	{
+		Item it;
+		it.key = key;
+		it.values = { value };
+		it.at = 0;
+		if (key == "volume") it.kind = Item::VOLUME;
+		else if (key == "brightness")
+		{
+			// both screens, in the rows' tenths of a percent
+			it.kind = Item::BRIGHTNESS;
+			it.values = { std::to_string(atoi(value.c_str()) * 10) };
+			for (const char* screen : { "top", "bottom" }) { it.key = screen; save(it); }
+			return;
+		}
+		else it.file = data + "/bananad.conf";
+		save(it);
+	}
+
 	void Settings::open()
 	{
+		quickSection.clear();
 		returnTo.clear();
 		// a core downloaded (or deleted) in RetroArch since the rows were made: a system's emulator row comes or goes
 		if (coreSignature() != coreSig) { items.clear(); groups.clear(); build(); sel = 0; top = 0; }
@@ -2116,6 +2165,7 @@ namespace banana
 		case Key::RIGHT: return items[sel].kind == Item::ACTION || items[sel].key == "scrape" || items[sel].key == "hs_sync" ? NONE : change(1);
 		case Key::A: if (items[sel].key == "theme") { openThemes(); return MOVED; } return change(1);	// (the gallery)
 		case Key::B:
+			if (!quickSection.empty() && groups[g] == quickSection) { mOpen = false; return CLOSED; }	// (back to Aurora's)
 			if (const Subpage* s = subpageOf(groups[g]))	// a subpage: back to the row that opened it
 			{
 				message.clear();
