@@ -114,7 +114,7 @@
     "blackout": "=motion && view == 'launch' ? progress(launch.t - 1250, 250) : 0"
   },
 
-  "behavior": { "launchMs": 1500, "scrollMs": 160, "settleMs": 600, "wrap": false, "cues": { "insert": 150 },
+  "behavior": { "launchMs": 1500, "scrollMs": 160, "settleMs": 420, "wrap": false, "cues": { "insert": 150 },
                 "zoom": { "steps": 3, "start": 0 } },
 
   "input": {
