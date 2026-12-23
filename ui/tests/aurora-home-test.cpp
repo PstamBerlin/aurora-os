@@ -116,6 +116,9 @@ int main(int argc, char** argv)
 		c = p.touchUp(320, 300); CHECK(c.type == Change::None);
 		p.touchDown(100, 190); c = p.touchUp(100, 190); CHECK(c.type == Change::Sleep);
 		CHECK(p.key(Key::B).type == Change::Close);
+		// power off is a press away (the boot test shuts down with Y), and a tile to see
+		c = p.key(Key::Y); CHECK(c.type == Change::Open && c.section == "power");
+		p.touchDown(100, 447); c = p.touchUp(100, 447); CHECK(c.type == Change::Open && c.section == "power");
 		p.values.volume = -1; p.key(Key::Up); p.key(Key::Up); p.key(Key::Down);
 		CHECK(p.key(Key::Right).type == Change::None);
 		p.values.volume = 45; p.values.brightness = 70; p.open();

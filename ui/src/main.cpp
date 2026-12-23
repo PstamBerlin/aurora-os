@@ -3132,7 +3132,12 @@ int main(int argc, char** argv)
 			case aurora::Change::Volume: settingsView.quickSet("volume", std::to_string(c.value)); break;
 			case aurora::Change::Sleep: settingsView.quickSet("autosleep_minutes", std::to_string(c.value)); break;
 			case aurora::Change::Lid: settingsView.quickSet("lid_sleep", c.value ? "yes" : "no"); break;
-			case aurora::Change::Open: settingsView.setVariant(settings["theme"]); settingsView.openQuick(c.section); sound.play("select"); break;
+			case aurora::Change::Open:
+				settingsView.setVariant(settings["theme"]);
+				if (c.section == "power") settingsView.openPower();
+				else settingsView.openQuick(c.section);
+				sound.play("select");
+				break;
 			case aurora::Change::Close: front.settings = false; sound.play("back"); break;
 			case aurora::Change::Show: sound.play("select"); prefsInfo(); break;
 			case aurora::Change::Wifi: settingsView.quickSet("wifi", c.value ? "on" : "off"); sound.play("select"); break;
@@ -3152,6 +3157,7 @@ int main(int argc, char** argv)
 			case Key::RIGHT: to = aurora::Key::Right; break;
 			case Key::A: to = aurora::Key::A; break;
 			case Key::B: to = aurora::Key::B; break;
+			case Key::Y: to = aurora::Key::Y; break;
 			case Key::L: to = aurora::Key::L; break;
 			case Key::R: to = aurora::Key::R; break;
 			default: return;

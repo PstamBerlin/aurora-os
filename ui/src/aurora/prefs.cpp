@@ -5,16 +5,16 @@ namespace aurora {
 namespace {
 
 const char* const NAMES[] = {"Sleep after", "Closing the lid", "Wi-Fi", "Updates", "Nintendo DS", "Other systems",
-	"Look & sound", "Sleep & power", "System", "All settings"};
+	"Look & sound", "Sleep & power", "System", "All settings", "Turn off"};
 // the menu's group each tile opens ("": the first two are ours; "*": its grid of groups)
-const char* const SECTIONS[] = {"", "", "Network", "Updates", "Nintendo DS", "Other systems", "Look & sound", "Sleep & power", "System", "*"};
-const int TILES = 10, SLEEPS[] = {0, 5, 10, 15, 30};
+const char* const SECTIONS[] = {"", "", "Network", "Updates", "Nintendo DS", "Other systems", "Look & sound", "Sleep & power", "System", "*", "power"};
+const int TILES = 11, SLEEPS[] = {0, 5, 10, 15, 30};
 
 int slot(int i, float& x, float& y, float& w, float& h)	// where item i sits on the bottom screen
 {
 	if (i < 2) { x = 16; y = 12 + i * 76; w = W - 32; h = 68; return i; }
 	int t = i - 2;
-	x = 16 + (t % 2) * 308; y = 166 + (t / 2) * 55; w = 300; h = 50;
+	x = 16 + (t % 2) * 308; y = 164 + (t / 2) * 52; w = 300; h = 46;
 	return i;
 }
 
@@ -140,6 +140,7 @@ Change Prefs::key(Key k)
 	}
 	const int n = 2 + TILES;
 	if (k == Key::B) return {Change::Close, 0, ""};
+	if (k == Key::Y) return {Change::Open, 0, "power"};	// as in the menu's own: Sleep, Restart, Shut down
 	if (k == Key::L || k == Key::R) return slide(0, values.brightness + (k == Key::L ? -5 : 5));
 	if (k == Key::Left || k == Key::Right)
 	{
@@ -215,9 +216,9 @@ void Prefs::drawTop(Canvas& c, const Status& s)
 	art->text(c, art->heavy, "Settings", W / 2, 150, 48, INK, 1);
 	std::string what = sel == 0 ? "How bright both screens are" : sel == 1 ? "How loud everything is" :
 		sel == 2 ? "Left alone this long, it goes to sleep" : sel == 3 ? "What closing the lid does" :
-		sel == 2 + TILES - 1 ? "Every setting there is" : NAMES[sel - 2];
+		sel == 2 + TILES - 2 ? "Every setting there is" : sel == 2 + TILES - 1 ? "Sleep, restart or shut down" : NAMES[sel - 2];
 	art->text(c, art->bold, what, W / 2, 232, 22, SUB, 1, W - 60);
-	art->text(c, art->bold, s.notice.empty() ? "L / R brightness     A choose     B back" : s.notice, W / 2, 420, 18, SUB, 1, W - 60);
+	art->text(c, art->bold, s.notice.empty() ? "L / R brightness     A choose     B back     Y power" : s.notice, W / 2, 420, 18, SUB, 1, W - 60);
 }
 
 void Prefs::drawBottom(Canvas& c)
@@ -267,8 +268,8 @@ void Prefs::drawBottom(Canvas& c)
 		std::string value;
 		if (i == 2) value = values.sleepMinutes ? std::to_string(values.sleepMinutes) + " min" : "Never";
 		if (i == 3) value = values.lidSleeps ? "Sleeps" : "Nothing";
-		art->text(c, art->heavy, NAMES[i - 2], x + 18, y + 13, 19, INK);
-		if (!value.empty()) art->text(c, art->bold, value, x + w - 18, y + 14, 17, SUB, 2);
+		art->text(c, art->heavy, NAMES[i - 2], x + 18, y + 11, 19, INK);
+		if (!value.empty()) art->text(c, art->bold, value, x + w - 18, y + 12, 17, SUB, 2);
 	}
 }
 
