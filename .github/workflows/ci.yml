@@ -84,7 +84,7 @@ jobs:
         run: make theme-studio
       - name: banana-ui with ALSA
         run: |
-          make -j"$(nproc)" -C ui banana-ui tests/sound-reload-test
+          make -j"$(nproc)" -C ui banana-ui aurora-menu tests/sound-reload-test
           timeout 15s ui/tests/sound-reload-test
       - name: bananad (native and aarch64)
         run: |
@@ -104,6 +104,8 @@ jobs:
         run: sh system/tests/post-build-test.sh
       - name: Artifacts (the executable bits of what a build made, against made-up images and a 7-Zip stand-in)
         run: sh system/tests/artifact-exec-test.sh
+      - name: aurora-menu's trial and fallback
+        run: sh system/tests/aurora-session-test.sh
       - name: The universal card (every package both handhelds' defconfigs turn on is in banana_universal_defconfig)
         run: sh system/tests/universal-defconfig-test.sh
       - name: Shell scripts parse

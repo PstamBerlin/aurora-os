@@ -1,6 +1,8 @@
 /output/
 /.buildroot/
 /ui/banana-ui
+/ui/aurora-menu
+/ui/tests/aurora-menu-test
 /ui/banana-bshare
 /ui/banana-fetch
 /ui/banana-scrape

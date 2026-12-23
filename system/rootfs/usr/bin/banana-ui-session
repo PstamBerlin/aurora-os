@@ -17,4 +17,23 @@ done
 # a card file it can't read is left out, and said so in this log)
 /usr/libexec/banana/systems-merge 2>> $LOG
 [ -s /run/banana/systems.conf ] && export BANANA_SYSTEMS=/run/banana/systems.conf
-exec /usr/bin/banana-ui >> $LOG 2>&1
+# Aurora OS's own menu (aurora-menu), on trial: only when the card has an empty file banana/try-aurora. It takes the
+# guard try-aurora.running away at the first button or touch; a start that finds it still there (a black screen, the
+# power held down) ends the trial. "Old menu", or any failure, is the old menu until the next boot. (AURORA_ROOT: tests)
+R=$AURORA_ROOT
+TRY=$R/data/banana/try-aurora
+if [ -f $TRY ] && [ ! -e $R/run/banana/old-menu ]; then
+    if [ -e $TRY.running ]; then
+        echo "aurora-menu: no button or touch reached it last time: the old menu" >> $LOG
+        rm -f $TRY $TRY.running
+    else
+        : > $TRY.running; sync
+        $R/usr/bin/aurora-menu >> $LOG 2>&1
+        rc=$?
+        rm -f $TRY.running
+        [ $rc = 0 ] && exit 0
+        echo "aurora-menu: ended with $rc: the old menu" >> $LOG
+        : > $R/run/banana/old-menu
+    fi
+fi
+exec $R/usr/bin/banana-ui >> $LOG 2>&1

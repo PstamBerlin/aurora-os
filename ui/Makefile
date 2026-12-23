@@ -21,6 +21,8 @@ SRC += src/settings_servers.cpp src/nas.cpp src/sysfolders.cpp src/fetch/names.c
 SRC += src/achievements.cpp src/settings_achievements.cpp
 # (Aurora OS's home screen)
 SRC += src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
+# (Aurora OS's own menu, aurora-menu: its own program, with the home screen's drawing)
+AMENU_SRC = src/menu/main.cpp src/menu/screen.cpp src/menu/buttons.cpp src/menu/shell.cpp src/aurora/home.cpp src/aurora/gameicon.cpp
 PKGS = freetype2 libdrm zlib
 UI_COMMON_FLAGS = -Isrc -I$(RC)/include $(shell $(PKG_CONFIG) --cflags $(PKGS) 2>/dev/null)
 UI_LIBS = $(shell $(PKG_CONFIG) --libs $(PKGS))
@@ -122,6 +124,12 @@ libasound_module_pcm_banana_eq.so: src/eq/pcm_banana_eq.c src/eq/eq.h
 
 host:
 	$(MAKE) ALSA=0 banana-ui
+
+aurora-menu: $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(AMENU_SRC))
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ $(shell $(PKG_CONFIG) --libs freetype2 libdrm)
+
+tests/aurora-menu-test: tests/aurora-menu-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/aurora/home.o src/aurora/gameicon.o) src/menu/shell.h
+	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/aurora-menu-test.cpp $(filter %.o,$^) $(UI_LIBS)
 
 # the Pokémon companion's decoder on data made from the documented layouts (tests/run.sh runs it)
 tests/aurora-home-test: tests/aurora-home-test.cpp $(addprefix $(OBJ_DIR)/,src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/aurora/home.h src/aurora/prefs.h
@@ -235,6 +243,7 @@ tests/arcade-tile-test: tests/arcade-tile-test.cpp $(LIB_TEST_OBJS) src/library.
 
 install:
 	install -D -m 755 banana-ui $(DESTDIR)/usr/bin/banana-ui
+	install -D -m 755 aurora-menu $(DESTDIR)/usr/bin/aurora-menu
 	install -D -m 755 banana-leaseshim.so $(DESTDIR)/usr/lib/banana/banana-leaseshim.so
 	install -D -m 755 libasound_module_pcm_banana_eq.so $(DESTDIR)/usr/lib/alsa-lib/libasound_module_pcm_banana_eq.so
 	# (the speaker EQ's profiles measured for a handheld: <board>.txt, /etc/banana/board's name)
@@ -345,4 +354,5 @@ tests/soft-base-test: tests/soft-base-test.cpp $(OBJ_DIR)/src/soft.o src/soft.h
 tests/nds-logic-test: tests/nds-logic-test.cpp $(OBJ_DIR)/src/nds/logic.o $(OBJ_DIR)/src/nds/session.o $(NDS_RAM_OBJ) $(wildcard src/nds/*.h)
 	$(CXX) $(CXXFLAGS) -Isrc -o $@ tests/nds-logic-test.cpp $(OBJ_DIR)/src/nds/logic.o $(OBJ_DIR)/src/nds/session.o $(NDS_RAM_OBJ)
 
+-include $(patsubst %.cpp,$(OBJ_DIR)/%.d,$(AMENU_SRC))
 -include $(patsubst %.o,%.d,$(UI_OBJ) $(SYNC_OBJ) $(OBJ_DIR)/src/scrape.o $(OBJ_DIR)/src/bshare.o $(OBJ_DIR)/src/sound-a0.o $(OBJ_DIR)/src/sound-a1.o $(FETCH_OBJ))
