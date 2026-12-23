@@ -44,6 +44,9 @@ fail=0
 # the systems list: the card's systems.conf merged over the image's per system (systems-merge), and the history of old
 # defaults it uses up to date with git (tools/systems-history.sh)
 sh "$HERE/tests/systems-merge.sh" || fail=1
+# Aurora OS's home screen: the grid, arranging, saving, the icons in game files
+mkdir -p "$OUT/aurora"
+make -s -C "$HERE" tests/aurora-home-test >/dev/null && "$HERE/tests/aurora-home-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora" "$HERE/../system/rootfs/usr/share/aurora/games" "$OUT/aurora/" || { echo "FAIL Aurora OS's home screen"; fail=1; }
 sh "$HERE/../tools/systems-history.sh" --check || fail=1
 # the Save Mover puts each save where the card's sync and emulators look (node, when there is one)
 if command -v node >/dev/null; then node "$HERE/tests/save-mover-test.js" > "$OUT/save-mover-test.log" 2>&1 || { echo "FAIL the Save Mover: $(grep FAIL "$OUT/save-mover-test.log" | head -3)"; fail=1; }

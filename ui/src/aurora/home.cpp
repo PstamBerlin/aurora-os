@@ -5,7 +5,7 @@
 #include <fstream>
 #include <ft2build.h>
 #include FT_FREETYPE_H
-#include "stb_image.h"
+#include "../../third_party/stb_image.h"
 
 namespace aurora {
 namespace {
@@ -340,6 +340,13 @@ void Home::drawTop(Canvas& c, const Status& s)
 	art->text(c, art->bold, s.date, 22, 14, 20, SUB);
 	art->text(c, art->heavy, s.clock, W / 2, 12, 24, INK, 1);
 	if (s.battery >= 0) art->text(c, art->bold, (s.charging ? "+ " : "") + std::to_string(s.battery) + "%", W - 22, 14, 20, SUB, 2);
+	auto banner = [&]
+	{
+		if (s.notice.empty()) return;
+		p.box(40, 420, W - 80, 44, 16, 0xf0f3efff);
+		art->text(c, art->heavy, s.notice, W / 2, 428, 20, 0xff120c28, 1, W - 120);
+	};
+	banner();
 	if (list.empty())
 	{
 		art->text(c, art->heavy, "No games yet", W / 2, 200, 34, INK, 1);

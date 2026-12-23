@@ -44,6 +44,7 @@
 #include "menu.h"
 #include "carts.h"
 #include "layout.h"
+#include "aurora/front.h"
 #include "nas.h"
 #include "gamesync.h"
 #include "gbarun.h"
@@ -3031,6 +3032,67 @@ int main(int argc, char** argv)
 	};
 	bottomReload();
 
+	// Aurora OS's home screen (aurora/front.h): in front of the menu unless settings.conf says aurora_home = off
+	aurora::Front front(o.assets + "/../themes/aurora", o.data + "/aurora-home.txt", be.width(), be.height(),
+		getConfValue(o.data + "/settings.conf", "aurora_home", "on") != "off");
+	std::map<std::string, aurora::Picture> frontIcons;
+	bool drawnFront = false, shownFront = false;	// the frame waiting, and the one on the panels, are the home screen's
+	auto frontSync = [&]
+	{
+		std::vector<aurora::Item> items;
+		std::set<std::string> seen;
+		for (int s = 0; s < lib.shelfCount(); s++)
+		{
+			auto& shelf = lib.shelf(s);
+			const std::string& id = shelf.def.id;
+			if (shelf.favorites || (id != "nds" && id != "3ds" && id != "petersgames")) continue;
+			for (auto& g : shelf.games)
+			{
+				size_t dot = g.path.rfind('.');
+				std::string ext = dot == std::string::npos ? "" : g.path.substr(dot + 1);
+				for (char& c : ext) c = (char)tolower((unsigned char)c);
+				if (ext != "nds" && ext != "3ds" && ext != "3dsx" && ext != "cci" && ext != "cxi") continue;
+				if (!seen.insert(g.path).second) continue;
+				auto icon = frontIcons.find(g.path);
+				if (icon == frontIcons.end()) icon = frontIcons.emplace(g.path, aurora::readGameInfo(g.path).icon).first;
+				aurora::Item it;
+				it.key = g.path; it.title = g.title; it.seconds = g.seconds; it.icon = icon->second;
+				it.system = ext == "nds" ? "DS" : "3DS";
+				items.push_back(std::move(it));
+			}
+		}
+		aurora::Item more;
+		more.key = "@more"; more.title = "More"; more.folder = true;
+		items.push_back(std::move(more));
+		front.home.setItems(std::move(items));
+		front.stale = false;
+	};
+	auto frontKey = [&](Key k)
+	{
+		aurora::Key to;
+		switch (k)
+		{
+			case Key::UP: to = aurora::Key::Up; break;
+			case Key::DOWN: to = aurora::Key::Down; break;
+			case Key::LEFT: to = aurora::Key::Left; break;
+			case Key::RIGHT: to = aurora::Key::Right; break;
+			case Key::A: to = aurora::Key::A; break;
+			case Key::B: to = aurora::Key::B; break;
+			case Key::Y: to = aurora::Key::Y; break;
+			case Key::L: to = aurora::Key::L; break;
+			case Key::R: to = aurora::Key::R; break;
+			default: return std::string();
+		}
+		if (front.stale) frontSync();
+		return front.act(front.home.key(to));
+	};
+	auto frontStart = [&](const std::string& path)
+	{
+		if (path.empty()) return;
+		sound.play("select");
+		if (!launchPath(lib, path)) { logf("home: %s isn't in the library", path.c_str()); front.stale = true; }
+	};
+
 	Repeat rep;
 	bool dirty = true, quit = false, drawn = false;	// drawn: a frame on the canvas waiting for the flips
 	double dispRetryAt = 0;	// the panels after a game: opened again until they come back
@@ -3268,6 +3330,32 @@ int main(int argc, char** argv)
 			}
 			return;
 		}
+		// Aurora OS's home screen takes everything but START (Settings, below)
+		if (front.inFront() && !(ev.type == InputEvent::PRESS && ev.key == Key::START))
+		{
+			std::lock_guard<std::mutex> l(worker.uiLock);
+			if (ev.type == InputEvent::RELEASE) { if (rep.key == ev.key) rep.key = Key::NONE; return; }
+			dirty = true;
+			if (ev.type == InputEvent::PRESS)
+			{
+				std::string path = frontKey(ev.key);
+				if (ev.key == Key::UP || ev.key == Key::DOWN || ev.key == Key::LEFT || ev.key == Key::RIGHT)
+				{
+					rep.key = ev.key; rep.since = rep.last = nowMs();
+					sound.play("scroll");
+				}
+				else rep.key = Key::NONE;
+				frontStart(path);
+				return;
+			}
+			if (ev.screen != 1) return;
+			if (front.stale) frontSync();
+			float x = ev.x * 640 / be.width(), y = ev.y * 480 / be.height();
+			if (ev.type == InputEvent::TOUCH_DOWN) { front.finger = true; front.home.touchDown(x, y, nowMs()); }
+			else if (ev.type == InputEvent::TOUCH_MOVE) front.home.touchMove(x, y, nowMs());
+			else { front.finger = false; frontStart(front.act(front.home.touchUp(x, y, nowMs()))); }
+			return;
+		}
 		if (ev.type == InputEvent::PRESS && ev.key == Key::X)
 		{
 			// X on a game in the library: its own page (Settings' game page): a DS game's emulator and shader, and any
@@ -3394,6 +3482,16 @@ int main(int argc, char** argv)
 		std::lock_guard<std::mutex> l(worker.uiLock);
 		ui->update(now);
 		auto before = ui->view();
+		// B on the folder's home row: back to Aurora OS's home screen
+		if (b == rnds::UI::B && front.folder && before == rnds::UI::HOME && lib.openGroup().empty())
+		{
+			front.folder = false;
+			front.stale = true;
+			rep.key = Key::NONE;
+			dirty = true;
+			sound.play("back");
+			return;
+		}
 		if (b == rnds::UI::B && closeGroup(lib, *ui))
 		{
 			dirty = true;
@@ -4329,6 +4427,7 @@ int main(int argc, char** argv)
 		int g = lib.pendingLaunch();
 		if (g >= 0 && !gate.active())
 		{
+			front.stale = true;	// (play time, and the order's new games)
 			lib.clearLaunch();
 			std::string page = internalPage(lib.systemOf(g));
 			if (!page.empty())
@@ -4359,6 +4458,8 @@ int main(int argc, char** argv)
 			gateGame = -1;
 			if (gate.backed()) { dirty = true; continue; }
 			runGame(g);
+			front.stale = true;
+			front.finger = false;
 			continue;
 		}
 		if (rep.due(now))
@@ -4366,6 +4467,7 @@ int main(int argc, char** argv)
 			rnds::UI::Button b;
 			std::lock_guard<std::mutex> l(worker.uiLock);
 			if (settingsView.isOpen()) applySettings(settingsView.press(rep.key));
+			else if (front.inFront()) { frontKey(rep.key); dirty = true; sound.play("scroll"); }
 			else if (uiButton(rep.key, b) && ui->press(b)) { dirty = true; sound.play("scroll"); }
 		}
 		// the clock on the top screen
@@ -4381,6 +4483,7 @@ int main(int argc, char** argv)
 				roms.logged = false;
 				std::string id = lib.systemCount() ? lib.shelf(ui->systemIndex()).def.id : "";
 				lib.scan();
+				front.stale = true;
 				int at = 0;
 				for (int i = 0; i < lib.systemCount(); i++) if (lib.shelf(i).def.id == id) at = i;
 				ui->dataChanged();
@@ -4410,6 +4513,7 @@ int main(int argc, char** argv)
 			{
 				int at = ui->systemIndex();
 				lib.scan();
+				front.stale = true;
 				ui->dataChanged();
 				ui->setHome(std::min(at, std::max(0, lib.systemCount() - 1)));
 				roms.watch(lib.watchDirs());
@@ -4443,10 +4547,18 @@ int main(int argc, char** argv)
 			}
 		}
 
+		// the home screen, when nothing is over it (Settings, or the question before a game, drawn by the menu)
+		bool frontNow = front.inFront() && !settingsView.isOpen() && !gate.active();
+		if (frontNow && front.finger)
+		{
+			bool was = front.home.moving();
+			front.home.tick(now);	// (a finger held still picks the tile up)
+			if (front.home.moving() != was) dirty = true;
+		}
 		bool want;
 		{
 			std::lock_guard<std::mutex> l(worker.uiLock);
-			want = dirty || (settingsView.isOpen() ? settingsView.animating() : (ui->animating() || ui->nextWake() == 0));
+			want = dirty || (!frontNow && (settingsView.isOpen() ? settingsView.animating() : (ui->animating() || ui->nextWake() == 0)));
 		}
 		// the next frame is drawn while the last one's flips are still pending (present copies it out, so the canvas is
 		// free again at once), and handed over when both panels have flipped: drawing (~10 ms on the RG DS) and the wait
@@ -4456,8 +4568,37 @@ int main(int argc, char** argv)
 			double t0 = nowMs();
 			{
 				std::lock_guard<std::mutex> l(worker.uiLock);
-				if (settingsView.isOpen()) settingsView.render();
-				else ui->render();
+				if (frontNow)
+				{
+					if (front.stale && !front.home.moving()) frontSync();
+					aurora::Status st;
+					char text[32];
+					time_t t = time(nullptr);
+					struct tm tm;
+					localtime_r(&t, &tm);
+					strftime(text, sizeof text, "%d %b", &tm);
+					st.date = text;
+					st.clock = lib.clockText();
+					auto power = lib.power();
+					st.battery = power.percent;
+					st.charging = power.charging;
+					double at = nowMs();
+					if (low.showing(at)) st.notice = low.title;
+					else if (bsNotice.showing(at)) st.notice = bsNotice.title;
+					else if (fetchNotice.showing(at)) st.notice = fetchNotice.title;
+					else if (events.showing(at)) st.notice = events.title;
+					else if (gameEnd.showing(at)) st.notice = gameEnd.title;
+					else if (osdUntil > at) st.notice = osdLabel + " " + std::to_string(osdPercent) + "%";
+					front.home.drawTop(front.top, st);
+					front.home.drawBottom(front.bottom);
+				}
+				else
+				{
+					if (shownFront) be.invalidate();	// (the panels show the home screen: all of the menu again)
+					if (settingsView.isOpen()) settingsView.render();
+					else ui->render();
+				}
+				drawnFront = frontNow;
 			}
 			fstat.draw(t0, nowMs() - t0);
 			drawn = true;
@@ -4467,6 +4608,13 @@ int main(int argc, char** argv)
 		{
 			const uint32_t* scr[2] = { be.pixels(0), be.pixels(1) };
 			Damage dmg[2] = { be.takeDamage(0), be.takeDamage(1) };
+			if (drawnFront)
+			{
+				scr[0] = front.top.px.data();
+				scr[1] = front.bottom.px.data();
+				for (auto& d : dmg) { d.x0 = d.y0 = 0; d.x1 = front.top.w; d.y1 = front.top.h; }
+			}
+			shownFront = drawnFront;
 			double t0 = nowMs();
 			bool flipped = disp.present(scr, dmg);
 			fstat.present(t0, nowMs() - t0, flipped);
@@ -4482,7 +4630,7 @@ int main(int argc, char** argv)
 		int timeout;
 		{
 			std::lock_guard<std::mutex> l(worker.uiLock);
-			timeout = want || drawn ? -1 : (settingsView.isOpen() ? settingsView.nextWake(now) : ui->nextWake());	// a frame is wanted: the flip event wakes us
+			timeout = want || drawn ? -1 : (settingsView.isOpen() ? settingsView.nextWake(now) : frontNow ? (front.finger ? 50 : -1) : ui->nextWake());	// a frame is wanted: the flip event wakes us
 			if (!want && !drawn && !settingsView.isOpen() && (settingsView.syncWaitsForWifi() || settingsView.watchesSync())) timeout = timeout < 0 ? 250 : std::min(timeout, 250);
 		}
 		if (want && !drawn && !disp.flipPending())	// ...unless no flip is pending: then the end of the quiet refresh
@@ -4556,7 +4704,7 @@ int main(int argc, char** argv)
 		for (int i = 0; i < ni; i++) fds[nf++] = { in[i], POLLIN, 0 };
 		if (mountsFd >= 0) fds[nf++] = { mountsFd, POLLPRI, 0 };
 		int n = poll(fds, nf, timeout);
-		if (n == 0 && !want) dirty = true;	// the engine's next step is due
+		if (n == 0 && !want && !(frontNow && front.finger)) dirty = true;	// the engine's next step is due
 		if (n <= 0) continue;
 		for (int i = 0; i < nf; i++)
 		{

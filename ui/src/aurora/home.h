@@ -32,7 +32,7 @@ struct Action
 	std::string key;
 };
 
-struct Status { std::string date, clock; int battery = -1; bool charging = false; };
+struct Status { std::string date, clock; int battery = -1; bool charging = false; std::string notice; };	// notice: a line shown over the top screen
 
 class Home
 {
