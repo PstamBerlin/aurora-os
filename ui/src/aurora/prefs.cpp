@@ -28,7 +28,7 @@ int percentAt(float x) { return std::max(0, std::min(100, (int)((x - 40) / (W - 
 
 Prefs::Prefs(const std::string& assets, bool own) : art(new Art(assets)), own(own)
 {
-	if (own) tiles = {{"Sleep after", ""}, {"Closing the lid", ""}, {"Wi-Fi", ""}, {"Updates", ""}, {"Game speed", ""}, {"Turn off", "power"}};
+	if (own) tiles = {{"Sleep after", ""}, {"Closing the lid", ""}, {"Wi-Fi", ""}, {"Updates", ""}, {"Game speed", ""}, {"Bluetooth", "Bluetooth"}, {"Turn off", "power"}};
 	// (in BananaOS's menu: a tile for each of its groups too, "*": its grid of groups)
 	else tiles = {{"Sleep after", ""}, {"Closing the lid", ""}, {"Wi-Fi", ""}, {"Updates", ""}, {"Nintendo DS", "Nintendo DS"},
 		{"Other systems", "Other systems"}, {"Look & sound", "Look & sound"}, {"Sleep & power", "Sleep & power"},

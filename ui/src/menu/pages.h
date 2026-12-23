@@ -42,6 +42,36 @@ private:
 	void keyBox(int r, int c, float& x, float& y, float& w, float& h) const;
 };
 
+// headphones, speakers and controllers. The first row switches Bluetooth, the rest are what it knows or found
+class Bluetooth
+{
+public:
+	Bluetooth(System& sys, const std::string& assets);
+	~Bluetooth();
+	void open();
+	bool key(aurora::Key k);		// false: B, the page is left
+	void tap(float x, float y);
+	bool tick();				// true: something changed
+	void draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Status& s);
+
+	bool busy() const { return job.running(); }
+	const std::vector<Device>& devices() const { return list; }
+	const std::string& notice() const { return message; }
+
+private:
+	enum Doing { Nothing, Switching, Listing, Scanning, Changing };
+	System& sys;
+	std::unique_ptr<aurora::Art> art;
+	Job job;
+	Doing doing = Nothing;
+	std::vector<Device> list;
+	std::string message, forget;	// forget: the device waiting for a second L
+	int sel = 0, top = 0;
+
+	void run(Doing what, const std::vector<std::string>& args, const std::string& say);
+	void choose();
+};
+
 class Files
 {
 public:

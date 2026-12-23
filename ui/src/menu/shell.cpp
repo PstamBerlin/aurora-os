@@ -61,7 +61,7 @@ std::vector<aurora::Item> games(const std::vector<std::string>& folders, const S
 }
 
 Shell::Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders)
-	: sys(sys), folders(folders), grid(assets), prefs(assets, true), net(sys, assets), card(sys, assets),
+	: sys(sys), folders(folders), grid(assets), prefs(assets, true), net(sys, assets), card(sys, assets), blue(sys, assets),
 	  art(new aurora::Art(assets)), order(sys.card() + "/aurora-home.txt")
 {
 	grid.load(order);
@@ -145,6 +145,7 @@ Do Shell::change(const Change& c)
 	case Change::Open:
 		if (c.section == "Network") { net.open(); at = Network; }
 		if (c.section == "power") openPower();
+		if (c.section == "Bluetooth") { blue.open(); at = Devices; }
 		break;
 	case Change::Close: at = Home; break;
 	default: break;
@@ -180,6 +181,7 @@ Do Shell::key(Key k)
 	case Home: return act(grid.key(k));
 	case Settings: return change(prefs.key(k));
 	case Network: if (!net.key(k)) openSettings(); break;
+	case Devices: if (!blue.key(k)) openSettings(); break;
 	case Card: if (!card.key(k)) { reload(); at = Home; } break;
 	case Power:
 		if (k == Key::Up) pick = std::max(0, pick - 1);
@@ -221,6 +223,7 @@ Do Shell::touchUp(float x, float y, double now)
 	case Home: return act(grid.touchUp(x, y, now));
 	case Settings: return change(prefs.touchUp(x, y));
 	case Network: net.tap(x, y); break;
+	case Devices: blue.tap(x, y); break;
 	case Card: card.tap(x, y); break;
 	case Power:
 		// a tap chooses a row, a tap on the chosen row does it
@@ -236,6 +239,7 @@ bool Shell::tick(double now)
 	if (at == Home) { const bool was = grid.moving(); grid.tick(now); changed = was != grid.moving(); }
 	if (at == Network) changed = net.tick(now);
 	if (card.busy() && card.tick()) changed = true;
+	if (blue.busy() && blue.tick()) changed = true;
 	if (at == Settings && prefs.page() != Prefs::Main && now >= nextInfo)
 	{
 		nextInfo = now + (prefs.installing() ? .5 : 2);
@@ -279,6 +283,7 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 	if (shown == Settings) { prefs.drawTop(top, s); prefs.drawBottom(bottom); }
 	if (shown == Network) net.draw(top, bottom, s);
 	if (shown == Card) card.draw(top, bottom, s);
+	if (shown == Devices) blue.draw(top, bottom, s);
 	if (at != Power) return;
 	aurora::Pen p(bottom);
 	art->background(bottom, art->bottomBg);

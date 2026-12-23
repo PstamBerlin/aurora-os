@@ -69,6 +69,7 @@ int main(int argc, char** argv)
 	put("/usr/libexec/banana/volume", "#!/bin/sh\n[ $1 = get ] && cat " + root + "/vol || echo $2 > " + root + "/vol\n", true);
 	put("/vol", "60\n");
 	put("/usr/libexec/banana/wifi", "#!/bin/sh\ncase $1 in\nscan) printf 'bssid / frequency / signal level / flags / ssid\\naa\\t2412\\t-50\\t[WPA2-PSK-CCMP]\\tHome\\nbb\\t2412\\t-70\\t[ESS]\\tCafe\\n';;\nstatus) echo wpa_state=DISCONNECTED;;\n*) echo $1 >> " + root + "/wifi-ran;;\nesac\n", true);
+	put("/usr/libexec/banana/bluetooth", "#!/bin/sh\ncase $1 in\ndevices|scan) printf 'AA:BB:CC:DD:EE:01\\t0\\t0\\tgamepad\\tNew pad\\nAA:BB:CC:DD:EE:02\\t1\\t0\\taudio\\tMy buds\\n';;\nup|down) echo $1 >> " + root + "/bt-ran;;\n*) echo \"$1 $2\" >> " + root + "/bt-ran; echo OK;;\nesac\n", true);
 	put("/usr/libexec/banana/update", "#!/bin/sh\ncase $1 in\nlist) printf '" + root + "/data/banana/updates/a.update.tar\\t0.8.1\\trgds-plus\\n';;\napply) echo 'writing 40%' > " + root + "/run/banana/update-status;;\nesac\n", true);
 	for (const char* p : { "backlight0", "backlight1" })
 	{
@@ -124,11 +125,11 @@ int main(int argc, char** argv)
 		press(sh, Key::Right); press(sh, Key::A); CHECK(read("/data/banana/bananad.conf").find("lid_sleep = no") != std::string::npos);
 		press(sh, Key::Down, 2); press(sh, Key::Left); press(sh, Key::A);	// Game speed (the left of the third row)
 		CHECK(sys.fastGames() && read("/data/banana/settings.conf").find("theme = x") != std::string::npos);
-		press(sh, Key::Right); press(sh, Key::A); CHECK(sh.page() == Shell::Power);	// Turn off
+		press(sh, Key::Down); press(sh, Key::A); CHECK(sh.page() == Shell::Power);	// Turn off
 		sh.key(Key::B); CHECK(sh.page() == Shell::Settings);
 
 		// Wi-Fi: off, on, then join a network with a password typed on the keyboard
-		press(sh, Key::Up); press(sh, Key::Left); press(sh, Key::A);
+		press(sh, Key::Up, 2); press(sh, Key::A);
 		CHECK(sh.settings().page() == aurora::Prefs::Wireless);
 		press(sh, Key::A); CHECK(!sys.wifiOn()); press(sh, Key::A); CHECK(sys.wifiOn());
 		press(sh, Key::Down); press(sh, Key::A); CHECK(sh.page() == Shell::Network);
@@ -158,6 +159,26 @@ int main(int argc, char** argv)
 		CHECK(sh.settings().info.install == "writing 40%");
 		shot(sh, "installing");
 		CHECK(sh.start() == Do::Nothing && sh.page() == Shell::Settings);	// nothing interrupts it
+	}
+	{
+		// Bluetooth: on, the devices (paired before new), connect, search, forget with two presses
+		Shell sh(sys, assets, { root + "/data/roms/nds" });
+		menu::Bluetooth& bt = sh.bluetooth();
+		press(sh, Key::Down, 9); press(sh, Key::Right, 9); press(sh, Key::A);	// Settings, the home screen's last
+		CHECK(sh.page() == Shell::Settings);
+		press(sh, Key::Down, 9); press(sh, Key::Up, 1); press(sh, Key::Right); press(sh, Key::A);
+		CHECK(sh.page() == Shell::Devices && bt.devices().empty() && !sys.bluetoothOn());
+		press(sh, Key::A); CHECK(sys.bluetoothOn());
+		wait(sh, now); wait(sh, now);
+		CHECK(bt.devices().size() == 2 && bt.devices()[0].name == "My buds" && read("/bt-ran") == "up\n");
+		press(sh, Key::Down); press(sh, Key::A);
+		wait(sh, now); wait(sh, now);
+		CHECK(read("/bt-ran").find("connect AA:BB:CC:DD:EE:02") != std::string::npos && bt.notice() == "Done");
+		shot(sh, "bluetooth");
+		press(sh, Key::L); CHECK(read("/bt-ran").find("forget") == std::string::npos);
+		press(sh, Key::L); wait(sh, now); wait(sh, now);
+		CHECK(read("/bt-ran").find("forget AA:BB:CC:DD:EE:02") != std::string::npos);
+		press(sh, Key::B); CHECK(sh.page() == Shell::Settings);
 	}
 	{
 		// Files

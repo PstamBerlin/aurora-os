@@ -237,4 +237,128 @@ void Wifi::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora::Stat
 	}
 }
 
+Bluetooth::Bluetooth(System& sys, const std::string& assets) : sys(sys), art(new aurora::Art(assets)) {}
+Bluetooth::~Bluetooth() = default;
+
+void Bluetooth::run(Doing what, const std::vector<std::string>& args, const std::string& say)
+{
+	// (one at a time: the script itself waits its turn, a second press would only queue up behind the first)
+	if (job.running()) return;
+	std::vector<std::string> argv = { sys.tool("bluetooth") };
+	argv.insert(argv.end(), args.begin(), args.end());
+	// (up and down start daemons that would keep our pipe open: nothing is read from those two)
+	if (what == Switching) argv = { "/bin/sh", "-c", shellWord(argv[0]) + " " + args[0] + " >/dev/null 2>&1" };
+	if (!job.start(argv)) { message = "Bluetooth couldn't be asked"; return; }
+	doing = what;
+	message = say;
+}
+
+void Bluetooth::open()
+{
+	sel = top = 0;
+	forget.clear();
+	if (job.running()) return;
+	message.clear();
+	list.clear();
+	if (sys.bluetoothOn()) run(Listing, { "devices" }, "");
+}
+
+bool Bluetooth::tick()
+{
+	if (!job.poll()) return false;
+	const Doing was = doing;
+	doing = Nothing;
+	if (was == Switching)
+	{
+		message = job.ok() ? "" : "Bluetooth didn't start";
+		if (job.ok() && sys.bluetoothOn()) run(Listing, { "devices" }, "");
+		return true;
+	}
+	if (was == Changing)
+	{
+		// the last line says how it went: "OK" or "ERROR why"
+		std::string out = job.output();
+		while (!out.empty() && out.back() == '\n') out.pop_back();
+		const std::string last = out.substr(out.rfind('\n') + 1);
+		message = last.compare(0, 6, "ERROR ") == 0 ? last.substr(6) : job.ok() ? "Done" : "That didn't work";
+		const std::string said = message;
+		run(Listing, { "devices" }, said);
+		return true;
+	}
+	list = parseDevices(job.output());
+	sel = std::min(sel, (int)list.size());
+	if (was == Scanning) message = list.empty() ? "Nothing found. Put it in pairing mode, then Y" : "";
+	return true;
+}
+
+void Bluetooth::choose()
+{
+	if (job.running()) return;
+	if (sel == 0)
+	{
+		const bool on = !sys.bluetoothOn();
+		sys.setBluetoothOn(on);
+		list.clear();
+		run(Switching, { on ? "up" : "down" }, on ? "Switching Bluetooth on..." : "Switching Bluetooth off...");
+		return;
+	}
+	if (sel > (int)list.size()) return;
+	const Device& d = list[sel - 1];
+	const std::string what = d.connected ? "disconnect" : d.paired ? "connect" : "pair";
+	run(Changing, { what, d.mac }, (d.connected ? "Disconnecting " : d.paired ? "Connecting " : "Pairing with ") + d.name + "...");
+}
+
+bool Bluetooth::key(Key k)
+{
+	if (k == Key::B) return false;
+	if (k == Key::L && sel > 0 && sel <= (int)list.size() && list[sel - 1].paired && !job.running())
+	{
+		const Device& d = list[sel - 1];
+		if (forget != d.mac) { forget = d.mac; message = "L again to forget " + d.name; }
+		else { forget.clear(); run(Changing, { "forget", d.mac }, "Forgetting " + d.name + "..."); }
+		return true;
+	}
+	forget.clear();
+	if (k == Key::Up && sel > 0) sel--;
+	if (k == Key::Down && sel < (int)list.size()) sel++;
+	if (k == Key::Y && sys.bluetoothOn()) run(Scanning, { "scan" }, "Looking for 10 seconds...");
+	if (k == Key::A) choose();
+	top = std::max(sel - SHOWN + 1, std::min(top, sel));
+	return true;
+}
+
+void Bluetooth::tap(float x, float y)
+{
+	const int i = y >= LIST_Y && y < LIST_Y + SHOWN * LIST_STEP ? top + (int)((y - LIST_Y) / LIST_STEP) : -1;
+	if (i < 0 || i > (int)list.size()) return;
+	forget.clear();
+	// the switch at the first tap; a device is chosen first, then changed
+	if (i != sel && i != 0) sel = i;
+	else { sel = i; choose(); }
+}
+
+void Bluetooth::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora::Status& s)
+{
+	using namespace aurora;
+	const bool on = sys.bluetoothOn();
+	head(*art, upper, s);
+	art->text(upper, art->heavy, "Bluetooth", W / 2, 90, 48, INK, 1);
+	art->text(upper, art->heavy, message, W / 2, 200, 24, INK, 1, W - 50);
+	art->text(upper, art->bold, on ? "Headphones, speakers and controllers" : "Bluetooth is off", W / 2, 260, 20, SUB, 1, W - 40);
+	art->text(upper, art->bold, "A connect     Y search     L forget     B back", W / 2, 430, 18, SUB, 1, W - 30);
+
+	Pen p(lower);
+	art->background(lower, art->bottomBg);
+	for (int i = top; i <= (int)list.size() && i < top + SHOWN; i++)
+	{
+		const float y = LIST_Y + (i - top) * LIST_STEP;
+		const bool lit = i == sel;
+		p.box(16, y, W - 32, LIST_H, 16, lit ? 0x44ffd86b : 0x1cffffff, lit ? 3 : 2, lit ? ACCENT : 0x26ffffff);
+		const std::string name = i == 0 ? "Bluetooth" : list[i - 1].name;
+		const std::string what = i == 0 ? (on ? "On" : "Off") : list[i - 1].connected ? "Connected" : list[i - 1].paired ? "Paired" : "New";
+		art->text(lower, art->heavy, name, 40, y + 17, 21, INK, 0, W - 250);
+		art->text(lower, art->bold, what, W - 40, y + 18, 17, SUB, 2);
+	}
+}
+
 }

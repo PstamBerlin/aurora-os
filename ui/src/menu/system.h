@@ -32,6 +32,12 @@ struct Network
 	bool secured = false, saeOnly = false, unsupported = false, saved = false;
 };
 
+struct Device		// one Bluetooth knows
+{
+	std::string mac, kind, name;
+	bool paired = false, connected = false;
+};
+
 struct Launch { std::string command, system, perf, problem; };	// problem: why it can't be started
 
 std::string getConf(const std::string& file, const std::string& key, const std::string& otherwise);
@@ -40,6 +46,7 @@ std::string firstLine(const std::string& file);
 std::string shellWord(const std::string& s);	// as one word of a shell command
 std::vector<Network> parseScan(const std::string& scan);	// wpa_cli scan_results: one per name, strongest first
 bool passwordOk(const std::string& p);
+std::vector<Device> parseDevices(const std::string& list);	// `bluetooth devices`: connected first, then paired
 
 class System
 {
@@ -62,6 +69,8 @@ public:
 	void setFastGames(bool on) const;
 	bool wifiOn() const;
 	void setWifiOn(bool on) const;		// written down only: run `wifi up|down` beside it
+	bool bluetoothOn() const;
+	void setBluetoothOn(bool on) const;	// written down only: run `bluetooth up|down` beside it
 	std::vector<std::string> savedNetworks() const;
 	bool remember(const Network& n, const std::string& password) const;	// first in wifi.conf
 	bool prefer(const std::string& ssid) const;	// a saved one moved first, its password as it is

@@ -250,6 +250,9 @@ std::vector<aurora::Info::Package> System::packages() const
 	return out;
 }
 
+bool System::bluetoothOn() const { return getConf(card() + "/settings.conf", "bluetooth", "off") == "on"; }
+void System::setBluetoothOn(bool on) const { setConf(card() + "/settings.conf", "bluetooth", on ? "on" : "off"); }
+
 // wpa_cli escapes odd names: \xNN, \\, \"
 static std::string unescape(const std::string& s)
 {
@@ -302,6 +305,38 @@ std::vector<Network> parseScan(const std::string& scan)
 	std::vector<Network> out;
 	for (auto& kv : best) out.push_back(kv.second);
 	std::stable_sort(out.begin(), out.end(), [](const Network& x, const Network& y) { return x.dbm > y.dbm; });
+	return out;
+}
+
+std::vector<Device> parseDevices(const std::string& list)
+{
+	std::vector<Device> out;
+	for (size_t at = 0; at < list.size();)
+	{
+		size_t end = list.find('\n', at);
+		if (end == std::string::npos) end = list.size();
+		const std::string line = list.substr(at, end - at);
+		at = end + 1;
+		std::vector<std::string> f;
+		size_t from = 0;
+		for (int i = 0; i < 4; i++)
+		{
+			const size_t tab = line.find('\t', from);
+			if (tab == std::string::npos) break;
+			f.push_back(line.substr(from, tab - from));
+			from = tab + 1;
+		}
+		if (f.size() != 4 || f[0].size() != 17 || from >= line.size()) continue;
+		Device d;
+		d.mac = f[0];
+		d.paired = f[1] == "1";
+		d.connected = f[2] == "1";
+		d.kind = f[3];
+		d.name = line.substr(from);
+		out.push_back(d);
+	}
+	std::stable_sort(out.begin(), out.end(), [](const Device& a, const Device& b)
+		{ return a.connected * 2 + a.paired > b.connected * 2 + b.paired; });
 	return out;
 }
 

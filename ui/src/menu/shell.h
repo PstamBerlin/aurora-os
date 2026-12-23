@@ -16,7 +16,7 @@ std::vector<aurora::Item> games(const std::vector<std::string>& folders, const S
 class Shell
 {
 public:
-	enum Page { Home, Settings, Network, Card, Power };
+	enum Page { Home, Settings, Network, Card, Power, Devices };
 	Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders);
 	~Shell();
 
@@ -36,6 +36,7 @@ public:
 	const aurora::Home& home() const { return grid; }
 	Wifi& wifi() { return net; }
 	Files& files() { return card; }
+	Bluetooth& bluetooth() { return blue; }
 	aurora::Prefs& settings() { return prefs; }
 
 private:
@@ -45,6 +46,7 @@ private:
 	aurora::Prefs prefs;
 	Wifi net;
 	Files card;
+	Bluetooth blue;
 	std::unique_ptr<aurora::Art> art;
 	std::string order, notice, chosen;
 	Page at = Home, before = Home;
