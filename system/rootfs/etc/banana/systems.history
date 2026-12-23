@@ -1,6 +1,7 @@
 # The values earlier BananaOS systems.conf files shipped and this one doesn't (tools/systems-history.sh, from git):
 # systems-merge takes such a value on the card for the old default it is, so this image's value is used.
 # id<TAB>key<TAB>value
+3ds	ext	sh
 arcade	perf	balanced
 cps1	perf	balanced
 cps2	perf	balanced
@@ -16,6 +17,7 @@ nds	run	/usr/libexec/banana/run-drastic %ROM%
 neogeo	perf	balanced
 nes	ext	nes zip
 nes	run	/usr/libexec/banana/run-retroarch fceumm %ROM%
+petersgames	always	yes
 ports	always	yes
 ports	maker	PC
 ports	run	/bin/sh %ROM%
