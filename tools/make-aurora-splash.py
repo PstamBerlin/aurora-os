@@ -43,6 +43,30 @@ def shoot(html, path, w, h, scale):
                         f"--screenshot={png}", "file://" + f], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.replace(png, path)
 
+# the old menu's own pictures (the kept backup): the status bar's name chip and the console drawn under a card, over
+# ROCKNIXDS's, where BananaOS's banana and name were (ui/assets/overrides, and the copy in ui/assets/rnds)
+def old_menu():
+    for scale, suffix in ((1, "@1x"), (1.6, "@1.6x")):
+        chip = f"""<div style='width:134px;height:20px;display:flex;align-items:center;justify-content:center;gap:4px'>
+  {logo_svg(18)}<span style='font:800 10px/20px Unbounded;letter-spacing:1px;color:#fff;text-shadow:0 1px 0 #000'>AURORA <span style='color:#ffd86b'>OS</span></span></div>"""
+        shots = [("logo", chip, 134, 20)]
+        for pal, body, edge, ink, inner in (("dark", "#1a1230", "#cfc4ff", "#f3efff", "#241a40"),
+                                            ("light", "#e6defc", "#6a55b8", "#1a1236", "#d9cdfb")):
+            screws = "".join(f"<circle cx='{x}' cy='{y}' r='5' fill='none' stroke='{edge}' stroke-width='1.5'/>"
+                             f"<path d='M{x-3} {y}h6M{x} {y-3}v6' stroke='{edge}' stroke-width='1.5'/>" for x, y in ((24, 22), (184, 20), (536, 22), (481, 70)))
+            art = f"""<div style='position:relative;width:560px;height:172px'><svg width='560' height='172' style='position:absolute'>
+  <rect x='1.5' y='1.5' width='557' height='200' rx='20' fill='{body}' stroke='{edge}' stroke-width='2'/>
+  <path d='M214 1 V20 Q214 28 222 28 H338 Q346 28 346 20 V1' fill='#0b0718' stroke='{edge}' stroke-width='2'/>
+  <rect x='7' y='52' width='12' height='50' rx='6' fill='#0b0718' stroke='{edge}' stroke-width='1.5'/>
+  <rect x='421' y='44' width='120' height='160' rx='10' fill='{inner}' stroke='{edge}' stroke-opacity='.5'/>
+  <path d='M272 56h16l-8 10z' fill='{ink}' opacity='.6'/>{screws}</svg>
+  <div style='position:absolute;left:0;width:560px;top:80px;display:flex;justify-content:center;align-items:center;gap:12px'>
+    {logo_svg(44)}<span style='font:800 24px Unbounded;letter-spacing:4px;color:{ink}'>AURORA <span style='color:#ffb84d'>OS</span></span></div></div>"""
+            shots.append(("console-" + pal, art, 560, 172))
+        for name, art, w, h in shots:
+            for folder in ("overrides", "rnds"):
+                shoot(art, os.path.join(ROOT, "ui/assets", folder, name + suffix + ".png"), w, h, scale)
+
 def main():
     for scale, size in ((1, 640), (1.6, 1024)):
         top = f"<div style='width:640px;height:480px;background:{SKY_TOP}'></div>"
@@ -57,7 +81,7 @@ def main():
     border:2px solid #ffffff70;box-shadow:inset 0 6px 8px #000a'></div>
   <div style='position:absolute;left:409px;top:336px;width:14px;height:10px;border-radius:3px;background:#3a2a4a;border:1.5px solid #ffffff50'></div>
   <div style='position:absolute;left:0;width:640px;top:396px;text-align:center;font:800 17px Unbounded;letter-spacing:4px;color:#f3efffd0'>AURORA <span style='color:#ffd86b'>OS</span></div>
-  <div style='position:absolute;left:0;width:640px;top:424px;text-align:center;font:800 9px Manrope;letter-spacing:2px;color:#c4bbe480'>PETER STAM · BUILT ON BANANAOS</div>
+  <div style='position:absolute;left:0;width:640px;top:424px;text-align:center;font:800 9px Manrope;letter-spacing:2px;color:#c4bbe480'>PETER STAM</div>
 </div>"""
         # the slot's front lip, drawn over the cartridge as it goes in (126 x 22 at 257,325)
         lip = """<div style='position:relative;width:126px;height:22px'><div style='position:absolute;left:3px;top:0;width:120px;height:19px;
@@ -85,6 +109,7 @@ def main():
     # the logo everywhere else (the status bar's chip, Settings): the same star at the sizes the menu asks for
     for px in (16, 20, 24, 32, 48):
         shoot(f"<div style='width:{px}px;height:{px}px'>{logo_svg(px)}</div>", f"{BANANA}/banana-{px}.png", px, px, 1)
+    old_menu()
     print("done")
 
 if __name__ == "__main__":
