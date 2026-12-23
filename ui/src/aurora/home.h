@@ -1,0 +1,86 @@
+// Aurora OS's home screen: every DS and 3DS game a tile of its own, the rest behind one folder. The top screen shows
+// the chosen game, the bottom one the grid. It draws into plain pixel buffers, so it runs and is tested on any PC.
+#pragma once
+#include <memory>
+#include <string>
+#include <vector>
+#include "gameicon.h"
+
+namespace aurora {
+
+struct Canvas
+{
+	int w, h;
+	std::vector<uint32_t> px;
+	Canvas(int w, int h) : w(w), h(h), px((size_t)w * h, 0xff000000u) {}
+};
+
+struct Item
+{
+	std::string key;		// "nds/name.nds", or "@more" for the folder
+	std::string title, system;	// system: "DS", "3DS", "" for the folder
+	long seconds = 0;		// played
+	Picture icon;
+	bool folder = false;
+};
+
+enum class Key { Up, Down, Left, Right, A, B, Y, L, R };
+
+struct Action
+{
+	enum Type { None, Launch, OpenFolder, Changed } type = None;	// Changed: the order or size is new, save it
+	std::string key;
+};
+
+struct Status { std::string date, clock; int battery = -1; bool charging = false; };
+
+class Home
+{
+public:
+	// assets: the folder with top.jpg, bottom.jpg and fonts/
+	explicit Home(const std::string& assets);
+	~Home();
+	// the games there are now. Ones the saved order knows keep their places, new ones go after them.
+	void setItems(std::vector<Item> items);
+	void load(const std::string& file);
+	bool save(const std::string& file) const;
+
+	Action key(Key k);
+	Action touchDown(float x, float y, double now);	// bottom screen, in 640x480 units
+	Action touchMove(float x, float y, double now);
+	Action touchUp(float x, float y, double now);
+	void tick(double now);				// a finger held still long enough picks the tile up
+
+	void drawTop(Canvas& c, const Status& s);
+	void drawBottom(Canvas& c);
+
+	const std::vector<Item>& items() const { return list; }
+	int selected() const { return sel; }
+	bool moving() const { return carry; }
+	int rows() const { return nrows; }
+
+private:
+	struct Art;
+	std::unique_ptr<Art> art;
+	std::vector<Item> list;
+	std::vector<std::string> saved;	// the saved order's keys
+	int sel = 0, nrows = 3, from = -1;
+	bool carry = false;
+	float scroll = 0;
+	// the finger
+	bool down = false, dragged = false;
+	float downX = 0, downY = 0, lastX = 0, fingerX = 0, fingerY = 0;
+	double downAt = 0;
+	int downTile = -1;
+
+	float cell() const;
+	float top() const;
+	float maxScroll() const;
+	void tileAt(int i, float& x, float& y) const;
+	int hit(float x, float y) const;
+	void show(int i);
+	void moveTo(int i);
+	Action open();
+};
+
+}
