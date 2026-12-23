@@ -88,3 +88,9 @@ Not in the image and not downloaded at build time: EasyPSP and EasyCast (github.
 github.com/artmanul7/easycast; PPSSPP and Flycast, GPL-2.0-or-later, with Arm's Mali userspace driver under Arm's
 end-user licence and the GPL-2.0 mali_kbase kernel module). The handheld fetches their author's own release, with
 its licences and source archive, when a PSP or Dreamcast game is first started (usr/libexec/banana/run-easy).
+
+## Aurora OS: the 3DS core
+
+Aurora OS builds its own 3DS core (tools/azahar/build.sh) from the source archive of **Peel 3DS** by ievy3
+(github.com/ievy3/Peel, GPL-3.0-or-later): Azahar (GPL-2.0-or-later) with Peel's speed patches and
+profile-guided optimisation. Thank you.

@@ -1,22 +1,19 @@
 #!/bin/sh
-# Aurora OS's own build of Azahar's 3DS core (GPL-2.0-or-later), from Azahar's release source, tuned for the RG DS
-# Plus's four Cortex-A55 cores. Runs on an arm64 Linux PC (GitHub's: .github/workflows/azahar.yml).
-# build.sh <work folder>: leaves azahar_libretro.so in it
+# Aurora OS's own build of the 3DS core. The source is Azahar (GPL-2.0-or-later) with the speed patches and the
+# profile-guided optimisation of Peel 3DS by ievy3 (GPL-3.0-or-later, github.com/ievy3/Peel), taken from Peel's
+# published source archive and built here by Peel's own core script. Only the OpenGL core, not Vulkan.
+# Runs on an x86 Ubuntu 24.04 PC (GitHub's: .github/workflows/azahar.yml). build.sh <work folder>
 set -eu
-V=2127.1.1
-SHA=ec69549178fe097c26f9a9146f57585ae0134e57f9f3d7ccb2309168d2d6659e
-W=$1
-mkdir -p "$W/src"
-cd "$W"
-[ -f src.tar.xz ] || curl -fL -o src.tar.xz "https://github.com/azahar-emu/azahar/releases/download/$V/azahar-unified-source-$V.tar.xz"
-echo "$SHA  src.tar.xz" | sha256sum -c -
-tar -xJf src.tar.xz -C src --strip-components=1
-# -Bsymbolic-functions: the core's calls to itself go straight there, not through the linker's table (measured on an
-# RK3568 by github.com/cloudwithax/azahar, release rk3568-opt-v24: about 7 % faster)
-FLAGS="-mcpu=cortex-a55 -DUSING_GLES"
-cmake -S src -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DENABLE_LIBRETRO=ON -DENABLE_OPENGL=ON \
-    -DENABLE_LTO=ON -DENABLE_TESTS=OFF -DCITRA_WARNINGS_AS_ERRORS=OFF -DCITRA_USE_PRECOMPILED_HEADERS=OFF \
-    -DCMAKE_C_FLAGS="$FLAGS" -DCMAKE_CXX_FLAGS="$FLAGS" -DCMAKE_SHARED_LINKER_FLAGS="-Wl,-Bsymbolic-functions"
-cmake --build build --target citra_libretro -j "$(nproc)"
-cp "$(find build -name azahar_libretro.so | head -n 1)" azahar_libretro.so
-strip -s azahar_libretro.so
+V=0.3.1
+SHA=6b83470534dde6f6051a0ccc91bfc7e7a4c133508576fcc9fe898415301c28e5
+mkdir -p "$1"
+W=$(cd "$1" && pwd)
+curl -fL -o "$W/src.tar.gz" "https://github.com/ievy3/Peel/releases/download/v$V/Peel-3DS-v$V-source.tar.gz"
+echo "$SHA  $W/src.tar.gz" | sha256sum -c -
+mkdir "$W/peel"
+tar -xzf "$W/src.tar.gz" -C "$W/peel"
+bash "$W/peel/tools/setup-ubuntu.sh" cmake ninja-build
+# the script builds the Vulkan core after the OpenGL one, in a last "( ... )" of its own: left out
+sed -i '/^($/,$d' "$W/peel/standalone/state/build-core.sh"
+PEEL_PGO=1 bash "$W/peel/standalone/state/build-core.sh" "$W/peel" "$W/out"
+cp "$W/out/azahar_libretro.so" "$W/azahar_libretro.so"
