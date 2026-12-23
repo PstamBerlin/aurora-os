@@ -8,12 +8,16 @@
 #include <ctime>
 #include <dirent.h>
 #include <fstream>
+#include <fcntl.h>
 #include <poll.h>
 #include <sys/prctl.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
 #include <unistd.h>
 #include "buttons.h"
 #include "screen.h"
 #include "shell.h"
+#include "system.h"
 // the picture reader the drawing uses, built into this program once (the old menu has its own copy)
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
@@ -30,13 +34,7 @@ static double seconds()
 	return t.tv_sec + t.tv_nsec / 1e9;
 }
 
-static std::string firstLine(const std::string& path)
-{
-	std::ifstream f(path);
-	std::string l;
-	std::getline(f, l);
-	return l;
-}
+using menu::firstLine;
 
 static aurora::Status status()
 {
@@ -63,6 +61,70 @@ static aurora::Status status()
 	return s;
 }
 
+// when a process started (in clock ticks), so a reused number isn't taken for the game
+static unsigned long long startOf(pid_t pid)
+{
+	const std::string l = firstLine("/proc/" + std::to_string(pid) + "/stat");
+	size_t at = l.rfind(')');
+	if (at == std::string::npos) return 0;
+	at += 2;
+	for (int i = 0; i < 19 && at < l.size(); i++) at = l.find(' ', at) + 1;
+	return at < l.size() ? strtoull(l.c_str() + at, nullptr, 10) : 0;
+}
+
+static void profile(const std::string& name)	// the clocks (banana-perf)
+{
+	if (system(("banana-perf " + menu::shellWord(name)).c_str()) != 0) {}
+}
+
+// The game, from start to end: the caller has let go of the screens and buttons. "" or why it didn't play.
+static std::string play(menu::System& sys, const menu::Launch& l, const std::string& rom)
+{
+	const std::string log = sys.card() + "/logs/game.log";
+	mkdir((sys.card() + "/logs").c_str(), 0755);
+	profile(l.perf);
+	std::ofstream("/run/banana/game.starting") << getpid() << "\n";
+	const time_t began = time(nullptr);
+	const double from = seconds();
+	const pid_t pid = fork();
+	if (pid == 0)
+	{
+		setsid();
+		signal(SIGPIPE, SIG_DFL);
+		setenv("BANANA_ROM", rom.c_str(), 1);
+		setenv("BANANA_SYSTEM", l.system.c_str(), 1);
+		const int out = open(log.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+		if (out >= 0) { dup2(out, 1); dup2(out, 2); if (out > 2) close(out); }
+		execl("/bin/sh", "sh", "-c", l.command.c_str(), (char*)nullptr);
+		_exit(127);
+	}
+	int status = 0;
+	if (pid > 0)
+	{
+		// bananad pauses this process for a sleep, and doesn't dim or sleep by itself while it runs
+		std::ofstream("/run/banana/game.pid.new") << pid << " " << startOf(pid) << "\n";
+		rename("/run/banana/game.pid.new", "/run/banana/game.pid");
+	}
+	unlink("/run/banana/game.starting");
+	while (pid > 0 && waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
+	unlink("/run/banana/game.pid");
+	profile("ui");
+	woke = 0;
+	if (pid < 0) return "The game couldn't be started";
+	const double lasted = seconds() - from;
+	if (lasted < 3 && !(WIFEXITED(status) && WEXITSTATUS(status) == 0))
+		return "The game didn't start (see banana/logs/game.log)";
+	sys.addPlayed(rom, (long)(time(nullptr) - began < 0 || time(nullptr) - began > 86400 ? lasted : time(nullptr) - began));
+	// a DS game's saves as it left them, told to nds-saves
+	if (l.system == "nds" || l.system == "petersgames")
+	{
+		menu::Job saves;
+		saves.start({ sys.tool("nds-saves"), rom, "--played" });
+		saves.finish();
+	}
+	return "";
+}
+
 static const char* env(const char* name, const char* otherwise)
 {
 	const char* v = getenv(name);
@@ -84,9 +146,12 @@ int main()
 		if (tries >= 100) { fprintf(stderr, "aurora-menu: %s\n", err.c_str()); return 1; }
 		usleep(50000);
 	}
-	const std::string data = "/data/banana", touch = env("BANANA_TOUCH", "fe5e0000.i2c");
-	menu::Shell shell("/usr/share/banana/themes/aurora", data + "/aurora-home.txt",
-		menu::games({ "/data/roms/nds", "/data/roms/3ds", "/data/roms/petersgames" }, data));
+	const std::string touch = env("BANANA_TOUCH", "fe5e0000.i2c");
+	menu::System sys;
+	const std::string data = sys.card();
+	mkdir("/run/banana", 0755);
+	menu::Shell shell(sys, "/usr/share/banana/themes/aurora",
+		{ "/data/roms/nds", "/data/roms/3ds", "/usr/share/aurora/games", "/run/sd2/roms/nds", "/run/sd2/roms/3ds" });
 	menu::Buttons buttons;
 	buttons.open(touch);
 	aurora::Canvas top(screen.width(), screen.height()), bottom(screen.width(), screen.height());
@@ -134,7 +199,7 @@ int main()
 					if (e.key <= aurora::Key::Right) { held = (int)e.key; repeatAt = now + .35; }
 				}
 				else if (e.type == menu::Event::Release) { if ((int)e.key == held) held = -1; }
-				else if (e.type == menu::Event::Start) shell.start();
+				else if (e.type == menu::Event::Start) d = shell.start();
 				else if (e.type == menu::Event::TouchDown) { touching = true; d = shell.touchDown(x, y, now); }
 				else if (e.type == menu::Event::TouchMove) d = shell.touchMove(x, y, now);
 				else { touching = false; d = shell.touchUp(x, y, now); }
@@ -143,11 +208,32 @@ int main()
 			});
 		}
 		if (held >= 0 && now >= repeatAt) { shell.key((aurora::Key)held); repeatAt = now + .09; dirty = true; }
-		// a finger held still picks the tile up, with no event to say so
-		shell.tick(now);
-		if (touching) dirty = true;
+		// a finger held still picks the tile up; the Wi-Fi page, updates and copies move on by themselves
+		if (shell.tick(now) || touching) dirty = true;
 		// a pad or touchscreen that came late or went away
 		if (gone || (buttons.fds().empty() && now >= rescanAt)) { buttons.open(touch); held = -1; rescanAt = now + 5; }
+		if (what == menu::Do::Launch)
+		{
+			what = menu::Do::Nothing;
+			const std::string rom = shell.game();
+			const menu::Launch l = sys.launch(rom);
+			if (!l.problem.empty()) shell.say(l.problem);
+			else
+			{
+				while (screen.busy()) { pollfd f = { screen.fd(), POLLIN, 0 }; if (poll(&f, 1, 100) <= 0) break; screen.events(); }
+				buttons.close();
+				screen.close();	// the game draws the panels itself
+				const std::string why = play(sys, l, rom);
+				for (int tries = 0; !screen.open(env("BANANA_TOP", "DSI-2"), err) && tries < 100; tries++) usleep(50000);
+				if (screen.fd() < 0) { fprintf(stderr, "aurora-menu: after the game: %s\n", err.c_str()); return 1; }
+				buttons.open(touch);
+				held = -1; touching = false;
+				shell.reload();
+				if (!why.empty()) shell.say(why);
+			}
+			dirty = true;
+			continue;
+		}
 		if (what == menu::Do::OldMenu) return 10;
 		if (what == menu::Do::PowerOff) { sync(); kill(1, SIGUSR2); break; }	// busybox init powers off
 		if (what == menu::Do::Restart) { sync(); kill(1, SIGTERM); break; }	// and restarts

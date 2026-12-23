@@ -22,7 +22,8 @@ SRC += src/achievements.cpp src/settings_achievements.cpp
 # (Aurora OS's home screen)
 SRC += src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
 # (Aurora OS's own menu, aurora-menu: its own program, with the home screen's drawing)
-AMENU_SRC = src/menu/main.cpp src/menu/screen.cpp src/menu/buttons.cpp src/menu/shell.cpp src/aurora/home.cpp src/aurora/gameicon.cpp
+AMENU_SRC = src/menu/main.cpp src/menu/screen.cpp src/menu/buttons.cpp src/menu/shell.cpp src/menu/system.cpp src/menu/wifi.cpp \
+	src/menu/files.cpp src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
 PKGS = freetype2 libdrm zlib
 UI_COMMON_FLAGS = -Isrc -I$(RC)/include $(shell $(PKG_CONFIG) --cflags $(PKGS) 2>/dev/null)
 UI_LIBS = $(shell $(PKG_CONFIG) --libs $(PKGS))
@@ -128,7 +129,7 @@ host:
 aurora-menu: $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(AMENU_SRC))
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ $(shell $(PKG_CONFIG) --libs freetype2 libdrm)
 
-tests/aurora-menu-test: tests/aurora-menu-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/aurora/home.o src/aurora/gameicon.o) src/menu/shell.h
+tests/aurora-menu-test: tests/aurora-menu-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/menu/system.o src/menu/wifi.o src/menu/files.o src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/menu/shell.h src/menu/pages.h src/menu/system.h
 	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/aurora-menu-test.cpp $(filter %.o,$^) $(UI_LIBS)
 
 # the Pokémon companion's decoder on data made from the documented layouts (tests/run.sh runs it)

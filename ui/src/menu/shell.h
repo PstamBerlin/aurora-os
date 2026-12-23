@@ -1,43 +1,62 @@
-// Aurora OS's own menu: what it shows and what the buttons do, with nothing of the hardware in it, so it runs and is
-// tested on any PC. screen.cpp puts the two canvases on the panels, buttons.cpp reads the buttons and the touchscreen.
+// Aurora OS's own menu: which page is up and what the buttons do there, with nothing of the hardware in it, so it runs
+// and is tested on any PC. screen.cpp puts the two canvases on the panels, buttons.cpp reads buttons and touch.
 #pragma once
+#include <memory>
 #include <string>
 #include <vector>
-#include "../aurora/home.h"
+#include "pages.h"
 
 namespace menu {
 
-enum class Do { Nothing, PowerOff, Restart, OldMenu };
+enum class Do { Nothing, PowerOff, Restart, OldMenu, Launch };	// Launch: the game is game()
 
 // the DS and 3DS games in these folders, by name; a folder that isn't there has none
-std::vector<aurora::Item> games(const std::vector<std::string>& folders, const std::string& artDir);
+std::vector<aurora::Item> games(const std::vector<std::string>& folders, const System& sys);
 
 class Shell
 {
 public:
-	Shell(const std::string& assets, const std::string& orderFile, std::vector<aurora::Item> games);
+	enum Page { Home, Settings, Network, Card, Power };
+	Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders);
 	~Shell();
 
 	Do key(aurora::Key k);
-	void start() { notice.clear(); if (power) power = false; else openPower(); }	// START: the power card
+	Do start();	// START: the power card, or the password typed
 	Do touchDown(float x, float y, double now);	// bottom screen, in 640x480 units
 	Do touchMove(float x, float y, double now);
 	Do touchUp(float x, float y, double now);
-	void tick(double now) { if (!power) home.tick(now); }
-	void draw(aurora::Canvas& top, aurora::Canvas& bottom, aurora::Status s);
+	bool tick(double now);	// true: draw again
+	void draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Status& s);
 
-	bool powerOpen() const { return power; }
+	void say(const std::string& what) { notice = what; }
+	const std::string& game() const { return chosen; }
+	void reload();		// the games read again (after a game, or Files)
+	Page page() const { return at; }
 	int choice() const { return pick; }
+	const aurora::Home& home() const { return grid; }
+	Wifi& wifi() { return net; }
+	Files& files() { return card; }
+	aurora::Prefs& settings() { return prefs; }
 
 private:
-	aurora::Home home;
+	System& sys;
+	std::vector<std::string> folders;
+	aurora::Home grid;
+	aurora::Prefs prefs;
+	Wifi net;
+	Files card;
 	std::unique_ptr<aurora::Art> art;
-	std::string order, notice;
-	bool power = false, finger = false;
-	int pick = 3;	// the power card's chosen row: Back, so a stray press does nothing
+	std::string order, notice, chosen;
+	Page at = Home, before = Home;
+	bool finger = false;
+	float fingerX = 0, fingerY = 0;
+	int pick = 3;	// the power card's row: Back, so a stray press does nothing
+	double nextInfo = 0;
 
 	Do act(const aurora::Action& a);
+	Do change(const aurora::Change& c);
 	Do choose(int row);
+	void openSettings();
 	void openPower();
 };
 

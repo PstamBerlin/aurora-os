@@ -1,8 +1,11 @@
-// Aurora OS's own menu, without the hardware: the games found, the power card by buttons and touch, both screens drawn.
-// aurora-menu-test <theme assets> <out prefix (a folder, ending in /)>
+// Aurora OS's own menu on a made-up handheld (a folder with the tools, backlights and card a real one has): every
+// page driven by buttons and touch, what it writes checked, the screens drawn.
+// aurora-menu-test <theme assets> <out folder, ending in />
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <sys/stat.h>
+#include <unistd.h>
 #include "../src/menu/shell.h"
 #define STB_IMAGE_IMPLEMENTATION
 #include "../third_party/stb_image.h"
@@ -11,45 +14,189 @@
 
 using aurora::Key;
 using menu::Do;
+using menu::Shell;
 static int fails = 0;
 #define CHECK(x) do { if (!(x)) { printf("FAIL line %d: %s\n", __LINE__, #x); fails++; } } while (0)
 
-static void png(const std::string& path, const aurora::Canvas& c)
+static std::string out, root;
+static void put(const std::string& path, const std::string& text, bool run = false)
 {
-	std::vector<unsigned char> d(c.px.size() * 4);
-	for (size_t i = 0; i < c.px.size(); i++) { d[i*4] = c.px[i] >> 16; d[i*4+1] = c.px[i] >> 8; d[i*4+2] = c.px[i]; d[i*4+3] = 255; }
-	stbi_write_png(path.c_str(), c.w, c.h, 4, d.data(), c.w * 4);
+	const std::string at = root + path;
+	for (size_t i = root.size(); (i = at.find('/', i + 1)) != std::string::npos;) mkdir(at.substr(0, i).c_str(), 0755);
+	std::ofstream(at) << text;
+	if (run) chmod(at.c_str(), 0755);
 }
+static std::string read(const std::string& path)
+{
+	std::ifstream f(root + path);
+	return std::string(std::istreambuf_iterator<char>(f), {});
+}
+static bool there(const std::string& path) { return access((root + path).c_str(), F_OK) == 0; }
+
+static aurora::Canvas top(640, 480), bottom(640, 480);
+static void shot(Shell& sh, const std::string& name)
+{
+	aurora::Status s; s.date = "Wed 23 Dec"; s.clock = "18:30"; s.battery = 80;
+	sh.draw(top, bottom, s);
+	for (auto* c : { &top, &bottom })
+	{
+		std::vector<unsigned char> d(c->px.size() * 4);
+		for (size_t i = 0; i < c->px.size(); i++) { d[i*4] = c->px[i] >> 16; d[i*4+1] = c->px[i] >> 8; d[i*4+2] = c->px[i]; d[i*4+3] = 255; }
+		stbi_write_png((out + name + (c == &top ? "-top" : "-bottom") + ".png").c_str(), c->w, c->h, 4, d.data(), c->w * 4);
+	}
+}
+
+// let the programs the menu started finish
+static void wait(Shell& sh, double& now)
+{
+	for (int i = 0; i < 60; i++) { usleep(20000); now += .2; sh.tick(now); }
+}
+static void press(Shell& sh, Key k, int n = 1) { while (n-- > 0) sh.key(k); }
 
 int main(int argc, char** argv)
 {
 	if (argc < 3) return 2;
-	const std::string assets = argv[1], out = argv[2];
-	const std::string roms = out + "menu-roms";
-	mkdir(roms.c_str(), 0755);
-	for (const char* n : { "zebra.nds", "Apple.3dsx", "notes.txt", "._hidden.nds" }) std::ofstream(roms + "/" + n) << "x";
-	auto list = menu::games({ roms, out + "no-such-folder" }, out);
+	const std::string assets = argv[1];
+	out = argv[2];
+	root = out + "menu-root";
+	if (system(("rm -rf '" + root + "'").c_str()) != 0) return 2;
+	mkdir(root.c_str(), 0755);
+	for (const char* g : { "zebra.nds", "Apple.3dsx", "notes.txt", "._hidden.nds" }) put(std::string("/data/roms/nds/") + g, "x");
+	put("/etc/banana/systems.conf", "[nds]\nrun = /usr/libexec/banana/run-nds %ROM%\nperf = superdrastic\n[3ds]\nrun = /usr/libexec/banana/run-3ds %ROM%\n[gba]\nrun = no\n");
+	put("/etc/banana/version", "0.8.1\n");
+	put("/etc/banana/board", "rgds-plus\n");
+	put("/usr/libexec/banana/run-nds", "#!/bin/sh\n", true);
+	put("/usr/libexec/banana/volume", "#!/bin/sh\n[ $1 = get ] && cat " + root + "/vol || echo $2 > " + root + "/vol\n", true);
+	put("/vol", "60\n");
+	put("/usr/libexec/banana/wifi", "#!/bin/sh\ncase $1 in\nscan) printf 'bssid / frequency / signal level / flags / ssid\\naa\\t2412\\t-50\\t[WPA2-PSK-CCMP]\\tHome\\nbb\\t2412\\t-70\\t[ESS]\\tCafe\\n';;\nstatus) echo wpa_state=DISCONNECTED;;\n*) echo $1 >> " + root + "/wifi-ran;;\nesac\n", true);
+	put("/usr/libexec/banana/update", "#!/bin/sh\ncase $1 in\nlist) printf '" + root + "/data/banana/updates/a.update.tar\\t0.8.1\\trgds-plus\\n';;\napply) echo 'writing 40%' > " + root + "/run/banana/update-status;;\nesac\n", true);
+	for (const char* p : { "backlight0", "backlight1" })
+	{
+		put(std::string("/sys/class/backlight/") + p + "/max_brightness", "200\n");
+		put(std::string("/sys/class/backlight/") + p + "/brightness", "100\n");
+	}
+	put("/data/banana/settings.conf", "theme = x\nwifi = on\n");
+	put("/data/bios/keep.bin", "bios");
+	put("/data/pictures/cat.png", "cat");
+	put("/data/pictures/dog.png", "dog");
+	put("/data/pictures/old/a.txt", "a");
+	mkdir((root + "/run").c_str(), 0755);
+	mkdir((root + "/run/banana").c_str(), 0755);
+
+	menu::System sys(root);
+	auto list = menu::games({ root + "/data/roms/nds", out + "no-such-folder" }, sys);
 	CHECK(list.size() == 2 && list[0].title == "Apple" && list[0].system == "3DS" && list[1].system == "DS");
 
-	aurora::Canvas top(640, 480), bottom(640, 480);
-	aurora::Status s; s.date = "Wed 23 Dec"; s.clock = "18:30"; s.battery = 80;
+	// starting a game: the system's own line, the file name quoted
+	menu::Launch l = sys.launch("/data/roms/nds/Tom's game.nds");
+	CHECK(l.problem.empty() && l.command == "/usr/libexec/banana/run-nds '/data/roms/nds/Tom'\\''s game.nds'" && l.perf == "superdrastic");
+	CHECK(!sys.launch("/data/roms/3ds/x.3dsx").problem.empty());	// (no run-3ds in this tree)
+	sys.addPlayed("/g.nds", 40); sys.addPlayed("/g.nds", 30);
+	CHECK(sys.played("/g.nds") == 70);
+
+	double now = 0;
 	{
-		menu::Shell sh(assets, out + "menu-order.txt", list);
-		CHECK(sh.key(Key::A) == Do::Nothing && !sh.powerOpen());	// a game: not yet
-		sh.draw(top, bottom, s); png(out + "menu-home-top.png", top); png(out + "menu-home-bottom.png", bottom);
-		sh.start(); CHECK(sh.powerOpen() && sh.choice() == 3);
-		CHECK(sh.key(Key::A) == Do::Nothing && !sh.powerOpen());	// Back
-		sh.start(); sh.key(Key::Up); sh.key(Key::Up); sh.key(Key::Up); sh.key(Key::Up);
-		CHECK(sh.choice() == 0 && sh.key(Key::A) == Do::PowerOff);
-		sh.key(Key::Down); CHECK(sh.key(Key::A) == Do::Restart);
-		sh.key(Key::Down); CHECK(sh.key(Key::A) == Do::OldMenu);
-		sh.draw(top, bottom, s); png(out + "menu-power.png", bottom);
-		// touch: a tap chooses a row, a second tap does it
-		sh.touchDown(320, 100, 0); CHECK(sh.choice() == 0);
-		CHECK(sh.touchUp(320, 100, .1) == Do::PowerOff);
-		sh.key(Key::B); CHECK(!sh.powerOpen());
-		// the finger that opened nothing on the card doesn't reach the grid under it
-		sh.start(); sh.key(Key::B); CHECK(sh.touchUp(320, 100, 1) == Do::Nothing);
+		Shell sh(sys, assets, { root + "/data/roms/nds" });
+		CHECK(sh.home().items().size() == 4);	// two games, Files, Settings
+		CHECK(sh.key(Key::A) == Do::Launch && sh.game() == root + "/data/roms/nds/Apple.3dsx");
+		shot(sh, "home");
+		// the power card
+		sh.start(); CHECK(sh.page() == Shell::Power && sh.choice() == 3);
+		CHECK(sh.key(Key::A) == Do::Nothing && sh.page() == Shell::Home);
+		sh.start(); press(sh, Key::Up, 4); CHECK(sh.key(Key::A) == Do::PowerOff);
+		press(sh, Key::Down); CHECK(sh.key(Key::A) == Do::Restart);
+		press(sh, Key::Down); CHECK(sh.key(Key::A) == Do::OldMenu);
+		shot(sh, "power");
+		sh.start(); CHECK(sh.page() == Shell::Home);
+		sh.start(); sh.touchDown(320, 100, now); CHECK(sh.touchUp(320, 100, now) == Do::Nothing);	// chooses
+		sh.touchDown(320, 100, now); CHECK(sh.touchUp(320, 100, now) == Do::PowerOff);		// does it
+		sh.key(Key::B);
+
+		// Settings: the tile after Files
+		sh.start(); sh.key(Key::B);
+		press(sh, Key::Right);	// (three rows: the fourth tile starts the next column)
+		CHECK(sh.key(Key::A) == Do::Nothing && sh.page() == Shell::Settings);
+		CHECK(sh.settings().values.volume == 60 && sh.settings().values.brightness == 50);
+		shot(sh, "settings");
+		press(sh, Key::R); CHECK(read("/sys/class/backlight/backlight1/brightness") == "110\n" && read("/data/banana/backlight") == "550 550\n");
+		press(sh, Key::Down); press(sh, Key::Right); CHECK(read("/vol") == "65\n");
+		press(sh, Key::Down); press(sh, Key::A); CHECK(read("/data/banana/bananad.conf") == "autosleep_minutes = 15\n");
+		press(sh, Key::Right); press(sh, Key::A); CHECK(read("/data/banana/bananad.conf").find("lid_sleep = no") != std::string::npos);
+		press(sh, Key::Down, 2); press(sh, Key::Left); press(sh, Key::A);	// Game speed (the left of the third row)
+		CHECK(sys.fastGames() && read("/data/banana/settings.conf").find("theme = x") != std::string::npos);
+		press(sh, Key::Right); press(sh, Key::A); CHECK(sh.page() == Shell::Power);	// Turn off
+		sh.key(Key::B); CHECK(sh.page() == Shell::Settings);
+
+		// Wi-Fi: off, on, then join a network with a password typed on the keyboard
+		press(sh, Key::Up); press(sh, Key::Left); press(sh, Key::A);
+		CHECK(sh.settings().page() == aurora::Prefs::Wireless);
+		press(sh, Key::A); CHECK(!sys.wifiOn()); press(sh, Key::A); CHECK(sys.wifiOn());
+		press(sh, Key::Down); press(sh, Key::A); CHECK(sh.page() == Shell::Network);
+		wait(sh, now);
+		CHECK(sh.wifi().networks().size() == 2 && sh.wifi().networks()[0].ssid == "Home" && sh.wifi().networks()[0].secured);
+		shot(sh, "wifi");
+		press(sh, Key::A); CHECK(sh.wifi().typing());
+		press(sh, Key::A, 8);	// "qqqqqqqq"
+		CHECK(sh.wifi().password() == "qqqqqqqq");
+		shot(sh, "keyboard");
+		sh.start(); CHECK(!sh.wifi().typing());
+		wait(sh, now);
+		CHECK(read("/data/banana/wifi.conf") == "network={\n\tssid=\"Home\"\n\tpsk=\"qqqqqqqq\"\n\tpriority=1\n}\n");
+		CHECK(read("/wifi-ran").find("restart") != std::string::npos);
+		press(sh, Key::Down); press(sh, Key::A); wait(sh, now);	// the open one
+		CHECK(read("/data/banana/wifi.conf").find("ssid=\"Cafe\"\n\tkey_mgmt=NONE\n\tpriority=2") != std::string::npos);
+		CHECK(sys.prefer("Home") && sys.savedNetworks().size() == 2 && sys.savedNetworks()[0] == "Home");
+		press(sh, Key::B); CHECK(sh.page() == Shell::Settings);
+
+		// Updates: the file on the card, two presses to install
+		press(sh, Key::Down, 3); press(sh, Key::Up, 9);
+		press(sh, Key::Down, 3); press(sh, Key::Left); press(sh, Key::Right); press(sh, Key::A);
+		CHECK(sh.settings().page() == aurora::Prefs::Updates && sh.settings().info.packages.size() == 1);
+		press(sh, Key::A); CHECK(!sh.settings().installing());
+		press(sh, Key::A); CHECK(sh.settings().installing());
+		wait(sh, now);
+		CHECK(sh.settings().info.install == "writing 40%");
+		shot(sh, "installing");
+		CHECK(sh.start() == Do::Nothing && sh.page() == Shell::Settings);	// nothing interrupts it
+	}
+	{
+		// Files
+		Shell sh(sys, assets, { root + "/data/roms/nds" });
+		menu::Files& f = sh.files();
+		press(sh, Key::Down, 2); sh.key(Key::A);
+		CHECK(sh.page() == Shell::Card && f.folder() == root + "/data");
+		// banana, bios, pictures, roms: the system's folder offers nothing
+		CHECK(f.chosen() == root + "/data/banana");
+		press(sh, Key::Y); press(sh, Key::A); CHECK(there("/data/banana"));	// only Cancel
+		press(sh, Key::Down, 2); CHECK(f.chosen() == root + "/data/pictures");
+		press(sh, Key::A); CHECK(f.chosen() == root + "/data/pictures/old");
+		shot(sh, "files");
+		press(sh, Key::Down); CHECK(f.chosen() == root + "/data/pictures/cat.png");
+		// copy cat.png into old/
+		press(sh, Key::Y); press(sh, Key::Up, 9); shot(sh, "files-actions"); press(sh, Key::A);
+		press(sh, Key::Up, 9); press(sh, Key::A); CHECK(f.folder() == root + "/data/pictures/old");
+		press(sh, Key::Y); press(sh, Key::Up, 9);
+		while (f.chosen() != "" && !there("/data/pictures/old/cat.png")) { press(sh, Key::Down, 3); press(sh, Key::A); break; }
+		wait(sh, now);
+		CHECK(read("/data/pictures/old/cat.png") == "cat" && there("/data/pictures/cat.png"));
+		// move dog.png into old/
+		press(sh, Key::B); press(sh, Key::Down, 9); CHECK(f.chosen() == root + "/data/pictures/dog.png");
+		press(sh, Key::Y); press(sh, Key::Up, 9); press(sh, Key::Down); press(sh, Key::A);	// Move
+		press(sh, Key::Up, 9); press(sh, Key::A);
+		press(sh, Key::Y); press(sh, Key::Up, 9); press(sh, Key::Down, 3); press(sh, Key::A);
+		wait(sh, now);
+		CHECK(read("/data/pictures/old/dog.png") == "dog" && !there("/data/pictures/dog.png"));
+		// delete takes two presses
+		press(sh, Key::Up, 9);
+		const std::string victim = f.chosen().substr(root.size());
+		press(sh, Key::Y); press(sh, Key::Up, 9); press(sh, Key::Down, 2); press(sh, Key::A);
+		CHECK(there(victim));
+		press(sh, Key::A); wait(sh, now);
+		CHECK(!there(victim));
+		// B goes up, and out at the top
+		press(sh, Key::B); CHECK(f.folder() == root + "/data/pictures");
+		press(sh, Key::B, 2); CHECK(sh.page() == Shell::Home);
+		CHECK(there("/data/bios/keep.bin"));
 	}
 	printf(fails ? "%d checks failed\n" : "all checks passed\n", fails);
 	return fails ? 1 : 0;

@@ -4,11 +4,7 @@
 namespace aurora {
 namespace {
 
-const char* const NAMES[] = {"Sleep after", "Closing the lid", "Wi-Fi", "Updates", "Nintendo DS", "Other systems",
-	"Look & sound", "Sleep & power", "System", "All settings", "Turn off"};
-// the menu's group each tile opens ("": the first two are ours; "*": its grid of groups)
-const char* const SECTIONS[] = {"", "", "Network", "Updates", "Nintendo DS", "Other systems", "Look & sound", "Sleep & power", "System", "*", "power"};
-const int TILES = 11, SLEEPS[] = {0, 5, 10, 15, 30};
+const int SLEEPS[] = {0, 5, 10, 15, 30};
 
 int slot(int i, float& x, float& y, float& w, float& h)	// where item i sits on the bottom screen
 {
@@ -16,17 +12,6 @@ int slot(int i, float& x, float& y, float& w, float& h)	// where item i sits on 
 	int t = i - 2;
 	x = 16 + (t % 2) * 308; y = 164 + (t / 2) * 52; w = 300; h = 46;
 	return i;
-}
-
-int at(float px, float py)
-{
-	for (int i = 0; i < 2 + TILES; i++)
-	{
-		float x, y, w, h;
-		slot(i, x, y, w, h);
-		if (px >= x && px < x + w && py >= y && py < y + h) return i;
-	}
-	return -1;
 }
 
 // the rows of the Wi-Fi and Updates pages
@@ -41,7 +26,25 @@ int percentAt(float x) { return std::max(0, std::min(100, (int)((x - 40) / (W - 
 
 }
 
-Prefs::Prefs(const std::string& assets) : art(new Art(assets)) {}
+Prefs::Prefs(const std::string& assets, bool own) : art(new Art(assets)), own(own)
+{
+	if (own) tiles = {{"Sleep after", ""}, {"Closing the lid", ""}, {"Wi-Fi", ""}, {"Updates", ""}, {"Game speed", ""}, {"Turn off", "power"}};
+	// (in BananaOS's menu: a tile for each of its groups too, "*": its grid of groups)
+	else tiles = {{"Sleep after", ""}, {"Closing the lid", ""}, {"Wi-Fi", ""}, {"Updates", ""}, {"Nintendo DS", "Nintendo DS"},
+		{"Other systems", "Other systems"}, {"Look & sound", "Look & sound"}, {"Sleep & power", "Sleep & power"},
+		{"System", "System"}, {"All settings", "*"}, {"Turn off", "power"}};
+}
+
+int Prefs::at(float px, float py) const
+{
+	for (int i = 0; i < count(); i++)
+	{
+		float x, y, w, h;
+		slot(i, x, y, w, h);
+		if (px >= x && px < x + w && py >= y && py < y + h) return i;
+	}
+	return -1;
+}
 Prefs::~Prefs() = default;
 
 Change Prefs::slide(int which, int percent)
@@ -71,7 +74,12 @@ Change Prefs::press(int which)
 		row = 0; armed = -1;
 		return {Change::Show, 0, ""};
 	}
-	if (which >= 6) return {Change::Open, 0, SECTIONS[which - 2]};
+	if (which >= 2 && which < count())
+	{
+		const Tile& t = tiles[which - 2];
+		if (t.section[0]) return {Change::Open, 0, t.section};
+		if (which == 6) { values.fast = !values.fast; return {Change::Speed, values.fast, ""}; }
+	}
 	return {};
 }
 
@@ -101,7 +109,7 @@ std::vector<Prefs::Row> Prefs::rows() const
 			for (int i = std::max(0, n - 3); i < n; i++)
 				r.push_back({"Install " + info.packages[i].version, armed == i ? "A again" :
 					info.packages[i].old ? "same or older" : "new", Change::Install, i});
-			r.push_back({"Look online", "", Change::Open, 1});
+			if (!own) r.push_back({"Look online", "", Change::Open, 1});
 		}
 	}
 	r.push_back({"Back", "", Change::Close, 0});
@@ -138,7 +146,7 @@ Change Prefs::key(Key k)
 		if (k == Key::Up || k == Key::Down) { row = std::max(0, std::min(n - 1, row + (k == Key::Up ? -1 : 1))); armed = -1; }
 		return k == Key::A ? choose(row) : Change();
 	}
-	const int n = 2 + TILES;
+	const int n = count();
 	if (k == Key::B) return {Change::Close, 0, ""};
 	if (k == Key::Y) return {Change::Open, 0, "power"};	// as in the menu's own: Sleep, Restart, Shut down
 	if (k == Key::L || k == Key::R) return slide(0, values.brightness + (k == Key::L ? -5 : 5));
@@ -214,9 +222,11 @@ void Prefs::drawTop(Canvas& c, const Status& s)
 		return;
 	}
 	art->text(c, art->heavy, "Settings", W / 2, 150, 48, INK, 1);
+	const std::string name = sel < 2 ? "" : tiles[sel - 2].name;
 	std::string what = sel == 0 ? "How bright both screens are" : sel == 1 ? "How loud everything is" :
 		sel == 2 ? "Left alone this long, it goes to sleep" : sel == 3 ? "What closing the lid does" :
-		sel == 2 + TILES - 2 ? "Every setting there is" : sel == 2 + TILES - 1 ? "Sleep, restart or shut down" : NAMES[sel - 2];
+		name == "Game speed" ? "Fast: games run at full power and use more battery" :
+		name == "All settings" ? "Every setting there is" : name == "Turn off" ? (own ? "Turn off or restart" : "Sleep, restart or shut down") : name;
 	art->text(c, art->bold, what, W / 2, 232, 22, SUB, 1, W - 60);
 	art->text(c, art->bold, s.notice.empty() ? "L / R brightness     A choose     B back     Y power" : s.notice, W / 2, 420, 18, SUB, 1, W - 60);
 }
@@ -248,7 +258,7 @@ void Prefs::drawBottom(Canvas& c)
 		}
 		return;
 	}
-	for (int i = 0; i < 2 + TILES; i++)
+	for (int i = 0; i < count(); i++)
 	{
 		float x, y, w, h;
 		slot(i, x, y, w, h);
@@ -268,7 +278,8 @@ void Prefs::drawBottom(Canvas& c)
 		std::string value;
 		if (i == 2) value = values.sleepMinutes ? std::to_string(values.sleepMinutes) + " min" : "Never";
 		if (i == 3) value = values.lidSleeps ? "Sleeps" : "Nothing";
-		art->text(c, art->heavy, NAMES[i - 2], x + 18, y + 11, 19, INK);
+		if (own && i == 6) value = values.fast ? "Fast" : "Normal";
+		art->text(c, art->heavy, tiles[i - 2].name, x + 18, y + 11, 19, INK);
 		if (!value.empty()) art->text(c, art->bold, value, x + w - 18, y + 12, 17, SUB, 2);
 	}
 }

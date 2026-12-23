@@ -271,7 +271,7 @@ void Home::drawTop(Canvas& c, const Status& s)
 	const Item& it = list[sel];
 	const float size = 192, x = (W - size) / 2, y = 80;
 	if (mine) {}	// your picture has the screen to itself
-	else if (it.key == "@settings" || it.key == "@power")
+	else if (it.key == "@settings")
 	{
 		p.box(x, y, size, size, 36, 0x22ffffff);
 		sliders(p, x, y, size);
@@ -291,7 +291,7 @@ void Home::drawTop(Canvas& c, const Status& s)
 	art->text(c, art->heavy, it.title, W / 2, 300, 36, INK, 1, W - 60);
 	if (it.key == "@settings") { art->text(c, art->bold, "Brightness, sound, Wi-Fi and more", W / 2, 360, 20, SUB, 1); return; }
 	if (it.folder) { art->text(c, art->bold, "Other games, apps and settings", W / 2, 360, 20, SUB, 1); return; }
-	if (it.key == "@power") { art->text(c, art->bold, "Turn off, restart, old menu", W / 2, 360, 20, SUB, 1); return; }
+	if (it.key == "@files") { art->text(c, art->bold, "Copy, move and delete what is on your card", W / 2, 360, 20, SUB, 1); return; }
 	std::string played = "not played yet";
 	if (it.seconds >= 3600) played = "played " + std::to_string(it.seconds / 3600) + " h " + std::to_string(it.seconds / 60 % 60) + " min";
 	else if (it.seconds >= 60) played = "played " + std::to_string(it.seconds / 60) + " min";
@@ -308,7 +308,7 @@ void Home::drawBottom(Canvas& c)
 		const Item& it = list[i];
 		p.box(x, y, size, size, r, chosen ? 0x44ffd86b : 0x1cffffff, chosen ? 4 : 2, chosen ? ACCENT : 0x26ffffff);
 		float in = size * .09f, a = size - 2 * in;
-		if (it.key == "@settings" || it.key == "@power") sliders(p, x, y, size);
+		if (it.key == "@settings") sliders(p, x, y, size);
 		else if (it.folder)
 		{
 			p.box(x + size * .2f, y + size * .3f, size * .27f, size * .16f, 4, INK);

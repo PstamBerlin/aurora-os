@@ -1,10 +1,16 @@
 #include "shell.h"
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 #include <dirent.h>
 #include "../aurora/draw.h"
 
 namespace menu {
+
+using aurora::Change;
+using aurora::Key;
+using aurora::Prefs;
+
 namespace {
 
 const int ROWS = 4;
@@ -20,7 +26,7 @@ int rowAt(float x, float y)
 
 }
 
-std::vector<aurora::Item> games(const std::vector<std::string>& folders, const std::string& artDir)
+std::vector<aurora::Item> games(const std::vector<std::string>& folders, const System& sys)
 {
 	std::vector<aurora::Item> out;
 	for (const std::string& folder : folders)
@@ -30,17 +36,18 @@ std::vector<aurora::Item> games(const std::vector<std::string>& folders, const s
 		while (dirent* e = readdir(d))
 		{
 			std::string name = e->d_name;
-			size_t dot = name.rfind('.');
+			const size_t dot = name.rfind('.');
 			if (name[0] == '.' || dot == std::string::npos) continue;
 			std::string ext = name.substr(dot + 1);
 			for (char& c : ext) c = (char)tolower((unsigned char)c);
-			if (ext != "nds" && ext != "3ds" && ext != "3dsx" && ext != "cci" && ext != "cxi") continue;
+			if (ext != "nds" && ext != "dsi" && ext != "3ds" && ext != "3dsx" && ext != "cci" && ext != "cxi") continue;
 			aurora::Item it;
 			it.key = folder + "/" + name;
 			it.title = name.substr(0, dot);
-			it.system = ext == "nds" ? "DS" : "3DS";
+			it.system = ext == "nds" || ext == "dsi" ? "DS" : "3DS";
 			it.icon = aurora::readGameInfo(it.key).icon;
-			aurora::customArt(artDir, it.key, it);
+			it.seconds = sys.played(it.key);
+			aurora::customArt(sys.card(), it.key, it);
 			out.push_back(std::move(it));
 		}
 		closedir(d);
@@ -53,91 +60,235 @@ std::vector<aurora::Item> games(const std::vector<std::string>& folders, const s
 	return out;
 }
 
-Shell::Shell(const std::string& assets, const std::string& orderFile, std::vector<aurora::Item> list)
-	: home(assets), art(new aurora::Art(assets)), order(orderFile)
+Shell::Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders)
+	: sys(sys), folders(folders), grid(assets), prefs(assets, true), net(sys, assets), card(sys, assets),
+	  art(new aurora::Art(assets)), order(sys.card() + "/aurora-home.txt")
 {
-	home.load(order);
-	aurora::Item p;
-	p.key = "@power"; p.title = "Power";
-	list.push_back(std::move(p));
-	home.setItems(std::move(list));
+	grid.load(order);
+	reload();
 }
 
-Shell::~Shell() = default;	// (here, where Art is whole)
+Shell::~Shell() = default;
 
-void Shell::openPower() { power = true; pick = 3; }
+void Shell::reload()
+{
+	std::vector<aurora::Item> list = games(folders, sys);
+	aurora::Item files, set;
+	files.key = "@files"; files.title = "Files"; files.folder = true;
+	set.key = "@settings"; set.title = "Settings";
+	list.push_back(std::move(files));
+	list.push_back(std::move(set));
+	grid.setItems(std::move(list));
+}
 
+void Shell::openSettings()
+{
+	prefs.open();
+	prefs.values.brightness = sys.brightness();
+	prefs.values.volume = sys.volume();
+	prefs.values.sleepMinutes = sys.sleepMinutes();
+	prefs.values.lidSleeps = sys.lidSleeps();
+	prefs.values.fast = sys.fastGames();
+	prefs.info.version = sys.version();
+	prefs.info.install.clear();
+	nextInfo = 0;
+	at = Settings;
+}
+
+void Shell::openPower()
+{
+	if (at != Power) before = at;
+	at = Power;
+	pick = 3;
+}
+
+// (a folder item is the home screen's "open folder": here that is Files)
 Do Shell::act(const aurora::Action& a)
 {
-	if (a.type == aurora::Action::Changed) home.save(order);
+	if (a.type == aurora::Action::Changed) grid.save(order);
+	if (a.type == aurora::Action::OpenFolder) { card.open(); at = Card; }
 	if (a.type != aurora::Action::Launch) return Do::Nothing;
-	if (a.key == "@power") openPower();
-	else notice = "Games start in the next step";
+	if (a.key == "@settings") { openSettings(); return Do::Nothing; }
+	chosen = a.key;
+	return Do::Launch;
+}
+
+Do Shell::change(const Change& c)
+{
+	switch (c.type)
+	{
+	case Change::Brightness: sys.setBrightness(c.value); break;
+	case Change::Volume: sys.setVolume(c.value); break;
+	case Change::Sleep: sys.setSleepMinutes(c.value); break;
+	case Change::Lid: sys.setLidSleeps(c.value); break;
+	case Change::Speed: sys.setFastGames(c.value); break;
+	case Change::Wifi:
+	{
+		sys.setWifiOn(c.value);
+		Job run;
+		run.start({ "/bin/sh", "-c", shellWord(sys.tool("wifi")) + (c.value ? " up" : " down") + " >/dev/null 2>&1 &" });
+		break;
+	}
+	case Change::Show:
+		nextInfo = 0;
+		if (prefs.page() == Prefs::Updates) prefs.info.packages = sys.packages();
+		break;
+	case Change::Install:
+		if (c.value >= 0 && c.value < (int)prefs.info.packages.size())
+		{
+			std::remove((sys.root + "/run/banana/update-status").c_str());
+			Job run;
+			run.start({ "/bin/sh", "-c", shellWord(sys.tool("update")) + " apply " + shellWord(prefs.info.packages[c.value].path) + " >/dev/null 2>&1 &" });
+		}
+		break;
+	case Change::Restart: return Do::Restart;
+	case Change::Open:
+		if (c.section == "Network") { net.open(); at = Network; }
+		if (c.section == "power") openPower();
+		break;
+	case Change::Close: at = Home; break;
+	default: break;
+	}
 	return Do::Nothing;
 }
 
 Do Shell::choose(int row)
 {
+	if (card.busy()) { at = before; notice = "Wait for the copy to finish"; return Do::Nothing; }
 	if (row == 0) return Do::PowerOff;
 	if (row == 1) return Do::Restart;
 	if (row == 2) return Do::OldMenu;
-	power = false;
+	at = before;
 	return Do::Nothing;
 }
 
-Do Shell::key(aurora::Key k)
+Do Shell::start()
 {
 	notice.clear();
-	if (!power) return act(home.key(k));
-	if (k == aurora::Key::Up) pick = std::max(0, pick - 1);
-	else if (k == aurora::Key::Down) pick = std::min(ROWS - 1, pick + 1);
-	else if (k == aurora::Key::A) return choose(pick);
-	else if (k == aurora::Key::B) power = false;
+	if (at == Power) { at = before; return Do::Nothing; }
+	if (at == Network && net.typing()) { net.start(); return Do::Nothing; }
+	if (at == Settings && prefs.installing()) return Do::Nothing;	// nothing interrupts an update
+	openPower();
 	return Do::Nothing;
 }
 
+Do Shell::key(Key k)
+{
+	notice.clear();
+	switch (at)
+	{
+	case Home: return act(grid.key(k));
+	case Settings: return change(prefs.key(k));
+	case Network: if (!net.key(k)) openSettings(); break;
+	case Card: if (!card.key(k)) { reload(); at = Home; } break;
+	case Power:
+		if (k == Key::Up) pick = std::max(0, pick - 1);
+		else if (k == Key::Down) pick = std::min(ROWS - 1, pick + 1);
+		else if (k == Key::A) return choose(pick);
+		else if (k == Key::B) at = before;
+		break;
+	}
+	return Do::Nothing;
+}
+
+// The home screen and Settings follow the finger; the other pages take a tap where it lets go
 Do Shell::touchDown(float x, float y, double now)
 {
 	notice.clear();
-	if (!power) { finger = true; return act(home.touchDown(x, y, now)); }
-	finger = false;
-	int i = rowAt(x, y);
-	if (i >= 0) pick = i;
+	finger = true;
+	fingerX = x; fingerY = y;
+	if (at == Home) return act(grid.touchDown(x, y, now));
+	if (at == Settings) return change(prefs.touchDown(x, y));
+	if (at == Power && rowAt(x, y) >= 0 && rowAt(x, y) != pick) { pick = rowAt(x, y); finger = false; }
 	return Do::Nothing;
 }
 
 Do Shell::touchMove(float x, float y, double now)
 {
-	return power || !finger ? Do::Nothing : act(home.touchMove(x, y, now));
+	if (!finger) return Do::Nothing;
+	if (at == Home) return act(grid.touchMove(x, y, now));
+	if (at == Settings) return change(prefs.touchMove(x, y));
+	return Do::Nothing;
 }
 
-// on the power card a tap chooses the row, a tap on the chosen row does it
 Do Shell::touchUp(float x, float y, double now)
 {
-	if (!power)
+	// a finger that went down on another page does nothing here
+	if (!finger) return Do::Nothing;
+	finger = false;
+	switch (at)
 	{
-		if (!finger) return Do::Nothing;
-		finger = false;
-		return act(home.touchUp(x, y, now));
+	case Home: return act(grid.touchUp(x, y, now));
+	case Settings: return change(prefs.touchUp(x, y));
+	case Network: net.tap(x, y); break;
+	case Card: card.tap(x, y); break;
+	case Power:
+		// a tap chooses a row, a tap on the chosen row does it
+		if (rowAt(x, y) == pick && rowAt(fingerX, fingerY) == pick) return choose(pick);
+		break;
 	}
-	int i = rowAt(x, y);
-	return i >= 0 && i == pick ? choose(i) : Do::Nothing;
+	return Do::Nothing;
 }
 
-void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, aurora::Status s)
+bool Shell::tick(double now)
 {
+	bool changed = false;
+	if (at == Home) { const bool was = grid.moving(); grid.tick(now); changed = was != grid.moving(); }
+	if (at == Network) changed = net.tick(now);
+	if (card.busy() && card.tick()) changed = true;
+	if (at == Settings && prefs.page() != Prefs::Main && now >= nextInfo)
+	{
+		nextInfo = now + (prefs.installing() ? .5 : 2);
+		aurora::Info& in = prefs.info;
+		if (prefs.page() == Prefs::Wireless)
+		{
+			in.wifiOn = sys.wifiOn();
+			in.connected = false;
+			in.ssid.clear(); in.ip.clear();
+			if (in.wifiOn)
+				if (FILE* p = popen((shellWord(sys.tool("wifi")) + " status 2>/dev/null").c_str(), "r"))
+				{
+					char line[256];
+					while (fgets(line, sizeof line, p))
+					{
+						std::string l = line;
+						if (!l.empty() && l.back() == '\n') l.pop_back();
+						if (l == "wpa_state=COMPLETED") in.connected = true;
+						if (l.compare(0, 5, "ssid=") == 0) in.ssid = l.substr(5);
+						if (l.compare(0, 11, "ip_address=") == 0) in.ip = l.substr(11);
+					}
+					pclose(p);
+				}
+		}
+		else
+		{
+			const std::string state = firstLine(sys.root + "/run/banana/update-status");
+			if (!state.empty()) in.install = state;
+		}
+		changed = true;
+	}
+	return changed;
+}
+
+void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Status& status)
+{
+	aurora::Status s = status;
 	s.notice = notice;
-	home.drawTop(top, s);
-	if (!power) { home.drawBottom(bottom); return; }
+	const Page shown = at == Power ? before : at;
+	if (shown == Home) { grid.drawTop(top, s); grid.drawBottom(bottom); }
+	if (shown == Settings) { prefs.drawTop(top, s); prefs.drawBottom(bottom); }
+	if (shown == Network) net.draw(top, bottom, s);
+	if (shown == Card) card.draw(top, bottom, s);
+	if (at != Power) return;
 	aurora::Pen p(bottom);
 	art->background(bottom, art->bottomBg);
 	for (int i = 0; i < ROWS; i++)
 	{
-		float y = ROW_Y + i * ROW_STEP;
+		const float y = ROW_Y + i * ROW_STEP;
 		p.box(ROW_X, y, ROW_W, ROW_H, 24, i == pick ? 0x44ffd86b : 0x1cffffff, i == pick ? 4 : 2, i == pick ? aurora::ACCENT : 0x26ffffff);
 		art->text(bottom, art->heavy, NAMES[i], aurora::W / 2, y + 18, 28, aurora::INK, 1);
 	}
-	art->text(bottom, art->bold, "A choose     B back     START close", aurora::W / 2, aurora::H - 26, 15, aurora::SUB, 1);
+	art->text(bottom, art->bold, "A choose     B back", aurora::W / 2, aurora::H - 26, 15, aurora::SUB, 1);
 }
 
 }

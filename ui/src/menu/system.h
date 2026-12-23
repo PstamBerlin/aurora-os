@@ -1,0 +1,79 @@
+// What Aurora OS's menu asks of the system under it: the settings files, the small tools (volume, wifi, update), the
+// backlights and how a game is started. Every path goes under `root` ("" on the handheld; a made-up tree in tests).
+#pragma once
+#include <string>
+#include <vector>
+#include "../aurora/prefs.h"
+
+namespace menu {
+
+// a program run beside the menu, what it prints collected; argv as it is, no shell
+class Job
+{
+public:
+	~Job() { finish(); }
+	bool start(const std::vector<std::string>& argv);
+	bool running() const { return pid > 0; }
+	bool poll();			// true once, when it has ended
+	bool ok() const { return status == 0; }
+	const std::string& output() const { return out; }
+	void finish();			// wait for it
+
+private:
+	int pid = -1, pipe = -1, status = 0;
+	std::string out;
+	void drain();
+};
+
+struct Network
+{
+	std::string ssid;
+	int dbm = -100;
+	bool secured = false, saeOnly = false, unsupported = false, saved = false;
+};
+
+struct Launch { std::string command, system, perf, problem; };	// problem: why it can't be started
+
+std::string getConf(const std::string& file, const std::string& key, const std::string& otherwise);
+bool setConf(const std::string& file, const std::string& key, const std::string& value);	// the other lines stay
+std::string firstLine(const std::string& file);
+std::string shellWord(const std::string& s);	// as one word of a shell command
+std::vector<Network> parseScan(const std::string& scan);	// wpa_cli scan_results: one per name, strongest first
+bool passwordOk(const std::string& p);
+
+class System
+{
+public:
+	explicit System(const std::string& root = "") : root(root) {}
+	const std::string root;
+	std::string data() const { return root + "/data"; }
+	std::string card() const { return root + "/data/banana"; }
+	std::string tool(const char* name) const { return root + "/usr/libexec/banana/" + name; }
+
+	int brightness() const;			// percent
+	void setBrightness(int percent) const;
+	int volume() const;			// percent; -1: no sound card to ask
+	void setVolume(int percent) const;
+	int sleepMinutes() const;
+	void setSleepMinutes(int m) const;
+	bool lidSleeps() const;
+	void setLidSleeps(bool on) const;
+	bool fastGames() const;
+	void setFastGames(bool on) const;
+	bool wifiOn() const;
+	void setWifiOn(bool on) const;		// written down only: run `wifi up|down` beside it
+	std::vector<std::string> savedNetworks() const;
+	bool remember(const Network& n, const std::string& password) const;	// first in wifi.conf
+	bool prefer(const std::string& ssid) const;	// a saved one moved first, its password as it is
+	std::string version() const;
+	std::vector<aurora::Info::Package> packages() const;
+
+	Launch launch(const std::string& game) const;
+	long played(const std::string& game) const;	// seconds
+	void addPlayed(const std::string& game, long seconds) const;
+
+private:
+	void bananad(const std::string& key, const std::string& value) const;
+};
+
+}

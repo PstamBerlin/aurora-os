@@ -14,6 +14,7 @@ struct Values
 	int brightness = 50, volume = -1;	// percent; volume -1: no sound card to ask
 	int sleepMinutes = 10;			// 0: never
 	bool lidSleeps = true;
+	bool fast = false;			// games on the fastest clock
 };
 
 struct Info	// how Wi-Fi and updates are, for their pages
@@ -29,7 +30,7 @@ struct Info	// how Wi-Fi and updates are, for their pages
 struct Change
 {
 	// Show: one of our pages opened, info wanted. Install: value is the package. Wifi: value 1 on, 0 off
-	enum Type { None, Brightness, Volume, Sleep, Lid, Open, Close, Show, Wifi, Install, Restart } type = None;
+	enum Type { None, Brightness, Volume, Sleep, Lid, Open, Close, Show, Wifi, Install, Restart, Speed } type = None;
 	int value = 0;
 	std::string section;			// Open: the menu's group ("*": its grid of groups)
 };
@@ -37,7 +38,8 @@ struct Change
 class Prefs
 {
 public:
-	explicit Prefs(const std::string& assets);
+	// own: the tiles of aurora-menu, which has no other menu's pages to open
+	explicit Prefs(const std::string& assets, bool own = false);
 	~Prefs();
 	enum Page { Main, Wireless, Updates };
 	Values values;
@@ -56,9 +58,14 @@ private:
 	std::unique_ptr<Art> art;
 	int sel = 0, drag = -1, pressed = -1, row = 0, armed = -1;
 	Page at_ = Main;
+	const bool own;
+	struct Tile { const char* name; const char* section; };	// section "": done on this page
+	std::vector<Tile> tiles;
+	int at(float x, float y) const;
 	struct Row { std::string label, value; Change::Type type; int n; };
 	std::vector<Row> rows() const;
 	Change choose(int which);
+	int count() const { return 2 + (int)tiles.size(); }
 	Change slide(int which, int percent);
 	Change press(int which);
 };
