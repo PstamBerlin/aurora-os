@@ -58,6 +58,13 @@ namespace banana
 		void openQuick(const std::string& section);
 		std::string quickGet(const std::string& key);
 		void quickSet(const std::string& key, const std::string& value);
+		// for Aurora OS's Wi-Fi and Updates pages: the connection (asked in the background: call again for news), the
+		// card's update files, and installing one
+		void quickWifi(bool& on, bool& connected, std::string& ssid, std::string& ip);
+		std::string quickVersion() const { return version.empty() ? "dev" : version; }
+		std::vector<std::pair<std::string, bool>> quickPackages();	// version, not newer than the running one
+		void quickInstall(int i);
+		std::string quickInstallState();
 		void openPower();	// the Power list (Sleep, Restart, Shut down): Y on the groups
 		void toRow(const std::string& key);		// the cursor on that row, in its group's list (headless runs: row)
 		void openSection(const std::string& section);	// a list with no tile (Shown systems)

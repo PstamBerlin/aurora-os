@@ -1648,8 +1648,41 @@ namespace banana
 			for (const char* screen : { "top", "bottom" }) { it.key = screen; save(it); }
 			return;
 		}
-		else it.file = data + "/bananad.conf";
+		else it.file = data + (key == "wifi" ? "/settings.conf" : "/bananad.conf");
 		save(it);
+	}
+
+	void Settings::quickWifi(bool& on, bool& connected, std::string& ssid, std::string& ip)
+	{
+		std::string out;
+		if (statusJob.take(out)) wstat = wifi::parseStatus(out);
+		on = wifiOn();
+		if (on && !statusJob.running()) statusJob.start(wifiTool + " status", sync);
+		connected = on && wstat.connected;
+		ssid = wstat.ssid;
+		ip = wstat.ip;
+	}
+
+	std::vector<std::pair<std::string, bool>> Settings::quickPackages()
+	{
+		listPkgs();
+		std::vector<std::pair<std::string, bool>> out;
+		for (auto& k : pkgs) out.push_back({ k.version, pkgOld(k) });
+		return out;
+	}
+
+	void Settings::quickInstall(int i)
+	{
+		if (i >= 0 && i < (int)pkgs.size() && !applying) startApply(i);
+	}
+
+	std::string Settings::quickInstallState()
+	{
+		std::string s = readLine(runDir + "/update-status");
+		if (s.empty()) return applying ? "starting" : "";
+		if (s.compare(0, 4, "done") == 0) { applying = false; updated = true; }
+		else if (s.compare(0, 6, "failed") == 0) applying = false;
+		return s;
 	}
 
 	void Settings::open()

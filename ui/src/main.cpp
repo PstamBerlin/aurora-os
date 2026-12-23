@@ -3107,6 +3107,20 @@ int main(int argc, char** argv)
 		front.prefs.open();
 		front.settings = true;
 	};
+	// what our Wi-Fi and Updates pages show, asked again while one is up
+	double prefsAsked = 0;
+	auto prefsInfo = [&]
+	{
+		aurora::Info& in = front.prefs.info;
+		prefsAsked = nowMs();
+		if (front.prefs.page() == aurora::Prefs::Wireless) settingsView.quickWifi(in.wifiOn, in.connected, in.ssid, in.ip);
+		if (front.prefs.page() != aurora::Prefs::Updates) return;
+		in.version = settingsView.quickVersion();
+		in.install = settingsView.quickInstallState();
+		if (front.prefs.installing()) return;	// (the list stays as it was while one is written)
+		in.packages.clear();
+		for (auto& p : settingsView.quickPackages()) in.packages.push_back({ "", p.first, p.second });
+	};
 	auto prefsDo = [&](const aurora::Change& c)
 	{
 		switch (c.type)
@@ -3120,6 +3134,10 @@ int main(int argc, char** argv)
 			case aurora::Change::Lid: settingsView.quickSet("lid_sleep", c.value ? "yes" : "no"); break;
 			case aurora::Change::Open: settingsView.setVariant(settings["theme"]); settingsView.openQuick(c.section); sound.play("select"); break;
 			case aurora::Change::Close: front.settings = false; sound.play("back"); break;
+			case aurora::Change::Show: sound.play("select"); prefsInfo(); break;
+			case aurora::Change::Wifi: settingsView.quickSet("wifi", c.value ? "on" : "off"); sound.play("select"); break;
+			case aurora::Change::Install: settingsView.quickInstall(c.value); sound.play("select"); break;
+			case aurora::Change::Restart: logf("restarting"); recordEvent("menu", "restart (Settings)"); kill(1, SIGTERM); break;
 			default: break;
 		}
 	};
@@ -3393,7 +3411,7 @@ int main(int argc, char** argv)
 			dirty = true;
 			if (ev.type == InputEvent::PRESS)
 			{
-				if (ev.key == Key::START) { front.settings = false; rep.key = Key::NONE; sound.play("back"); return; }
+				if (ev.key == Key::START && !front.prefs.installing()) { front.settings = false; rep.key = Key::NONE; sound.play("back"); return; }
 				prefsKey(ev.key);
 				if (ev.key == Key::UP || ev.key == Key::DOWN || ev.key == Key::LEFT || ev.key == Key::RIGHT)
 				{
@@ -4643,6 +4661,8 @@ int main(int argc, char** argv)
 			front.home.tick(now);	// (a finger held still picks the tile up)
 			if (front.home.moving() != was) dirty = true;
 		}
+		const bool prefsPage = frontNow && front.settings && front.prefs.page() != aurora::Prefs::Main;
+		if (prefsPage && now - prefsAsked >= (front.prefs.installing() ? 500 : 2000)) { std::lock_guard<std::mutex> l(worker.uiLock); prefsInfo(); dirty = true; }
 		bool want;
 		{
 			std::lock_guard<std::mutex> l(worker.uiLock);
@@ -4719,6 +4739,7 @@ int main(int argc, char** argv)
 		{
 			std::lock_guard<std::mutex> l(worker.uiLock);
 			timeout = want || drawn ? -1 : (settingsView.isOpen() ? settingsView.nextWake(now) : frontNow ? (front.finger ? 50 : -1) : ui->nextWake());	// a frame is wanted: the flip event wakes us
+			if (prefsPage && !want && !drawn && (timeout < 0 || timeout > 500)) timeout = 500;
 			if (!want && !drawn && !settingsView.isOpen() && (settingsView.syncWaitsForWifi() || settingsView.watchesSync())) timeout = timeout < 0 ? 250 : std::min(timeout, 250);
 		}
 		if (want && !drawn && !disp.flipPending())	// ...unless no flip is pending: then the end of the quiet refresh

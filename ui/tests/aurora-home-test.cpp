@@ -108,7 +108,8 @@ int main(int argc, char** argv)
 		c = p.key(Key::A); CHECK(c.type == Change::Sleep && c.value == 15);
 		p.values.sleepMinutes = 30; c = p.key(Key::A); CHECK(c.value == 0);
 		p.key(Key::Right); c = p.key(Key::A); CHECK(c.type == Change::Lid && !p.values.lidSleeps);
-		p.key(Key::Down); c = p.key(Key::A); CHECK(c.type == Change::Open && c.section == "Updates");
+		p.key(Key::Down); c = p.key(Key::A); CHECK(c.type == Change::Show && p.page() == Prefs::Updates);
+		p.key(Key::B); CHECK(p.page() == Prefs::Main);
 		p.key(Key::Up); p.key(Key::Up); CHECK(p.selected() == 1);
 		c = p.touchDown(600, 60); CHECK(c.type == Change::Brightness && c.value == 100);
 		c = p.touchMove(320, 300); CHECK(c.value == 50);
@@ -122,6 +123,34 @@ int main(int argc, char** argv)
 		Status st; st.date = "23 Dec"; st.clock = "12:00"; st.battery = 80;
 		p.drawTop(top, st); p.drawBottom(bottom);
 		png(out + "settings-top.png", top); png(out + "settings-bottom.png", bottom);
+	}
+	{
+		// the Wi-Fi and Updates pages
+		Prefs p(assets);
+		p.key(Key::Down); p.key(Key::Down); p.key(Key::Down); CHECK(p.selected() == 4);
+		CHECK(p.key(Key::A).type == Change::Show && p.page() == Prefs::Wireless);
+		p.info.connected = true; p.info.ssid = "Home"; p.info.ip = "192.168.1.20";
+		Canvas top(1024, 768), bottom(1024, 768);
+		Status st; st.date = "23 Dec"; st.clock = "12:00"; st.battery = 80;
+		p.drawTop(top, st); p.drawBottom(bottom);
+		png(out + "wifi-top.png", top); png(out + "wifi-bottom.png", bottom);
+		Change c = p.key(Key::A); CHECK(c.type == Change::Wifi && c.value == 0 && !p.info.wifiOn);
+		p.key(Key::Down); c = p.key(Key::A); CHECK(c.type == Change::Open && c.section == "Network");
+		p.key(Key::Down); p.key(Key::A); CHECK(p.page() == Prefs::Main);
+		p.key(Key::Right); CHECK(p.selected() == 5);
+		CHECK(p.key(Key::A).type == Change::Show);
+		p.info.version = "0.8.1"; p.info.packages = {{"", "0.8.0", true}, {"", "0.8.2", false}};
+		p.key(Key::Down); CHECK(p.key(Key::A).type == Change::None);	// asked once more first
+		p.drawTop(top, st); p.drawBottom(bottom);
+		png(out + "updates-top.png", top); png(out + "updates-bottom.png", bottom);
+		c = p.key(Key::A); CHECK(c.type == Change::Install && c.value == 1 && p.installing());
+		CHECK(p.key(Key::B).type == Change::None && p.page() == Prefs::Updates);
+		p.info.install = "writing 42%"; p.drawTop(top, st); p.drawBottom(bottom);
+		png(out + "installing-top.png", top); png(out + "installing-bottom.png", bottom);
+		p.info.install = "failed: the card is full"; CHECK(!p.installing());
+		p.info.install = "done 0.8.2";
+		p.key(Key::Up); p.key(Key::Up); p.key(Key::Up); CHECK(p.key(Key::A).type == Change::Restart);
+		p.touchDown(100, 120); CHECK(p.touchUp(100, 120).type == Change::None && p.page() == Prefs::Main);
 	}
 	// real game files
 	std::vector<std::string> names;

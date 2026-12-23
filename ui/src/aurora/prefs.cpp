@@ -29,6 +29,14 @@ int at(float px, float py)
 	return -1;
 }
 
+// the rows of the Wi-Fi and Updates pages
+int rowAt(float px, float py, int n)
+{
+	if (px < 16 || px >= W - 16) return -1;
+	int i = (int)((py - 24) / 76);
+	return py >= 24 && i < n && py - 24 - i * 76 < 64 ? i : -1;
+}
+
 int percentAt(float x) { return std::max(0, std::min(100, (int)((x - 40) / (W - 80) * 20 + .5f) * 5)); }
 
 }
@@ -57,12 +65,79 @@ Change Prefs::press(int which)
 		return {Change::Sleep, next, ""};
 	}
 	if (which == 3) { values.lidSleeps = !values.lidSleeps; return {Change::Lid, values.lidSleeps, ""}; }
-	if (which >= 4) return {Change::Open, 0, SECTIONS[which - 2]};
+	if (which == 4 || which == 5)
+	{
+		at_ = which == 4 ? Wireless : Updates;
+		row = 0; armed = -1;
+		return {Change::Show, 0, ""};
+	}
+	if (which >= 6) return {Change::Open, 0, SECTIONS[which - 2]};
 	return {};
+}
+
+bool Prefs::installing() const
+{
+	const std::string& s = info.install;
+	return !s.empty() && s.compare(0, 4, "done") && s.compare(0, 6, "failed");
+}
+
+// (the last row always goes back; Change::Close stands for it)
+std::vector<Prefs::Row> Prefs::rows() const
+{
+	std::vector<Row> r;
+	if (at_ == Wireless)
+	{
+		r.push_back({"Wi-Fi", info.wifiOn ? "On" : "Off", Change::Wifi, !info.wifiOn});
+		r.push_back({"Join a network", "", Change::Open, 0});
+	}
+	else
+	{
+		if (installing()) return r;
+		if (!info.install.compare(0, 4, "done")) r.push_back({"Restart now", "", Change::Restart, 0});
+		else
+		{
+			// three fit beside the rest: the last in the list are the newest
+			int n = (int)info.packages.size();
+			for (int i = std::max(0, n - 3); i < n; i++)
+				r.push_back({"Install " + info.packages[i].version, armed == i ? "A again" :
+					info.packages[i].old ? "same or older" : "new", Change::Install, i});
+			r.push_back({"Look online", "", Change::Open, 1});
+		}
+	}
+	r.push_back({"Back", "", Change::Close, 0});
+	return r;
+}
+
+Change Prefs::choose(int which)
+{
+	std::vector<Row> r = rows();
+	if (which < 0 || which >= (int)r.size()) return {};
+	const Row& it = r[which];
+	row = which;
+	if (it.type == Change::Close) { at_ = Main; armed = -1; return {}; }
+	if (it.type == Change::Open) return {Change::Open, 0, it.n ? "Updates" : "Network"};
+	if (it.type == Change::Wifi) { info.wifiOn = it.n; info.connected = false; return {Change::Wifi, it.n, ""}; }
+	if (it.type == Change::Install)
+	{
+		if (armed != it.n) { armed = it.n; return {}; }	// writing a system takes two presses
+		armed = -1;
+		info.install = "starting";
+		return {Change::Install, it.n, ""};
+	}
+	return {it.type, 0, ""};
 }
 
 Change Prefs::key(Key k)
 {
+	if (at_ != Main)
+	{
+		if (installing()) return {};
+		int n = (int)rows().size();
+		row = std::max(0, std::min(row, n - 1));
+		if (k == Key::B) { at_ = Main; armed = -1; }
+		if (k == Key::Up || k == Key::Down) { row = std::max(0, std::min(n - 1, row + (k == Key::Up ? -1 : 1))); armed = -1; }
+		return k == Key::A ? choose(row) : Change();
+	}
 	const int n = 2 + TILES;
 	if (k == Key::B) return {Change::Close, 0, ""};
 	if (k == Key::L || k == Key::R) return slide(0, values.brightness + (k == Key::L ? -5 : 5));
@@ -81,6 +156,13 @@ Change Prefs::key(Key k)
 
 Change Prefs::touchDown(float x, float y)
 {
+	if (at_ != Main)
+	{
+		drag = -1;
+		pressed = rowAt(x, y, (int)rows().size());
+		if (pressed >= 0) row = pressed;
+		return {};
+	}
 	pressed = at(x, y);
 	drag = pressed >= 0 && pressed < 2 ? pressed : -1;
 	if (pressed >= 0) sel = pressed;
@@ -96,6 +178,7 @@ Change Prefs::touchUp(float x, float y)
 {
 	int was = pressed;
 	pressed = -1;
+	if (at_ != Main) return was >= 0 && rowAt(x, y, (int)rows().size()) == was ? choose(was) : Change();
 	if (drag >= 0) { drag = -1; return {}; }
 	return was >= 2 && at(x, y) == was ? press(was) : Change();
 }
@@ -106,6 +189,29 @@ void Prefs::drawTop(Canvas& c, const Status& s)
 	art->text(c, art->bold, s.date, 22, 14, 20, SUB);
 	art->text(c, art->heavy, s.clock, W / 2, 12, 24, INK, 1);
 	if (s.battery >= 0) art->text(c, art->bold, (s.charging ? "+ " : "") + std::to_string(s.battery) + "%", W - 22, 14, 20, SUB, 2);
+	if (at_ != Main)
+	{
+		std::string line, more;
+		if (at_ == Wireless)
+		{
+			line = !info.wifiOn ? "Wi-Fi is off" : info.connected ? "Connected to " + info.ssid : "Not connected";
+			more = info.wifiOn && info.connected ? info.ip : "";
+		}
+		else
+		{
+			const std::string& in = info.install;
+			line = installing() ? "Installing the update" : !in.compare(0, 4, "done") ? "Update ready" :
+				!in.compare(0, 6, "failed") ? "The update failed" : "You have Aurora OS " + info.version;
+			more = installing() ? "Don't turn it off. This takes a minute or two." : !in.compare(0, 4, "done") ?
+				"Restart to use it" : !in.compare(0, 6, "failed") ? in.substr(std::min<size_t>(8, in.size())) :
+				info.packages.empty() ? "No update file on the card" : "";
+		}
+		art->text(c, art->heavy, at_ == Wireless ? "Wi-Fi" : "Updates", W / 2, 110, 48, INK, 1);
+		art->text(c, art->heavy, line, W / 2, 206, 28, INK, 1, W - 60);
+		art->text(c, art->bold, more, W / 2, 252, 20, SUB, 1, W - 40);
+		art->text(c, art->bold, !s.notice.empty() ? s.notice : installing() ? "" : "A choose     B back", W / 2, 420, 18, SUB, 1, W - 60);
+		return;
+	}
 	art->text(c, art->heavy, "Settings", W / 2, 150, 48, INK, 1);
 	std::string what = sel == 0 ? "How bright both screens are" : sel == 1 ? "How loud everything is" :
 		sel == 2 ? "Left alone this long, it goes to sleep" : sel == 3 ? "What closing the lid does" :
@@ -118,6 +224,29 @@ void Prefs::drawBottom(Canvas& c)
 {
 	Pen p(c);
 	art->background(c, art->bottomBg);
+	if (at_ != Main)
+	{
+		if (installing())
+		{
+			// "writing 42%"; checking what was written comes after
+			const std::string& in = info.install;
+			int pct = !in.compare(0, 8, "writing ") ? std::min(100, std::max(0, atoi(in.c_str() + 8))) : in == "verifying" ? 100 : 0;
+			art->text(c, art->heavy, in == "verifying" ? "Checking it" : std::to_string(pct) + "%", W / 2, 160, 48, INK, 1);
+			p.box(60, 260, W - 120, 16, 8, 0x30ffffff);
+			if (pct > 0) p.box(60, 260, (W - 120) * pct / 100.f, 16, 8, ACCENT);
+			return;
+		}
+		std::vector<Row> r = rows();
+		for (int i = 0; i < (int)r.size(); i++)
+		{
+			float y = 24 + i * 76;
+			bool on = i == std::min(row, (int)r.size() - 1);
+			p.box(16, y, W - 32, 64, 16, on ? 0x44ffd86b : 0x1cffffff, on ? 3 : 2, on ? ACCENT : 0x26ffffff);
+			art->text(c, art->heavy, r[i].label, 40, y + 18, 21, INK, 0, W - 220);
+			art->text(c, art->bold, r[i].value, W - 40, y + 19, 18, SUB, 2);
+		}
+		return;
+	}
 	for (int i = 0; i < 2 + TILES; i++)
 	{
 		float x, y, w, h;
