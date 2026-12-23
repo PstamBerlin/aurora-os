@@ -160,7 +160,7 @@ namespace banana
 					dl.connect = [&](Result& r) -> std::unique_ptr<Backend>
 					{
 						std::unique_ptr<Backend> b = makeBackend(srv);
-						if (!b) { r = Result(Err::UNSUPPORTED, "This build of Banana can't talk " + srv.protocol + "."); return nullptr; }
+						if (!b) { r = Result(Err::UNSUPPORTED, "This build of Aurora OS can't talk " + srv.protocol + "."); return nullptr; }
 						r = b->connect();
 						if (!r) return nullptr;
 						pin(b->fingerprint());

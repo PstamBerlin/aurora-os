@@ -61,9 +61,9 @@ menu		The BANANA partition needs exFAT	A partição BANANA precisa ser exFAT
 menu		Y on a game adds it here	Y em um jogo o adiciona aqui
 menu		Copy {.ext} files to roms/{folder}	Copie arquivos {.ext} para roms/{folder}
 menu		Battery nearly empty: {percent}%	Bateria quase vazia: {percent}%
-menu		Save your game now. At {percent} Banana closes it and shuts down.	Salve seu jogo agora. Em {percent} o Banana fecha o jogo e desliga.
+menu		Save your game now. At {percent} Aurora OS closes it and shuts down.	Salve seu jogo agora. Em {percent} o Aurora OS fecha o jogo e desliga.
 menu		Battery low: {percent}%	Bateria fraca: {percent}%
-menu		Plug in the charger soon. At {percent} Banana closes the game and shuts down.	Conecte o carregador logo. Em {percent} o Banana fecha o jogo e desliga.
+menu		Plug in the charger soon. At {percent} Aurora OS closes the game and shuts down.	Conecte o carregador logo. Em {percent} o Aurora OS fecha o jogo e desliga.
 menu		Time to find the charger.	Hora de procurar o carregador.
 menu		banana-perf {value}	banana-perf {value}
 menu		Brightness	Brilho
@@ -150,7 +150,7 @@ settings		Icon and %	Ícone e %
 settings		Clock	Relógio
 settings		How the time on the top screen is written.	Como a hora aparece na tela de cima.
 settings		Boot animation	Animação de inicialização
-settings		The bananas and the cartridge while Banana starts, and backwards when it shuts down. Off goes straight to the menu once it is ready, and straight to black.	As bananas e o cartucho enquanto o Banana inicia, e ao contrário quando desliga. Desligado vai direto ao menu quando ele estiver pronto, e direto ao preto.
+settings		The bananas and the cartridge while Aurora OS starts, and backwards when it shuts down. Off goes straight to the menu once it is ready, and straight to black.	As bananas e o cartucho enquanto o Aurora OS inicia, e ao contrário quando desliga. Desligado vai direto ao menu quando ele estiver pronto, e direto ao preto.
 settings		Sleep & power	Repouso e energia
 settings		Sleep when idle	Repousar quando ocioso
 settings		In the menu, after this long with no button pressed. Never while a game is running.	No menu, após esse tempo sem apertar nenhum botão. Nunca durante um jogo.
@@ -168,7 +168,7 @@ settings		Sleep with the lid: the game pauses, opening the lid carries on where 
 settings		Sleeps	Repousa
 settings		Does nothing	Não faz nada
 settings		Waking up	Ao despertar
-settings		Fast: the handheld's parts wake up together. Careful: one after the other, slower but the safest. Banana switches to Careful by itself if a sleep ever fails.	Rápido: as partes do portátil despertam juntas. Cuidadoso: uma depois da outra, mais lento porém o mais seguro. O Banana muda para Cuidadoso sozinho se um repouso falhar.
+settings		Fast: the handheld's parts wake up together. Careful: one after the other, slower but the safest. Aurora OS switches to Careful by itself if a sleep ever fails.	Rápido: as partes do portátil despertam juntas. Cuidadoso: uma depois da outra, mais lento porém o mais seguro. O Aurora OS muda para Cuidadoso sozinho se um repouso falhar.
 settings		Fast	Rápido
 settings		Careful	Cuidadoso
 settings		LEDs	LEDs
@@ -177,9 +177,9 @@ settings		Bright	Forte
 settings		Dim	Fraco
 settings		Nintendo DS	Nintendo DS
 settings		Emulator	Emulador
-settings		SuperDrastic: DraStic straight onto both panels, with its own governor. BananaDS: Banana's own emulator (melonDS's core). Both draw 3D with the Gengis Engine at 2x and have their menu on L3; each keeps its own settings below. X on a game in the library picks one for that game alone.	SuperDrastic: o DraStic direto nas duas telas, com seu próprio governor. BananaDS: o emulador do próprio Banana (núcleo do melonDS). Ambos desenham o 3D com o Gengis Engine em 2x e têm seu menu no L3; cada um guarda suas próprias configurações abaixo. X em um jogo da biblioteca escolhe um só para aquele jogo.
+settings		SuperDrastic: DraStic straight onto both panels, with its own governor. Aurora DS: Aurora OS's own emulator (melonDS's core). Both draw 3D with the Gengis Engine at 2x and have their menu on L3; each keeps its own settings below. X on a game in the library picks one for that game alone.	SuperDrastic: o DraStic direto nas duas telas, com seu próprio governor. Aurora DS: o emulador do próprio Aurora OS (núcleo do melonDS). Ambos desenham o 3D com o Gengis Engine em 2x e têm seu menu no L3; cada um guarda suas próprias configurações abaixo. X em um jogo da biblioteca escolhe um só para aquele jogo.
 settings		SuperDrastic	SuperDrastic
-settings		BananaDS	BananaDS
+settings		Aurora DS	Aurora DS
 settings		Quick resume	Retomada rápida
 settings		On: quitting keeps where you are, and the game goes on from there next time (a shutdown too). Off: quitting ends the game, which starts from its title next time.	Ligado: sair guarda onde você está, e o jogo continua dali na próxima vez (desligar também). Desligado: sair encerra o jogo, que começa da tela de título na próxima vez.
 settings		None	Nenhum
@@ -252,7 +252,7 @@ settings		System	Sistema
 settings		Time zone	Fuso horário
 settings		The clock's time zone, summer time included, for the menu and the games (a DS game's clock too). The time itself comes from Wi-Fi or the handheld's own clock.	O fuso horário do relógio, horário de verão incluído, para o menu e os jogos (o relógio de um jogo de DS também). A hora em si vem do Wi-Fi ou do relógio do próprio portátil.
 settings		Update	Atualizar
-settings		A new version of Banana, downloaded from GitHub over Wi-Fi or from a package on the card, written to the other slot and run from the next restart; this one stays as it is until then.	Uma nova versão do Banana, baixada do GitHub pelo Wi-Fi ou de um pacote no cartão, gravada no outro slot e usada a partir da próxima reinicialização; esta continua como está até lá.
+settings		A new version of Aurora OS, downloaded from GitHub over Wi-Fi or from a package on the card, written to the other slot and run from the next restart; this one stays as it is until then.	Uma nova versão do Aurora OS, baixada do GitHub pelo Wi-Fi ou de um pacote no cartão, gravada no outro slot e usada a partir da próxima reinicialização; esta continua como está até lá.
 settings		Box art	Capas
 settings		Covers, title screens, genres and years for your games, from libretro's free collections (no account, Wi-Fi needed). It keeps going in the background; games that already have art are skipped, so running it again only fetches what is new.	Capas, telas de título, gêneros e anos dos seus jogos, das coleções gratuitas do libretro (sem conta, precisa de Wi-Fi). Continua em segundo plano; jogos que já têm arte são pulados, então rodar de novo só busca o que é novo.
 settings		Previous version	Versão anterior
@@ -269,7 +269,7 @@ settings		%.1f GB free of %.1f GB	%.1f GB livres de %.1f GB
 settings		Connected	Conectado
 settings		Not connected	Não conectado
 settings		Connected: {address}	Conectado: {address}
-settings		Banana {version} (slot {slot}) on the {handheld}.	Banana {version} (slot {slot}) no {handheld}.
+settings		Aurora OS {version} (slot {slot}) on the {handheld}.	Aurora OS {version} (slot {slot}) no {handheld}.
 settings		handheld	portátil
 settings		dev	dev
 settings		Battery {percent}%.	Bateria {percent}%.
@@ -281,7 +281,7 @@ settings		Choose a group	Escolha um grupo
 settings		Close	Fechar
 settings		Open	Abrir
 settings		Wi-Fi: {status}. Network, below, joins one; networks can also be written in banana/wifi.conf on a computer (see banana/README.txt).	Wi-Fi: {status}. Rede, abaixo, conecta a uma; redes também podem ser escritas em banana/wifi.conf num computador (veja banana/README.txt).
-settings		For working on Banana itself: ssh root@{address}, with the public keys in banana/ssh/authorized_keys on the card (no passwords). Files: sftp and scp too, or File sharing.	Para trabalhar no próprio Banana: ssh root@{address}, com as chaves públicas em banana/ssh/authorized_keys no cartão (sem senhas). Arquivos: também sftp e scp, ou Compartilhamento de arquivos.
+settings		For working on Aurora OS itself: ssh root@{address}, with the public keys in banana/ssh/authorized_keys on the card (no passwords). Files: sftp and scp too, or File sharing.	Para trabalhar no próprio Aurora OS: ssh root@{address}, com as chaves públicas em banana/ssh/authorized_keys no cartão (sem senhas). Arquivos: também sftp e scp, ou Compartilhamento de arquivos.
 settings		The card on the network: \\{address}\banana in Windows' File Explorer, smb://{address}/banana on a Mac (Finder, Go, Connect to Server). {sharing}	O cartão na rede: \\{address}\banana no Explorador de Arquivos do Windows, smb://{address}/banana num Mac (Finder, Ir, Conectar ao Servidor). {sharing}
 settings		Fetching covers and title screens. The menu shows them as they come, and it carries on if you leave this screen.	Buscando capas e telas de título. O menu as mostra conforme chegam, e continua se você sair desta tela.
 settings		Press A again	Aperte A de novo
@@ -331,7 +331,7 @@ settings		No update packages found. Put a banana-{board}-<version>.update.tar fr
 settings		A on a package writes it to the other slot and checks it; the running version stays until the restart. Y deletes the package from the card{on}	A em um pacote o grava no outro slot e o verifica; a versão atual fica até a reinicialização. Y apaga o pacote do cartão{on}
 settings		Update packages	Pacotes de atualização
 settings		{n} package	{n} pacote
-settings		Banana {version}	Banana {version}
+settings		Aurora OS {version}	Aurora OS {version}
 settings		for both handhelds	para os dois portáteis
 settings		for the {handheld}	para o {handheld}
 settings		not for this handheld	não é para este portátil
@@ -356,7 +356,7 @@ settings		Your retroachievements.org account: DraStic and RetroArch unlock achie
 settings		Covers, title screens, genres and years for the games on the card, from libretro's free collections: no account. A starts it (Wi-Fi first); it keeps going while you finish the setup, and the menu shows the art as it comes. Settings > System > Box art runs it again for new games.	Capas, telas de título, gêneros e anos dos jogos no cartão, das coleções gratuitas do libretro: sem conta. A inicia (Wi-Fi primeiro); continua enquanto você termina a configuração, e o menu mostra as imagens conforme chegam. Configurações > Sistema > Capas roda de novo para jogos novos.
 settings		Everything here is in the settings too (Start in the menu), and this setup is under System > First-time setup. A finishes.	Tudo aqui também está nas configurações (Start no menu), e esta configuração fica em Sistema > Configuração inicial. A conclui.
 settings		Fetching covers and title screens. It carries on while you finish the setup.	Buscando capas e telas de título. Continua enquanto você termina a configuração.
-settings		Welcome to Banana	Bem-vindo ao Banana
+settings		Welcome to Aurora OS	Bem-vindo ao Aurora OS
 settings		Skip	Pular
 settings		Next zone	Próximo fuso
 settings		Running	Rodando
@@ -457,7 +457,7 @@ settings		German	Alemão
 settings		Italian	Italiano
 settings		Spanish	Espanhol
 settings		DS name	Nome do DS
-settings		The name the DS itself is set to, as on a real one: Mario Kart's records, Pictochat, a game's save. 10 characters at most. Both emulators; empty: Dr DraStic in SuperDrastic, Banana in BananaDS.	O nome configurado no próprio DS, como num de verdade: os recordes do Mario Kart, o Pictochat, o save de um jogo. 10 caracteres no máximo. Os dois emuladores; vazio: Dr DraStic no SuperDrastic, Banana no BananaDS.
+settings		The name the DS itself is set to, as on a real one: Mario Kart's records, Pictochat, a game's save. 10 characters at most. Both emulators; empty: Dr DraStic in SuperDrastic, Aurora OS in Aurora DS.	O nome configurado no próprio DS, como num de verdade: os recordes do Mario Kart, o Pictochat, o save de um jogo. 10 caracteres no máximo. Os dois emuladores; vazio: Dr DraStic no SuperDrastic, Aurora OS no Aurora DS.
 settings		Low latency (experimental)	Baixa latência (experimental)
 settings		Experimental. On: no frame queue, each frame ready just before the panels' next refresh: a press shows about two refreshes sooner. Run-ahead also runs 1 or 2 frames ahead and back every frame, so the game answers sooner than its own lag; it needs twice the CPU or more (light 2D games at 1x) and turns itself off where it doesn't fit.	Experimental. Ligado: sem fila de quadros, cada quadro fica pronto logo antes da próxima atualização das telas: um toque aparece cerca de duas atualizações antes. Run-ahead também roda 1 ou 2 quadros à frente e volta a cada quadro, então o jogo responde antes do seu próprio atraso; precisa do dobro de CPU ou mais (jogos 2D leves em 1x) e se desliga sozinho onde não cabe.
 settings		Run-ahead 1 frame	Run-ahead 1 quadro
@@ -466,15 +466,15 @@ settings		On: the game hears the real microphone (a blow, a voice; the DS's own 
 settings		Mic sensitivity	Sensibilidade do microfone
 settings		How far above the room's noise a word or a blow must be to reach the game. Gate off lets the game hear everything the microphone picks up, its own sound from the speaker included.	Quanto acima do ruído do ambiente uma palavra ou um sopro precisa estar para chegar ao jogo. Filtro desligado deixa o jogo ouvir tudo o que o microfone capta, inclusive o próprio som do alto-falante.
 settings		Gate off	Filtro desligado
-settings		Reset BananaDS	Redefinir BananaDS
-settings		BananaDS's settings back to Banana's. Saves, save states and each game's clock stay. Press A twice.	As configurações do BananaDS de volta às do Banana. Saves, save states e o relógio de cada jogo ficam. Aperte A duas vezes.
+settings		Reset Aurora DS	Redefinir Aurora DS
+settings		Aurora DS's settings back to Aurora OS's. Saves, save states and each game's clock stay. Press A twice.	As configurações do Aurora DS de volta às do Aurora OS. Saves, save states e o relógio de cada jogo ficam. Aperte A duas vezes.
 settings		Threaded 3D	3D em thread
 settings		On draws the DS's 3D beside the game, the faster way. Off draws it in step with the game: for a game whose 3D shows on the wrong screen or a frame late with it on (the Dragon Quest games).	Ligado desenha o 3D do DS paralelamente ao jogo, o modo mais rápido. Desligado o desenha em sincronia com o jogo: para um jogo cujo 3D aparece na tela errada ou um quadro atrasado com ele ligado (os jogos de Dragon Quest).
 settings		Experimental. On: no frame queue: each frame goes to the panels at the next refresh it can make, and DraStic starts each frame as late as that allows, so a press shows about two refreshes sooner (the sound a little sooner too). Uneven frames (2x, heavy scenes) can show as small stutters the queue would hide.	Experimental. Ligado: sem fila de quadros: cada quadro vai para as telas na próxima atualização possível, e o DraStic começa cada quadro o mais tarde que isso permite, então um toque aparece cerca de duas atualizações antes (o som um pouco antes também). Quadros irregulares (2x, cenas pesadas) podem aparecer como pequenos engasgos que a fila esconderia.
 settings		Reset buttons	Redefinir botões
-settings		DraStic's buttons back to Banana's, for a button setup gone wrong in DraStic's menu: the pad as printed, F or L3 the menu, R2 save, L2 load, R3 fast forward. (HOME always opens the menu.) Press A twice.	Os botões do DraStic de volta aos do Banana, para uma configuração de botões que deu errado no menu do DraStic: o controle como impresso, F ou L3 o menu, R2 salvar, L2 carregar, R3 avançar rápido. (HOME sempre abre o menu.) Aperte A duas vezes.
+settings		DraStic's buttons back to Aurora OS's, for a button setup gone wrong in DraStic's menu: the pad as printed, F or L3 the menu, R2 save, L2 load, R3 fast forward. (HOME always opens the menu.) Press A twice.	Os botões do DraStic de volta aos do Aurora OS, para uma configuração de botões que deu errado no menu do DraStic: o controle como impresso, F ou L3 o menu, R2 salvar, L2 carregar, R3 avançar rápido. (HOME sempre abre o menu.) Aperte A duas vezes.
 settings		Reset DraStic	Redefinir DraStic
-settings		All of DraStic's and SuperDrastic's settings back to Banana's, the buttons too. Saves, save states, cheats and the DS's name and birthday stay. Press A twice.	Todas as configurações do DraStic e do SuperDrastic de volta às do Banana, os botões também. Saves, save states, cheats e o nome e aniversário do DS ficam. Aperte A duas vezes.
+settings		All of DraStic's and SuperDrastic's settings back to Aurora OS's, the buttons too. Saves, save states, cheats and the DS's name and birthday stay. Press A twice.	Todas as configurações do DraStic e do SuperDrastic de volta às do Aurora OS, os botões também. Saves, save states, cheats e o nome e aniversário do DS ficam. Aperte A duas vezes.
 settings		Game panel when idle	Painel do jogo ocioso
 settings		With a game on the top screen, what the game panel on the bottom one does when nothing has touched it or pressed a button for a while: stays on, dims, or turns off. A touch or any button lights it again.	Com um jogo na tela de cima, o que o painel do jogo na de baixo faz quando nada o toca nem aperta um botão por um tempo: fica ligado, escurece ou desliga. Um toque ou qualquer botão o acende de novo.
 settings		Dims	Escurece
@@ -505,7 +505,7 @@ settings		The emulator for GBA games. gpSP: the fastest. mGBA: the most accurate
 settings		RetroArch hotkeys	Atalhos do RetroArch
 settings		F + a button in a game: X the menu, Start quits, L and R load and save a state, Y the frame counter, L2 rewind, R2 fast forward. Off: only F + X and F + Start, the two needed to get out, and none bound in RetroArch's own menu either.	F + um botão num jogo: X o menu, Start sai, L e R carregam e salvam um estado, Y o contador de quadros, L2 rewind, R2 avançar rápido. Desligado: só F + X e F + Start, os dois necessários para sair, e nenhum atribuído no próprio menu do RetroArch também.
 settings		Reset RetroArch	Redefinir RetroArch
-settings		RetroArch's settings back to Banana's: for a button bound away in RetroArch's menu (an A that does something else, a hotkey on a face button). Its controls, remaps and overrides go to retroarch/backup-<date> on the card. Saves, states, the RetroAchievements account and these settings stay. Press A twice.	As configurações do RetroArch de volta às do Banana: para um botão reatribuído no menu do RetroArch (um A que faz outra coisa, um atalho num botão de ação). Seus controles, remaps e overrides vão para retroarch/backup-<data> no cartão. Saves, estados, a conta RetroAchievements e estas configurações ficam. Aperte A duas vezes.
+settings		RetroArch's settings back to Aurora OS's: for a button bound away in RetroArch's menu (an A that does something else, a hotkey on a face button). Its controls, remaps and overrides go to retroarch/backup-<date> on the card. Saves, states, the RetroAchievements account and these settings stay. Press A twice.	As configurações do RetroArch de volta às do Aurora OS: para um botão reatribuído no menu do RetroArch (um A que faz outra coisa, um atalho num botão de ação). Seus controles, remaps e overrides vão para retroarch/backup-<data> no cartão. Saves, estados, a conta RetroAchievements e estas configurações ficam. Aperte A duas vezes.
 settings		Bluetooth	Bluetooth
 settings		Controllers, headphones and speakers. Off (the default) leaves the radio unpowered, which saves battery; Bluetooth devices, below, pairs them. While Bluetooth headphones are connected the sound plays on them.	Controles, fones e alto-falantes. Desligado (o padrão) deixa o rádio sem energia, o que economiza bateria; Dispositivos Bluetooth, abaixo, os pareia. Enquanto fones Bluetooth estão conectados o som toca neles.
 settings		Bluetooth devices	Dispositivos Bluetooth
@@ -574,15 +574,15 @@ settings		DS games in SuperDrastic: DraStic's quick save state, and loading it.	
 settings		SuperDrastic: R3	SuperDrastic: R3
 settings		Fast-forward	Avanço rápido
 settings		DS games in SuperDrastic: held, the game runs as fast as it can.	Jogos de DS no SuperDrastic: segurado, o jogo roda o mais rápido que puder.
-settings		BananaDS: F / L3	BananaDS: F / L3
-settings		DS games in BananaDS: save, load, quick settings, achievements, quit.	Jogos de DS no BananaDS: salvar, carregar, configurações rápidas, conquistas, sair.
-settings		BananaDS: F + R	BananaDS: F + R
+settings		Aurora DS: F / L3	Aurora DS: F / L3
+settings		DS games in Aurora DS: save, load, quick settings, achievements, quit.	Jogos de DS no Aurora DS: salvar, carregar, configurações rápidas, conquistas, sair.
+settings		Aurora DS: F + R	Aurora DS: F + R
 settings		Save to slot 1	Salvar no slot 1
-settings		DS games in BananaDS.	Jogos de DS no BananaDS.
-settings		BananaDS: F + L	BananaDS: F + L
+settings		DS games in Aurora DS.	Jogos de DS no Aurora DS.
+settings		Aurora DS: F + L	Aurora DS: F + L
 settings		Load slot 1	Carregar slot 1
-settings		BananaDS: F + START	BananaDS: F + START
-settings		DS games in BananaDS: your spot saved, then back to the menu.	Jogos de DS no BananaDS: seu ponto salvo, depois volta ao menu.
+settings		Aurora DS: F + START	Aurora DS: F + START
+settings		DS games in Aurora DS: your spot saved, then back to the menu.	Jogos de DS no Aurora DS: seu ponto salvo, depois volta ao menu.
 settings		RetroArch: F + X	RetroArch: F + X
 settings		The other systems (RetroArch). Settings > Other systems > RetroArch hotkeys Off leaves this and F + START only.	Os outros sistemas (RetroArch). Configurações > Outros sistemas > Atalhos do RetroArch desligado deixa só este e F + START.
 settings		RetroArch: F + START	RetroArch: F + START
@@ -603,10 +603,10 @@ settings		This theme sets its own accent colour. Pick Dark, Light or a theme wit
 settings		Name	Nome
 settings		The DS's name	O nome do DS
 settings		10 characters at most	10 caracteres no máximo
-settings		DraStic's buttons are Banana's again.	Os botões do DraStic voltaram a ser os do Banana.
-settings		Back to Banana's settings.	De volta às configurações do Banana.
+settings		DraStic's buttons are Aurora OS's again.	Os botões do DraStic voltaram a ser os do Aurora OS.
+settings		Back to Aurora OS's settings.	De volta às configurações do Aurora OS.
 settings		Couldn't reset: the card may be read-only.	Não foi possível redefinir: o cartão pode estar somente leitura.
-settings		RetroArch is back to Banana's settings. The old ones are in {out} on the card.	O RetroArch voltou às configurações do Banana. As antigas estão em {out} no cartão.
+settings		RetroArch is back to Aurora OS's settings. The old ones are in {out} on the card.	O RetroArch voltou às configurações do Aurora OS. As antigas estão em {out} no cartão.
 settings		RetroArch couldn't be reset.	Não foi possível redefinir o RetroArch.
 settings		Emulator settings reset	Configurações dos emuladores redefinidas
 settings		System settings reset	Configurações do sistema redefinidas
@@ -636,7 +636,7 @@ settings		No games match	Nenhum jogo corresponde
 settings		{value} game matches	{value} jogo corresponde
 settings		A types the key, B deletes, X capitals, Y a space, START searches: the games found open as a shelf of their own, first on the shelf. Part of a name is enough; an empty search takes the shelf away.	A digita a tecla, B apaga, X maiúsculas, Y espaço, START busca: os jogos encontrados abrem numa prateleira própria, a primeira. Parte de um nome basta; uma busca vazia remove a prateleira.
 settings		A types the key, B deletes, X capitals, L symbols, Y a space, START joins. Or tap the keys. The password is kept in banana/wifi.conf on the card.	A digita a tecla, B apaga, X maiúsculas, L símbolos, Y espaço, START conecta. Ou toque nas teclas. A senha fica guardada em banana/wifi.conf no cartão.
-settings		A types the key, B deletes, X capitals, L symbols, Y a space, START when it is typed. Kept in both emulators' settings (DraStic's drastic.cfg, BananaDS's bananads.conf).	A digita a tecla, B apaga, X maiúsculas, L símbolos, Y espaço, START quando terminar. Guardado nas configurações dos dois emuladores (drastic.cfg do DraStic, bananads.conf do BananaDS).
+settings		A types the key, B deletes, X capitals, L symbols, Y a space, START when it is typed. Kept in both emulators' settings (DraStic's drastic.cfg, Aurora DS's bananads.conf).	A digita a tecla, B apaga, X maiúsculas, L símbolos, Y espaço, START quando terminar. Guardado nas configurações dos dois emuladores (drastic.cfg do DraStic, bananads.conf do Aurora DS).
 settings		A types the key, B deletes, X capitals, L symbols, Y a space, START when it is typed. Kept in banana/game-titles.tsv on the card.	A digita a tecla, B apaga, X maiúsculas, L símbolos, Y espaço, START quando terminar. Guardado em banana/game-titles.tsv no cartão.
 settings		A types the key, B deletes, X capitals, L symbols, Y a space, START looks. A few words of the name are enough: the closest names come first.	A digita a tecla, B apaga, X maiúsculas, L símbolos, Y espaço, START procura. Algumas palavras do nome bastam: os nomes mais próximos vêm primeiro.
 settings		A types the key, B deletes, X capitals, L symbols, Y a space, START when it is typed. Or tap the keys. Accounts are kept in banana/accounts.conf on the card.	A digita a tecla, B apaga, X maiúsculas, L símbolos, Y espaço, START quando terminar. Ou toque nas teclas. As contas ficam guardadas em banana/accounts.conf no cartão.
@@ -647,14 +647,14 @@ settings		Checking for updates...	Verificando atualizações...
 settings		Checking the download...	Verificando o download...
 settings		{p}% · {done} of {total} MB	{p}% · {done} de {total} MB
 settings		Cancel	Cancelar
-settings		Downloading Banana {version}	Baixando Banana {version}
+settings		Downloading Aurora OS {version}	Baixando Aurora OS {version}
 settings		Downloaded	Baixado
 settings		Install	Instalar
-settings		Install Banana {version}	Instalar Banana {version}
+settings		Install Aurora OS {version}	Instalar Aurora OS {version}
 settings		Resume: {done} of {total} MB	Continuar: {done} de {total} MB
 settings		{n} MB	{n} MB
 settings		Download	Baixar
-settings		Download Banana {version}	Baixar Banana {version}
+settings		Download Aurora OS {version}	Baixar Aurora OS {version}
 settings		Check	Verificar
 settings		Up to date	Atualizado
 settings		None for this handheld	Nenhuma para este portátil
@@ -734,7 +734,7 @@ settings		This game's 3D	3D deste jogo
 settings		This game's microphone	Microfone deste jogo
 settings		Delete this game	Apagar este jogo
 settings		This game's box art	Capa deste jogo
-settings		SuperDrastic: DraStic onto both panels, the fastest. BananaDS: Banana's own emulator (melonDS's core), the most accurate. The choice is for this game only; the others follow Settings > Nintendo DS > Emulator.	SuperDrastic: o DraStic nas duas telas, o mais rápido. BananaDS: o emulador do próprio Banana (núcleo do melonDS), o mais preciso. A escolha vale só para este jogo; os outros seguem Configurações > Nintendo DS > Emulador.
+settings		SuperDrastic: DraStic onto both panels, the fastest. Aurora DS: Aurora OS's own emulator (melonDS's core), the most accurate. The choice is for this game only; the others follow Settings > Nintendo DS > Emulator.	SuperDrastic: o DraStic nas duas telas, o mais rápido. Aurora DS: o emulador do próprio Aurora OS (núcleo do melonDS), o mais preciso. A escolha vale só para este jogo; os outros seguem Configurações > Nintendo DS > Emulador.
 settings		The picture's shader for this game only, in either emulator; the others follow Settings > Nintendo DS > Shader. None scales smoothly and costs no GPU work.{PLUS_SHADER_NOTE}	O shader da imagem só para este jogo, em qualquer emulador; os outros seguem Configurações > Nintendo DS > Shader. Nenhum escala suavemente e não usa a GPU.{PLUS_SHADER_NOTE}
 settings		SuperDrastic (DraStic) only. On draws the DS's 3D beside the game, the faster way; Off draws it in step with the game, for a game whose 3D shows on the wrong screen or a frame late (the Dragon Quest games). The others follow Settings > Nintendo DS > Threaded 3D.	Só SuperDrastic (DraStic). Ligado desenha o 3D do DS paralelamente ao jogo, o modo mais rápido; Desligado o desenha em sincronia com o jogo, para um jogo cujo 3D aparece na tela errada ou um quadro atrasado (os jogos de Dragon Quest). Os outros seguem Configurações > Nintendo DS > 3D em thread.
 settings		How loud a word or a blow must be to reach this game, in either emulator: High hears a quiet voice, Low only a loud one, Off none. For a game that needs the microphone (Nintendogs) or one it bothers.	Quão alto uma palavra ou um sopro deve ser para chegar a este jogo, em qualquer emulador: Alto ouve uma voz baixa, Baixo só uma alta, Desligado nenhuma. Para um jogo que precisa do microfone (Nintendogs) ou um que ele atrapalha.
@@ -799,8 +799,8 @@ settings		The people who made this version of BananaOS: development, translation
 settings		SuperDrastic: F + SELECT	SuperDrastic: F + SELECT
 settings		Swap the screens	Trocar as telas
 settings		DS games in SuperDrastic: the DS's top screen on the bottom panel and its bottom screen on the top one (touch follows it: the RG DS's top touchscreen; on the RG DS Plus no touch while swapped), and back. Kept for each game.	Jogos de DS no SuperDrastic: a tela de cima do DS no painel de baixo e a de baixo no de cima (o toque acompanha: a tela de toque de cima do RG DS; no RG DS Plus sem toque enquanto trocadas), e de volta. Guardado para cada jogo.
-settings		BananaDS: F + SELECT	BananaDS: F + SELECT
-settings		DS games in BananaDS: the DS's top screen on the bottom panel and its bottom screen on the top one (touch follows it: the RG DS's top touchscreen; on the RG DS Plus no touch while swapped), and back. Kept for each game.	Jogos de DS no BananaDS: a tela de cima do DS no painel de baixo e a de baixo no de cima (o toque acompanha: a tela de toque de cima do RG DS; no RG DS Plus sem toque enquanto trocadas), e de volta. Guardado para cada jogo.
+settings		Aurora DS: F + SELECT	Aurora DS: F + SELECT
+settings		DS games in Aurora DS: the DS's top screen on the bottom panel and its bottom screen on the top one (touch follows it: the RG DS's top touchscreen; on the RG DS Plus no touch while swapped), and back. Kept for each game.	Jogos de DS no Aurora DS: a tela de cima do DS no painel de baixo e a de baixo no de cima (o toque acompanha: a tela de toque de cima do RG DS; no RG DS Plus sem toque enquanto trocadas), e de volta. Guardado para cada jogo.
 settings		Server	Servidor
 settings		Sync now	Sincronizar agora
 settings		Copies the server's games (with their covers and names) to the card and syncs the saves both ways. It carries on in the background; the handheld doesn't sleep while games download. Files of your own are never replaced or deleted: only the ones a sync put there.	Copia os jogos do servidor (com capas e nomes) para o cartão e sincroniza os saves nos dois sentidos. Continua em segundo plano; o portátil não entra em repouso enquanto os jogos baixam. Arquivos seus nunca são substituídos nem apagados: só os que uma sincronização colocou lá.
@@ -835,8 +835,8 @@ settings		no answer	sem resposta
 settings		Beta channel password	Senha do canal beta
 settings		Beta channel off: Check for updates asks GitHub again.	Canal beta desligado: Verificar atualizações volta a consultar o GitHub.
 settings		{n} old packages removed from banana/updates.	{n} pacotes antigos removidos de banana/updates.
-settings		Banana {count}'s package deleted from banana/updates.	Pacote do Banana {count} apagado de banana/updates.
-settings		Banana {count}'s package couldn't be deleted.	Não foi possível apagar o pacote do Banana {count}.
+settings		Aurora OS {count}'s package deleted from banana/updates.	Pacote do Aurora OS {count} apagado de banana/updates.
+settings		Aurora OS {count}'s package couldn't be deleted.	Não foi possível apagar o pacote do Aurora OS {count}.
 settings		Thank you	Obrigado
 settings		Change the menu's language?	Mudar o idioma do menu?
 settings		No, keep it	Não, manter
@@ -937,7 +937,7 @@ settings		A uses it	A o usa
 settings		Drawing...	Desenhando...
 settings		No picture	Sem imagem
 settings		Themes	Temas
-settings		BananaDS only. The size the DS's 3D is drawn at for this game: 1x the DS's own, 2x twice, 3x and 4x (experimental) three and four times, the sharpest and the heaviest (a busy 3D scene can drop below full speed). The others follow Settings > Nintendo DS > 3D resolution.	Só BananaDS. O tamanho em que o 3D do DS é desenhado para este jogo: 1x o do próprio DS, 2x o dobro, 3x e 4x (experimental) o triplo e o quádruplo, o mais nítido e o mais pesado (uma cena 3D movimentada pode cair abaixo da velocidade total). Os outros seguem Configurações > Nintendo DS > Resolução 3D.
+settings		Aurora DS only. The size the DS's 3D is drawn at for this game: 1x the DS's own, 2x twice, 3x and 4x (experimental) three and four times, the sharpest and the heaviest (a busy 3D scene can drop below full speed). The others follow Settings > Nintendo DS > 3D resolution.	Só Aurora DS. O tamanho em que o 3D do DS é desenhado para este jogo: 1x o do próprio DS, 2x o dobro, 3x e 4x (experimental) o triplo e o quádruplo, o mais nítido e o mais pesado (uma cena 3D movimentada pode cair abaixo da velocidade total). Os outros seguem Configurações > Nintendo DS > Resolução 3D.
 settings		SLP	DOR
 settings		PSN	ENV
 settings		BRN	QUE
@@ -1265,7 +1265,7 @@ bananads		None found	Nenhum encontrado
 bananads		Action Replay codes for this game: A to see them	Códigos Action Replay para este jogo: A para vê-los
 bananads		No cheats for this game yet.	Ainda não há cheats para este jogo.
 bananads		In RetroArch: Online Updater > Update Cheats	No RetroArch: Online Updater > Update Cheats
-bananads		(BananaDS finds the game's file there),	(o BananaDS encontra o arquivo do jogo lá),
+bananads		(Aurora DS finds the game's file there),	(o Aurora DS encontra o arquivo do jogo lá),
 bananads		or put a melonDS .mch file in	ou coloque um arquivo .mch do melonDS em
 bananads		Up / down to pick, L / R a page; some games need a restart for a code to work	Cima / baixo para escolher, L / R uma página; alguns jogos precisam reiniciar para um código funcionar
 bananads		Hotkeys	Atalhos
@@ -1304,7 +1304,7 @@ bananads		Loaded slot %d	Slot %d carregado
 bananads		Nothing saved in slot %d	Nada salvo no slot %d
 bananads		Slot %d couldn't be read	Não foi possível ler o slot %d
 bananads		Couldn't load	Não foi possível carregar
-bananads		BananaDS	BananaDS
+bananads		Aurora DS	Aurora DS
 bananads		Swap the screens	Trocar as telas
 bananads		the touchscreen	a tela de toque
 bananads		the top panel's touchscreen	a tela de toque do painel de cima
@@ -1561,7 +1561,7 @@ settings		On: A and B swap places in this system's games and in RetroArch's own 
 settings		On: X and Y swap places in this system's games and in RetroArch's own menu while one runs: for hands used to the other layout. F + a button stays as printed.	Ligado: X e Y trocam de lugar nos jogos deste sistema e no próprio menu do RetroArch enquanto um roda: para mãos acostumadas com o outro layout. F + um botão continua como impresso.
 # (the Apps in play time row below (#348) is a machine-translated draft, not marlupatrocinio's: for them to check)
 settings		Apps in play time	Apps no tempo de jogo
-settings		Whether the time spent in apps (the Store, Activity, Banana Player, PortMaster and the other Store apps) counts as play time, in the menu and in Activity. Games and ports always count.	Se o tempo passado em apps (a Loja, Activity, Banana Player, PortMaster e os outros apps da Loja) conta como tempo de jogo, no menu e no Activity. Jogos e ports sempre contam.
+settings		Whether the time spent in apps (the Store, Activity, Aurora Player, PortMaster and the other Store apps) counts as play time, in the menu and in Activity. Games and ports always count.	Se o tempo passado em apps (a Loja, Activity, Aurora Player, PortMaster e os outros apps da Loja) conta como tempo de jogo, no menu e no Activity. Jogos e ports sempre contam.
 settings		Counted	Contam
 settings		Not counted	Não contam
 settings		Apps count as play time, as games do.	Os apps contam como tempo de jogo, como os jogos.

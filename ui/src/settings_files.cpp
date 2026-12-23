@@ -659,7 +659,7 @@ namespace banana
 		Result choose()
 		{
 			if (dir.empty() || !cardStill(dir)) return MOVED;
-			if (inBanana(dir)) { message = "Not into banana/: it holds Banana's own files (the settings, the servers, the jobs). Choose another folder."; return MOVED; }
+			if (inBanana(dir)) { message = "Not into banana/: it holds Aurora OS's own files (the settings, the servers, the jobs). Choose another folder."; return MOVED; }
 			pick = NO_PICK;
 			message.clear();
 			log("folder chosen: " + dir);
@@ -674,7 +674,7 @@ namespace banana
 			{
 				// a server's files: the Download page, on this folder
 				sub = FOLDER;
-				if (inBanana(dir)) { message = "Not into banana/: it holds Banana's own files (the settings, the servers, the jobs)."; log("paste refused: " + message); return MOVED; }
+				if (inBanana(dir)) { message = "Not into banana/: it holds Aurora OS's own files (the settings, the servers, the jobs)."; log("paste refused: " + message); return MOVED; }
 				std::string why = ui->pasteDownload(rclip, dir);
 				if (!why.empty()) { message = why; rclip = Settings::RemoteClip(); log("paste refused: " + why); return MOVED; }
 				log("download " + std::to_string(rclip.items.size()) + " from " + rclip.title + " into " + dir);

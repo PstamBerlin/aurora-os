@@ -15,7 +15,7 @@ static int fails;
 static void p16(uint8_t* p, uint16_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
 static void p32(uint8_t* p, uint32_t v) { p16(p, (uint16_t)v); p16(p + 2, (uint16_t)(v >> 16)); }
 
-// a main-RAM image (0x02000000, 4 MB) that answers RamReader's sets as BananaDS's export would
+// a main-RAM image (0x02000000, 4 MB) that answers RamReader's sets as Aurora DS's export would
 struct Ram
 {
 	std::vector<uint8_t> m = std::vector<uint8_t>(0x400000);

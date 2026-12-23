@@ -13,7 +13,7 @@ lines() {
         none) ;;
         server) printf 'held\t5/autosave\tsaves/gba/Orchard Tactics.srm\tmissing here since the last sync\t\t-1\tbb\t8192\tOther Handheld\t2026-11-01T10:00:00\t/v/x.srm\tserver\tgba/Orchard Tactics.gba\tgone\n' ;;
         format) printf 'held\t5/autosave\tsaves/gba/Orchard Tactics.srm\ta format this handheld doesn'"'"'t read\taa\t8192\tbb\t8192\tOther Handheld\t2026-11-01T10:00:00\t/v/x.zip\tnone\tgba/Orchard Tactics.gba\tformat\n' ;;
-        ds) printf 'held\t5/autosave\tsaves/nds/Orchard Tactics.sav\tDraStic'"'"'s and BananaDS'"'"'s saves both changed\taa\t8192\t\t-1\t\t\t\tnone\tnds/Orchard Tactics.nds\tds\n' ;;
+        ds) printf 'held\t5/autosave\tsaves/nds/Orchard Tactics.sav\tDraStic'"'"'s and Aurora DS'"'"'s saves both changed\taa\t8192\t\t-1\t\t\t\tnone\tnds/Orchard Tactics.nds\tds\n' ;;
         unread) printf 'held\t5/autosave\tsaves/nds/Orchard Tactics.sav\tDraStic'"'"'s save can'"'"'t be read\taa\t8192\t\t-1\t\t\t\tnone\tnds/Orchard Tactics.nds\tunread\n' ;;
         queued) printf 'queued\t5/autosave\tsaves/gba/Orchard Tactics.srm\taa\t/v/q.srm\n' ;;
         twokept) grep -q 'resolve 5/autosave' "$FAKE_SYNC_LOG" || printf 'conflict\t5/autosave\tsaves/gba/Aaa.srm\t\taa\t8192\tbb\t8192\t\t\t/v/a.srm\tboth\tgba/Aaa.gba\tboth\n'

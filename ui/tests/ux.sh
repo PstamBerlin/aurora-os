@@ -170,7 +170,7 @@ for f in "saves/nds/Peel Quest 2.sav" "bios/Peel Quest.bin" "roms/nds/Banana Kar
 done
 rm -f "$UXFX/roms/snes/Peel Quest.sfc" "$UXFX/saves/Peel Quest.srm" "$UXFX/states/Peel Quest.state1" "$UXFX/roms/gb/Peel Quest.v2.gb" "$UXFX/saves/Peel Quest.v2.srm"
 # the other way round: a GBA game named as a DS game, deleted with its saves: its own save goes (saves/gba), the DS
-# game's stay (DraStic's newest one in drastic/backup, BananaDS's in saves/nds)
+# game's stay (DraStic's newest one in drastic/backup, Aurora DS's in saves/nds)
 for f in "roms/gba/Banana Kart DS.gba" "saves/gba/Banana Kart DS.srm" "drastic/backup/Banana Kart DS.dsv" "saves/nds/Banana Kart DS.sav"; do echo x > "$UXFX/$f"; done
 ux_run delete-gba "lib gba 0; press x; press up; press right; press a; press a; wait 300"
 for f in "roms/gba/Banana Kart DS.gba" "saves/gba/Banana Kart DS.srm"; do
@@ -613,12 +613,12 @@ ux_check plaza "touch: key x"
 if grep "theme:" "$OUT/$size-plaza.log"; then echo "FAIL $size: Plaza's theme has errors"; fail=1; fi
 
 
-# with BananaDS chosen, Nintendo DS > Emulator configurations > BananaDS opens BananaDS's own page (its header isn't
+# with Aurora DS chosen, Nintendo DS > Emulator configurations > Aurora DS opens Aurora DS's own page (its header isn't
 # SuperDrastic's)
 echo "nds_emulator = bananads" >> "$UXFX/data/settings.conf"
 ux_run emu-bds "home 0; press start; row Emulator configurations nds_emu_bds; press a; wait 400; shot ux-emu-bds"
 ux_head "$OUT/$size-ux-emu-bds-bot.png" "$OUT/$size-ux-emu-bds-head.png"
-[ "$(ux_diff "$OUT/$size-ux-emu-bds-head.png" "$OUT/$size-ux-sd-page-head.png")" = 0 ] && { echo "FAIL $size: Emulator configurations > BananaDS opened SuperDrastic's page"; fail=1; }
+[ "$(ux_diff "$OUT/$size-ux-emu-bds-head.png" "$OUT/$size-ux-sd-page-head.png")" = 0 ] && { echo "FAIL $size: Emulator configurations > Aurora DS opened SuperDrastic's page"; fail=1; }
 sed -i '/^nds_emulator = /d' "$UXFX/data/settings.conf"
 
 # Look & sound > Scrape artworks > Systems: a row each system artworks come for (Fetch or Skip); Right on the first sets

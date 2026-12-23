@@ -783,7 +783,7 @@ namespace banana
 				if (!o.keepOut.empty())
 					for (auto& e : fs::directory_iterator(root, ec2))
 						if (insideFolder(dst + "/" + e.path().filename().string(), o.keepOut)) own = e.path().filename().string();
-				if (!own.empty()) r = Result(Err::UNSAFE, "The archive has files for Banana's own folder (" + own + "): it isn't unpacked.");
+				if (!own.empty()) r = Result(Err::UNSAFE, "The archive has files for Aurora OS's own folder (" + own + "): it isn't unpacked.");
 				else if (!moveInto(root, dst)) r = localError(errno, "Moving the files into " + dst);
 				else if (o.progress) o.progress(1);
 			}

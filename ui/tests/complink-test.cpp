@@ -1,6 +1,6 @@
 // the companion's shared-memory link (complink.h): RetroArch's READ_CORE_MEMORY lines answered through the universal
 // companion export (bcomp, ~/banana-emu/common/COMPANION-SPEC.md) - a producer in this process stands in for
-// BananaFront
+// Aurora Front
 #include "complink.h"
 #include "bcomp.h"
 #include <cstdio>

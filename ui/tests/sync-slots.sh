@@ -508,7 +508,7 @@ ridf() { for p in $(srv3 /api/platforms | python3 -c 'import json,sys; print(" "
     srv3 "/api/roms?platform_ids=$p&limit=500" | python3 -c "import json,sys; [print(r['id']) for r in json.load(sys.stdin)['items'] if r['fs_name'] == sys.argv[1]]" "$1"; done; }
 nsaves() { srv3 "/api/saves?rom_id=$(ridf "$1")" | jget '.__len__()'; }
 seedf() { curl -s -XPOST "$U3/test/save" -d "{\"rom_id\": $(ridf "$1"), \"slot\": \"autosave\", \"file_name\": \"$2\", \"data\": \"$3\", \"updated_at\": \"$(date -u -d "@$(( $(date +%s) + ${4:-0} ))" +%Y-%m-%dT%H:%M:%SZ)\"}" >/dev/null; }
-# SNES: up from the flat saves/ RetroArch and BananaFront keep, a newer one from the server down into it; nothing in
+# SNES: up from the flat saves/ RetroArch and Aurora Front keep, a newer one from the server down into it; nothing in
 # Snes9x's folder, which no emulator reads any more
 K=$C/saves/"Peel Kart (USA).srm"; realsave "$C" snes "Peel Kart (USA)" >/dev/null; bs
 [ "$(nsaves "Peel Kart (USA).sfc")" = 1 ] || bad "a SNES save in the flat saves/ wasn't sent: $(cat "$OUT/bs.log")"
@@ -696,7 +696,7 @@ BANANA_NDS_SAVES=$OUT/nds-saves3 bs
 grep -q 'Peel Two' "$OUT/bs.log" && bad "a .dsv agreed with, looked at again: $(cat "$OUT/bs.log")"
 [ "$(nsaves "Peel Two (USA).nds")" = 1 ] || bad "a .dsv agreed with, then the card's raw save sent: $(nsaves "Peel Two (USA).nds") versions"
 # nds-saves between the two emulators' saves, by content: DraStic's changed (played there, the card's clock since put
-# back so BananaDS's file is dated a day ahead of it): BananaDS takes it, the save replaced kept in the vault, and the
+# back so Aurora DS's file is dated a day ahead of it): Aurora DS takes it, the save replaced kept in the vault, and the
 # sync sends it as the card's
 ndsrun() { "$OUT/nds-saves3" "$C/roms/nds/Peel Quest (USA).nds"; }
 # (the slot's head first made the card's own save again, dated 20 s on, with the server's clock put 20 s on too so that
@@ -705,12 +705,12 @@ curl -s -XPOST "$U3/test/clock" -d '{"offset_s": 20}' >/dev/null
 seedf "Peel Quest (USA).nds" "Peel Quest (USA).sav" "$(hex "$Q")" 20; BANANA_NDS_SAVES=$OUT/nds-saves3 bs
 head -c 8192 /dev/urandom > "$OUT/qdr.sav"; dsv "$OUT/qdr.sav" "$QD"; touch -d "@$(( $(date +%s) + 86400 ))" "$Q"
 ndsrun; rc=$?
-[ $rc = 0 ] && cmp -s "$Q" "$OUT/qdr.sav" && [ "$(cat "$QR")" = "$(m "$OUT/qdr.sav")" ] || bad "DraStic's changed save, BananaDS's dated ahead: not taken ($rc): $(tail -2 "$OUT/nds-saves3.log")"
-[ "$(qvault "$OUT/quest.sav")" = 1 ] || bad "the save BananaDS had isn't in the vault: $(ls "$QV")"
+[ $rc = 0 ] && cmp -s "$Q" "$OUT/qdr.sav" && [ "$(cat "$QR")" = "$(m "$OUT/qdr.sav")" ] || bad "DraStic's changed save, Aurora DS's dated ahead: not taken ($rc): $(tail -2 "$OUT/nds-saves3.log")"
+[ "$(qvault "$OUT/quest.sav")" = 1 ] || bad "the save Aurora DS had isn't in the vault: $(ls "$QV")"
 [ -e "$Q.bak" ] && bad "nds-saves still keeps a .bak beside the save"
 n=$(nsaves "Peel Quest (USA).nds"); BANANA_NDS_SAVES=$OUT/nds-saves3 bs
 [ "$(nsaves "Peel Quest (USA).nds")" = $((n + 1)) ] && [ "$(srv3 "/api/saves?rom_id=$(ridf "Peel Quest (USA).nds")&slot=autosave" | python3 -c 'import json,sys; print(max(json.load(sys.stdin), key=lambda s: (s["updated_at"], s["id"]))["content_hash"])')" = "$(m "$OUT/qdr.sav")" ] ||
-    bad "DraStic's save, taken by BananaDS, not sent: $(cat "$OUT/bs.log")"
+    bad "DraStic's save, taken by Aurora DS, not sent: $(cat "$OUT/bs.log")"
 # both changed since they last agreed (one played in each without a start in between, a save edited by hand): neither
 # touched, said, and the sync leaves the game alone until the game's next start, where the emulator starting takes its
 # own (nds-saves --prefer), the other kept in the vault
@@ -720,17 +720,17 @@ ndsrun; rc=$?
     bad "both DS saves changed: not left alone ($rc): $(tail -2 "$OUT/nds-saves3.log")"
 raw_of_dsv "$QD" "$OUT/qd-now.sav"; cmp -s "$OUT/qd-now.sav" "$OUT/qboth.sav" || bad "both DS saves changed: DraStic's touched"
 n=$(nsaves "Peel Quest (USA).nds"); BANANA_NDS_SAVES=$OUT/nds-saves3 bs
-grep -q "not synced, DraStic's and BananaDS's saves both changed since they last agreed: nds/Peel Quest (USA).nds" "$OUT/bs.log" && [ "$(nsaves "Peel Quest (USA).nds")" = "$n" ] &&
+grep -q "not synced, DraStic's and Aurora DS's saves both changed since they last agreed: nds/Peel Quest (USA).nds" "$OUT/bs.log" && [ "$(nsaves "Peel Quest (USA).nds")" = "$n" ] &&
     cmp -s "$Q" "$OUT/qsav.sav" || bad "both DS saves changed: the sync didn't leave the game alone: $(cat "$OUT/bs.log")"
-# (listed for the Saves page with nothing to choose, the server's refused over it; the game's next start in BananaDS
-# takes BananaDS's, DraStic's given it and the one it had kept in the vault, and the sync sends it)
+# (listed for the Saves page with nothing to choose, the server's refused over it; the game's next start in Aurora DS
+# takes Aurora DS's, DraStic's given it and the one it had kept in the vault, and the sync sends it)
 "$BIN" --root "$C" --run "$C/run" saves > "$OUT/qlist" 2>&1
-grep -q "^held	[0-9]*/autosave	saves/nds/Peel Quest (USA).sav	DraStic's and BananaDS's saves both changed.*	none	" "$OUT/qlist" || bad "both DS saves changed: not listed, or offers a choice: $(cat "$OUT/qlist")"
+grep -q "^held	[0-9]*/autosave	saves/nds/Peel Quest (USA).sav	DraStic's and Aurora DS's saves both changed.*	none	" "$OUT/qlist" || bad "both DS saves changed: not listed, or offers a choice: $(cat "$OUT/qlist")"
 QK=$(grep "Peel Quest" "$OUT/qlist" | grep "^held" | cut -f2)
 HK=$(grep "^held" "$OUT/qlist" | grep "size\|format" | head -1 | cut -f2)     # (held for another reason: no choice to make)
 [ -n "$HK" ] && "$BIN" --root "$C" --run "$C/run" resolve "$HK" server | grep -q "^error not a conflict: " && "$BIN" --root "$C" --run "$C/run" resolve "$HK" card | tail -1 | grep -q "^error not a conflict: " ||
     bad "a save held for its format or size settled as a conflict: $(cat "$OUT/qlist")"
-[ "$(BANANA_NDS_SAVES=$OUT/nds-saves3 "$BIN" --root "$C" --run "$C/run" resolve "$QK" server)" = "error DraStic's and BananaDS's saves differ: start the game first" ] || bad "both DS saves changed: settled as a server's"
+[ "$(BANANA_NDS_SAVES=$OUT/nds-saves3 "$BIN" --root "$C" --run "$C/run" resolve "$QK" server)" = "error DraStic's and Aurora DS's saves differ: start the game first" ] || bad "both DS saves changed: settled as a server's"
 # (a conflict the last sync left on the same game, its DS saves apart since: listed with nothing to choose and the DS
 # line, on the page and before the game, as neither choice could be carried out until the game's next start)
 cp "$C/banana/romsync.json" "$OUT/qconf.json"
@@ -740,24 +740,24 @@ for r in "" "nds/Peel Quest (USA).nds"; do
         bad "a conflict over DS saves apart offers a choice (${r:-the page}): $("$BIN" --root "$C" --run "$C/run" saves ${r:+--rom "$r"} | grep Quest)"
 done
 for how in card server; do
-    BANANA_NDS_SAVES=$OUT/nds-saves3 "$BIN" --root "$C" --run "$C/run" resolve "$QK" $how | tail -1 | grep -qx "error DraStic's and BananaDS's saves differ: start the game first" ||
+    BANANA_NDS_SAVES=$OUT/nds-saves3 "$BIN" --root "$C" --run "$C/run" resolve "$QK" $how | tail -1 | grep -qx "error DraStic's and Aurora DS's saves differ: start the game first" ||
         bad "a conflict over DS saves apart: settled as $how"
 done
 cp "$OUT/qconf.json" "$C/banana/romsync.json"
 "$OUT/nds-saves3" "$C/roms/nds/Peel Quest (USA).nds" --prefer sav; rc=$?
 [ $rc = 0 ] && cmp -s "$Q" "$OUT/qsav.sav" && cmp -s "$QD" "$OUT/qsav.sav" && [ "$(qvault "$OUT/qboth.sav")" = 1 ] ||
-    bad "both DS saves changed, BananaDS starting: its own not taken, or DraStic's not kept ($rc): $(tail -2 "$OUT/nds-saves3.log")"
+    bad "both DS saves changed, Aurora DS starting: its own not taken, or DraStic's not kept ($rc): $(tail -2 "$OUT/nds-saves3.log")"
 BANANA_NDS_SAVES=$OUT/nds-saves3 bs
 [ "$(nsaves "Peel Quest (USA).nds")" = $((n + 1)) ] && [ "$(cat "$QR")" = "$(m "$OUT/qsav.sav")" ] || bad "the DS saves brought together at a start: not sent: $(cat "$OUT/bs.log")"
-# (only BananaDS's changed, DraStic starting: DraStic still takes BananaDS's, its own being the one they agreed)
+# (only Aurora DS's changed, DraStic starting: DraStic still takes Aurora DS's, its own being the one they agreed)
 head -c 8192 /dev/urandom > "$Q"; cp "$Q" "$OUT/qs3.sav"
 "$OUT/nds-saves3" "$C/roms/nds/Peel Quest (USA).nds" --prefer dsv; rc=$?
-[ $rc = 0 ] && cmp -s "$Q" "$OUT/qs3.sav" && cmp -s "$QD" "$OUT/qs3.sav" || bad "only BananaDS's changed, DraStic starting: DraStic's old one taken over it ($rc): $(tail -2 "$OUT/nds-saves3.log")"
-# (both changed again, DraStic starting: DraStic's taken, BananaDS's kept; and a .dsv whose footer doesn't add up is
+[ $rc = 0 ] && cmp -s "$Q" "$OUT/qs3.sav" && cmp -s "$QD" "$OUT/qs3.sav" || bad "only Aurora DS's changed, DraStic starting: DraStic's old one taken over it ($rc): $(tail -2 "$OUT/nds-saves3.log")"
+# (both changed again, DraStic starting: DraStic's taken, Aurora DS's kept; and a .dsv whose footer doesn't add up is
 # no choice to make: neither touched)
 head -c 8192 /dev/urandom > "$OUT/qd2.sav"; dsv "$OUT/qd2.sav" "$QD"; head -c 8192 /dev/urandom > "$Q"; cp "$Q" "$OUT/qs2.sav"
 "$OUT/nds-saves3" "$C/roms/nds/Peel Quest (USA).nds" --prefer dsv; rc=$?
-[ $rc = 0 ] && cmp -s "$Q" "$OUT/qd2.sav" && [ "$(qvault "$OUT/qs2.sav")" = 1 ] || bad "both DS saves changed, DraStic starting: its own not taken, or BananaDS's not kept ($rc)"
+[ $rc = 0 ] && cmp -s "$Q" "$OUT/qd2.sav" && [ "$(qvault "$OUT/qs2.sav")" = 1 ] || bad "both DS saves changed, DraStic starting: its own not taken, or Aurora DS's not kept ($rc)"
 dsv "$OUT/qd2.sav" "$QD" version; head -c 8192 /dev/urandom > "$Q"; cp "$Q" "$OUT/qs4.sav"
 "$OUT/nds-saves3" "$C/roms/nds/Peel Quest (USA).nds" --prefer sav; rc=$?
 [ $rc = 5 ] && cmp -s "$Q" "$OUT/qs4.sav" || bad "a start over a .dsv whose footer doesn't add up: one taken ($rc)"
@@ -778,7 +778,7 @@ printf 'md rom size' > "$C/roms/megadrive/Size Check (USA).md"
 [ "$(tail -1 "$OUT/sz.log")" = ok ] && grep -q 'games of more than one system have that name' "$OUT/sz.log" || bad "a kept copy two systems' games could own: $(cat "$OUT/sz.log")"
 rm -f "$C/roms/snes/Size Check (USA).sfc" "$C/roms/megadrive/Size Check (USA).md" "$C/saves/Size Check (USA).srm"
 BANANA_NDS_SAVES=$OUT/nds-saves3 bs
-# a .dsv whose footer doesn't add up, or of a size no DS save has: neither touched (DraStic's may hold what BananaDS's
+# a .dsv whose footer doesn't add up, or of a size no DS save has: neither touched (DraStic's may hold what Aurora DS's
 # doesn't), said with its own exit, and the sync holds the game, saying why, with nothing to choose
 dsv "$OUT/qboth.sav" "$QD" version; head -c 8192 /dev/urandom > "$Q"; cp "$Q" "$OUT/qsav.sav"; cp "$QD" "$OUT/qbad.dsv"
 ndsrun; rc=$?
@@ -838,7 +838,7 @@ cp "$OUT/rm2.json" "$C/banana/romsync.json"
 # be the older, and the next run tries again
 printf '#!/bin/sh\nexit 6\n' > "$OUT/nds-six"; chmod +x "$OUT/nds-six"
 head -c 8192 /dev/urandom > "$Q"; n=$(nsaves "Peel Quest (USA).nds"); BANANA_NDS_SAVES=$OUT/nds-six bs
-grep -q "not synced, DraStic's and BananaDS's saves couldn't be brought together.*: nds/Peel Quest (USA).nds" "$OUT/bs.log" && [ "$(nsaves "Peel Quest (USA).nds")" = "$n" ] ||
+grep -q "not synced, DraStic's and Aurora DS's saves couldn't be brought together.*: nds/Peel Quest (USA).nds" "$OUT/bs.log" && [ "$(nsaves "Peel Quest (USA).nds")" = "$n" ] ||
     bad "the DS pair not brought together, synced all the same: $(cat "$OUT/bs.log")"
 cp "$OUT/qsav.sav" "$Q"
 ls "$C/saves/nds" "$C/drastic/backup" "$C/banana/nds-saves" | grep -q 'nds-saves\.' && bad "nds-saves left a file of its own behind: $(ls "$C/saves/nds" "$C/drastic/backup" "$C/banana/nds-saves")"
@@ -970,7 +970,7 @@ logc() { s4 /test/log | python3 -c 'import json,sys; print(sum(1 for x in json.l
 rs() { python3 -c "import json,sys; c = json.load(open(sys.argv[1])); print($2)" "$OUT/h-$1/banana/romsync.json"; }
 hand a; hand b
 GA=$OUT/h-a/saves/gba GB=$OUT/h-b/saves/gba
-# up from A (every GBA core's saves/gba as the core it runs, BananaDS's saves/nds as melonDS's with either DS
+# up from A (every GBA core's saves/gba as the core it runs, Aurora DS's saves/nds as melonDS's with either DS
 # emulator; the .bak and quick-resume files beside them never), down to B, which RomM then has as having seen them
 head -c 8192 /dev/urandom > "$GA/Shared (USA).srm"; head -c 8192 /dev/urandom > "$OUT/h-a/saves/nds/Peel Quest (USA).sav"
 echo bak > "$GA/Shared (USA).srm.bak"; echo resume > "$OUT/h-a/saves/nds/Peel Quest (USA).resume.sav"

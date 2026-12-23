@@ -327,7 +327,7 @@ namespace banana
 		if (std::none_of(defs.begin(), defs.end(), [](const SystemDef& d) { return d.id == "files" || d.run == "banana:files"; }))
 		{
 			SystemDef d;
-			d.id = "files"; d.name = "Files"; d.maker = "Banana"; d.folder = "/usr/share/banana/apps/files";
+			d.id = "files"; d.name = "Files"; d.maker = "Aurora OS"; d.folder = "/usr/share/banana/apps/files";
 			d.exts = { "app" }; d.run = "banana:files"; d.always = true;
 			defs.push_back(d);
 		}

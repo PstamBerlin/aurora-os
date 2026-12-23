@@ -333,7 +333,7 @@ namespace banana
 		std::string destProblem() const
 		{
 			if (!cardOf(dest)) return "That card was taken out: choose the folder again.";
-			if (inBanana(dest)) return "Not into banana/: it holds Banana's own files (the settings, the servers, the jobs).";
+			if (inBanana(dest)) return "Not into banana/: it holds Aurora OS's own files (the settings, the servers, the jobs).";
 			return "";
 		}
 

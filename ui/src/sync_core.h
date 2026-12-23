@@ -193,9 +193,9 @@ namespace bsync
 	// a held note's why when it is DraStic's and BananaDS's saves that differ, not the card's and the server's: one of
 	// the two to choose, or DraStic's unreadable (its footer doesn't add up, or a size no DS save has), nothing to choose,
 	// or the two not brought together this time (a read or a write that failed), tried again at the next sync
-	constexpr const char* NDS_DIVERGED = "DraStic's and BananaDS's saves both changed";
+	constexpr const char* NDS_DIVERGED = "DraStic's and Aurora DS's saves both changed";
 	constexpr const char* NDS_UNREAD = "DraStic's save can't be read";
-	constexpr const char* NDS_NOT_BROUGHT = "DraStic's and BananaDS's saves couldn't be brought together";
+	constexpr const char* NDS_NOT_BROUGHT = "DraStic's and Aurora DS's saves couldn't be brought together";
 	// a held note's why when the save is gone from the card or blank since it was agreed
 	constexpr const char* NOTE_MISSING = "missing here since the last sync";
 	constexpr const char* NOTE_BLANK = "blank here since the last sync";
@@ -205,8 +205,8 @@ namespace bsync
 	inline const char* ndsWhyLog(const std::string& why)
 	{
 		return why == NDS_UNREAD ? "DraStic's save can't be read (left for its owner)"
-			: why == NDS_NOT_BROUGHT ? "DraStic's and BananaDS's saves couldn't be brought together (a read or a write failed; tried again next time)"
-			: "DraStic's and BananaDS's saves both changed since they last agreed";
+			: why == NDS_NOT_BROUGHT ? "DraStic's and Aurora DS's saves couldn't be brought together (a read or a write failed; tried again next time)"
+			: "DraStic's and Aurora DS's saves both changed since they last agreed";
 	}
 	// a save that couldn't be sent (no answer, the server's error): its bytes in the vault, sent by the next sync
 	// a save waiting to be sent, under its slot's key; or, for a game that has none yet (never synced from this card),

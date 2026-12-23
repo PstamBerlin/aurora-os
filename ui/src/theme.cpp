@@ -172,7 +172,7 @@ namespace banana
 		int w = 0, h = 0, n = 0;
 		if (!stbi_info(p.c_str(), &w, &h, &n))
 		{
-			fprintf(stderr, "banana-ui: theme: %s isn't a picture Banana reads (PNG or JPEG; the default instead)\n", p.c_str());
+			fprintf(stderr, "banana-ui: theme: %s isn't a picture Aurora OS reads (PNG or JPEG; the default instead)\n", p.c_str());
 			return "";
 		}
 		if (w > 4096 || h > 4096)

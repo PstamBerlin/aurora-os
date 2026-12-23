@@ -60,9 +60,9 @@ menu		The BANANA partition needs exFAT	BANANA 分割區需要 exFAT 格式
 menu		Y on a game adds it here	在遊戲上按 Y 可加入至此
 menu		Copy {.ext} files to roms/{folder}	將 {.ext} 檔案複製到 roms/{folder}
 menu		Battery nearly empty: {percent}%	電量即將耗盡：{percent}%
-menu		Save your game now. At {percent} Banana closes it and shuts down.	請立即存檔。電量降至 {percent} 時，Banana 會關閉遊戲並關機。
+menu		Save your game now. At {percent} Aurora OS closes it and shuts down.	請立即存檔。電量降至 {percent} 時，Aurora OS 會關閉遊戲並關機。
 menu		Battery low: {percent}%	電量過低：{percent}%
-menu		Plug in the charger soon. At {percent} Banana closes the game and shuts down.	請儘快接上充電器。電量降至 {percent} 時，Banana 會關閉遊戲並關機。
+menu		Plug in the charger soon. At {percent} Aurora OS closes the game and shuts down.	請儘快接上充電器。電量降至 {percent} 時，Aurora OS 會關閉遊戲並關機。
 menu		Time to find the charger.	該找充電器了。
 menu		banana-perf {value}	banana-perf {value}
 menu		Brightness	亮度
@@ -130,7 +130,7 @@ settings		Icon and %	圖示與百分比
 settings		Clock	時鐘
 settings		How the time on the top screen is written.	上螢幕時間的顯示方式。
 settings		Boot animation	開機動畫
-settings		The bananas and the cartridge while Banana starts. Off goes straight to the menu once it is ready.	Banana 啟動時的香蕉與卡匣動畫。關閉則就緒後直接進入選單。
+settings		The bananas and the cartridge while Aurora OS starts. Off goes straight to the menu once it is ready.	Aurora OS 啟動時的香蕉與卡匣動畫。關閉則就緒後直接進入選單。
 settings		Sleep & power	休眠與電源
 settings		Sleep when idle	閒置時休眠
 settings		In the menu, after this long with no button pressed. Never while a game is running.	在選單中超過這段時間未按任何按鍵即休眠。遊戲執行中絕不休眠。
@@ -150,7 +150,7 @@ settings		Sleep with the lid: the game pauses, opening the lid carries on where 
 settings		Sleeps	休眠
 settings		Does nothing	不執行任何動作
 settings		Waking up	喚醒
-settings		Fast: the handheld's parts wake up together. Careful: one after the other, slower but the safest. Banana switches to Careful by itself if a sleep ever fails.	快速：掌機各部件同時喚醒。謹慎：依序喚醒，較慢但最安全。若休眠失敗，Banana 會自動切換為「謹慎」。
+settings		Fast: the handheld's parts wake up together. Careful: one after the other, slower but the safest. Aurora OS switches to Careful by itself if a sleep ever fails.	快速：掌機各部件同時喚醒。謹慎：依序喚醒，較慢但最安全。若休眠失敗，Aurora OS 會自動切換為「謹慎」。
 settings		Fast	快速
 settings		Careful	謹慎
 settings		LEDs	LED 指示燈
@@ -159,9 +159,9 @@ settings		Bright	明亮
 settings		Dim	微亮
 settings		Nintendo DS	Nintendo DS
 settings		Emulator	模擬器
-settings		SuperDrastic: DraStic straight onto both panels, with its own governor. BananaDS: Banana's own emulator (melonDS's core). Both draw 3D with the Gengis Engine at 2x and have their menu on L3; each keeps its own settings below.	SuperDrastic：將 DraStic 直接輸出至雙螢幕，使用內建調頻器。BananaDS：Banana 自家模擬器（基於 melonDS 核心）。兩者皆以 Gengis Engine 進行 2 倍解析度 3D 渲染，並由 L3 開啟選單；各自在下方保留獨立設定。
+settings		SuperDrastic: DraStic straight onto both panels, with its own governor. Aurora DS: Aurora OS's own emulator (melonDS's core). Both draw 3D with the Gengis Engine at 2x and have their menu on L3; each keeps its own settings below.	SuperDrastic：將 DraStic 直接輸出至雙螢幕，使用內建調頻器。Aurora DS：Aurora OS 自家模擬器（基於 melonDS 核心）。兩者皆以 Gengis Engine 進行 2 倍解析度 3D 渲染，並由 L3 開啟選單；各自在下方保留獨立設定。
 settings		SuperDrastic	SuperDrastic
-settings		BananaDS	BananaDS
+settings		Aurora DS	Aurora DS
 settings		Quick resume	快速繼續
 settings		On: quitting keeps where you are, and the game goes on from there next time (a shutdown too). Off: quitting ends the game, which starts from its title next time.	開啟：離開時保留進度，下次（包含關機後）從原處繼續。關閉：離開即結束遊戲，下次從標題畫面開始。
 settings		None	無
@@ -253,7 +253,7 @@ settings		System	系統
 settings		Time zone	時區
 settings		The clock's time zone, summer time included, for the menu and the games (a DS game's clock too). The time itself comes from Wi-Fi or the handheld's own clock.	用於選單與遊戲（含 DS 遊戲時鐘）的時區，包含夏令時間。時間本身來自 Wi-Fi 或主機內建時鐘。
 settings		Update	更新
-settings		A new version of Banana, downloaded from GitHub over Wi-Fi or from a package on the card, written to the other slot and run from the next restart; this one stays as it is until then.	Banana 的新版本可透過 Wi-Fi 從 GitHub 下載，或使用記憶卡上的套件，寫入另一插槽並於下次重新啟動後執行；在此之前目前版本維持不變。
+settings		A new version of Aurora OS, downloaded from GitHub over Wi-Fi or from a package on the card, written to the other slot and run from the next restart; this one stays as it is until then.	Aurora OS 的新版本可透過 Wi-Fi 從 GitHub 下載，或使用記憶卡上的套件，寫入另一插槽並於下次重新啟動後執行；在此之前目前版本維持不變。
 settings		Box art	遊戲封面
 settings		Covers, title screens, genres and years for your games, from libretro's free collections (no account, Wi-Fi needed). It keeps going in the background; games that already have art are skipped, so running it again only fetches what is new.	從 libretro 免費圖庫取得遊戲封面、標題畫面、類型與年份（免帳號，需 Wi-Fi）。會在背景持續執行並略過已有封面的遊戲，再次執行只會抓取新增項目。
 settings		Previous version	上一版本
@@ -270,7 +270,7 @@ settings		%.1f GB free of %.1f GB	可用 %.1f GB（總計 %.1f GB）
 settings		Connected	已連線
 settings		Not connected	未連線
 settings		Connected: {address}	已連線：{address}
-settings		Banana {version} (slot {slot}) on the {handheld}.	Banana {version}（插槽 {slot}），執行於 {handheld}。
+settings		Aurora OS {version} (slot {slot}) on the {handheld}.	Aurora OS {version}（插槽 {slot}），執行於 {handheld}。
 settings		handheld	掌機
 settings		dev	開發版
 settings		Battery {percent}%.	電池 {percent}%。
@@ -282,7 +282,7 @@ settings		Choose a group	選擇分類
 settings		Close	關閉
 settings		Open	開啟
 settings		Wi-Fi: {status}. Network, below, joins one; networks can also be written in banana/wifi.conf on a computer (see banana/README.txt).	Wi-Fi：{status}。可在下方「網路」中連線；也可在電腦上將網路設定寫入 banana/wifi.conf（詳見 banana/README.txt）。
-settings		For working on Banana itself: ssh root@{address}, with the public keys in banana/ssh/authorized_keys on the card (no passwords). Files: sftp and scp too, or File sharing.	用於操作 Banana 系統本身：ssh root@{address}，使用記憶卡中 banana/ssh/authorized_keys 的公鑰（免密碼）。傳輸檔案：也可使用 sftp 與 scp，或「檔案共用」。
+settings		For working on Aurora OS itself: ssh root@{address}, with the public keys in banana/ssh/authorized_keys on the card (no passwords). Files: sftp and scp too, or File sharing.	用於操作 Aurora OS 系統本身：ssh root@{address}，使用記憶卡中 banana/ssh/authorized_keys 的公鑰（免密碼）。傳輸檔案：也可使用 sftp 與 scp，或「檔案共用」。
 settings		<address>	<address>
 settings		The card on the network: \\{address}\banana in Windows' File Explorer, smb://{address}/banana on a Mac (Finder, Go, Connect to Server). Anyone on the network can open it with no password: leave it off on networks you don't trust.	透過網路存取記憶卡：在 Windows 檔案總管輸入 \\{address}\banana，在 Mac 上輸入 smb://{address}/banana（Finder > 前往 > 連接伺服器）。同一網路下的任何人皆可免密碼開啟，在不信任的網路上請保持關閉。
 settings		(Not connected to Wi-Fi now.)	（目前未連線至 Wi-Fi。）
@@ -334,7 +334,7 @@ settings		No update packages found. Put a banana-{board}-<version>.update.tar fr
 settings		A on a package writes it to the other slot and checks it; the running version stays until the restart. Packages are in banana/updates on the card.	在套件上按 A 可將其寫入另一插槽並驗證；執行中的版本在重新啟動前維持不變。套件位於記憶卡的 banana/updates。
 settings		Update packages	更新套件
 settings		{n} package	{n} 個套件
-settings		Banana {version}	Banana {version}
+settings		Aurora OS {version}	Aurora OS {version}
 settings		for both handhelds	適用於兩款掌機
 settings		for the {handheld}	適用於 {handheld}
 settings		not for this handheld	不適用於此掌機
@@ -347,12 +347,12 @@ settings		Update check	更新檢查
 settings		When asked: GitHub is only asked when you choose Check for updates. Daily: also when Wi-Fi connects, at most once a day, so the Update row says when a new version is out. Nothing is downloaded without you.	手動檢查：僅在你選擇「檢查更新」時詢問 GitHub。每日檢查：在 Wi-Fi 連線時也會檢查（每天最多一次），讓「更新」項目能顯示是否有新版本。未經你同意不會下載任何內容。
 settings		When asked	手動檢查
 settings		Daily	每日檢查
-settings		New versions of Banana: checking, installing, and going back.	Banana 的新版本：檢查、安裝與回復。
+settings		New versions of Aurora OS: checking, installing, and going back.	Aurora OS 的新版本：檢查、安裝與回復。
 settings		A new version, from GitHub or a package on the card. It runs from the next restart.	來自 GitHub 或記憶卡套件的新版本，將於下次重新啟動後執行。
 settings		Whether the update check counts test versions.	更新檢查是否包含測試版本。
 settings		Test versions count. Every release so far is one.	包含測試版本。目前所有發行版皆為測試版。
 settings		Only stable versions.	僅限穩定版本。
-settings		When Banana looks for a new version. Nothing downloads without you.	Banana 檢查新版本的時機。未經你同意不會下載任何內容。
+settings		When Aurora OS looks for a new version. Nothing downloads without you.	Aurora OS 檢查新版本的時機。未經你同意不會下載任何內容。
 settings		Only when you choose Check for updates.	僅在你選擇「檢查更新」時。
 settings		Also once a day, when Wi-Fi connects.	另外每天於 Wi-Fi 連線時檢查一次。
 settings		Downloading {n}%	下載中 {n}%
@@ -360,12 +360,12 @@ settings		{version} available	{version} 可用
 settings		Checking for updates...	正在檢查更新…
 settings		Checking the download...	正在驗證下載檔案…
 settings		{p}% · {done} of {total} MB	{p}% · {done} / {total} MB
-settings		Downloading Banana {version}	正在下載 Banana {version}
+settings		Downloading Aurora OS {version}	正在下載 Aurora OS {version}
 settings		Downloaded	已下載
-settings		Install Banana {version}	安裝 Banana {version}
+settings		Install Aurora OS {version}	安裝 Aurora OS {version}
 settings		Install	安裝
 settings		Resume: {done} of {total} MB	繼續：{done} / {total} MB
-settings		Download Banana {version}	下載 Banana {version}
+settings		Download Aurora OS {version}	下載 Aurora OS {version}
 settings		Download	下載
 settings		Check for updates	檢查更新
 settings		Check	檢查
@@ -409,7 +409,7 @@ settings		Your retroachievements.org account: DraStic and RetroArch unlock achie
 settings		Covers, title screens, genres and years for the games on the card, from libretro's free collections: no account. A starts it (Wi-Fi first); it keeps going while you finish the setup, and the menu shows the art as it comes. Settings > System > Box art runs it again for new games.	從 libretro 免費圖庫取得記憶卡中遊戲的封面、標題畫面、類型與年份（免帳號）。按 A 開始（需先連上 Wi-Fi）；在你完成設定期間會在背景持續進行，選單也會即時顯示封面。日後可於「設定 > 系統 > 遊戲封面」為新遊戲再次執行。
 settings		Everything here is in the settings too (Start in the menu), and this setup is under System > First-time setup. A finishes.	此處所有項目皆可在設定中找到（於選單按 Start），本導引位於「系統 > 初次設定」。按 A 完成。
 settings		Fetching covers and title screens. It carries on while you finish the setup.	正在取得封面與標題畫面。在你完成設定期間會持續在背景執行。
-settings		Welcome to Banana	歡迎使用 Banana
+settings		Welcome to Aurora OS	歡迎使用 Aurora OS
 settings		Skip	略過
 settings		Next zone	下一個時區
 settings		Running	執行中
@@ -830,11 +830,11 @@ settings		Save / load state	儲存 / 讀取即時存檔
 settings		DS games in SuperDrastic: DraStic's quick save state, and loading it.	SuperDrastic 中的 DS 遊戲：DraStic 的快速即時存檔，以及讀取它。
 settings		Fast-forward	快轉
 settings		DS games in SuperDrastic: held, the game runs as fast as it can.	SuperDrastic 中的 DS 遊戲：按住時，遊戲以最快速度執行。
-settings		DS games in BananaDS: save, load, quick settings, achievements, quit.	BananaDS 中的 DS 遊戲：儲存、讀取、快速設定、成就、離開。
+settings		DS games in Aurora DS: save, load, quick settings, achievements, quit.	Aurora DS 中的 DS 遊戲：儲存、讀取、快速設定、成就、離開。
 settings		Save to slot 1	儲存至插槽 1
 settings		Load slot 1	讀取插槽 1
-settings		DS games in BananaDS.	BananaDS 中的 DS 遊戲。
-settings		DS games in BananaDS: your spot saved, then back to the menu.	BananaDS 中的 DS 遊戲：儲存你的進度，然後返回選單。
+settings		DS games in Aurora DS.	Aurora DS 中的 DS 遊戲。
+settings		DS games in Aurora DS: your spot saved, then back to the menu.	Aurora DS 中的 DS 遊戲：儲存你的進度，然後返回選單。
 settings		The other systems (RetroArch). Settings > Other systems > RetroArch hotkeys Off leaves this and F + START only.	其他系統（RetroArch）。設定 > 其他系統 > RetroArch 快捷鍵 關閉後，僅保留此組合與 F + START。
 settings		The other systems (RetroArch): back to the menu.	其他系統（RetroArch）：返回選單。
 settings		The other systems (RetroArch): the current state slot.	其他系統（RetroArch）：目前的即時存檔插槽。
@@ -976,8 +976,8 @@ settings		Chicago	芝加哥
 settings		Buenos Aires, Sao Paulo	布宜諾斯艾利斯、聖保羅
 settings		ROCKNIXDS Pixel's two palettes, dark or light for daylight; Carts (experimental): your games as cartridges on a shelf, in a clean typeface; or a theme of your own: a .json in banana/themes on the card (banana/themes/README.txt says how).	ROCKNIXDS Pixel 的兩套調色盤，深色或淺色適合白天使用；Carts（實驗性）：將你的遊戲以卡匣形式陳列在書架上，採用簡潔字體；或使用自訂主題：記憶卡上 banana/themes 資料夾中的 .json 檔案（做法見 banana/themes/README.txt）。
 settings		The top screen's backlight. F + volume changes both screens anywhere, in games too.	上螢幕的背光。按 F + 音量鍵可在任何地方（包括遊戲中）同時調整兩塊螢幕。
-settings		The bananas and the cartridge while Banana starts, and backwards when it shuts down. Off goes straight to the menu once it is ready, and straight to black.	Banana 啟動時顯示的香蕉與卡匣，關機時反向播放。關閉後，準備就緒便直接進入選單，關機則直接黑屏。
-settings		SuperDrastic: DraStic straight onto both panels, with its own governor. BananaDS: Banana's own emulator (melonDS's core). Both draw 3D with the Gengis Engine at 2x and have their menu on L3; each keeps its own settings below. X on a game in the library picks one for that game alone.	SuperDrastic：DraStic 直接鋪滿兩塊螢幕，使用內建的排程器。BananaDS：Banana 自家的模擬器（基於 melonDS 核心）。兩者均用 Gengis Engine 以 2 倍解析度繪製 3D，並透過 L3 開啟選單；各自的設定保留在下方。在遊戲庫中對某遊戲按 X 可單獨為其指定模擬器。
+settings		The bananas and the cartridge while Aurora OS starts, and backwards when it shuts down. Off goes straight to the menu once it is ready, and straight to black.	Aurora OS 啟動時顯示的香蕉與卡匣，關機時反向播放。關閉後，準備就緒便直接進入選單，關機則直接黑屏。
+settings		SuperDrastic: DraStic straight onto both panels, with its own governor. Aurora DS: Aurora OS's own emulator (melonDS's core). Both draw 3D with the Gengis Engine at 2x and have their menu on L3; each keeps its own settings below. X on a game in the library picks one for that game alone.	SuperDrastic：DraStic 直接鋪滿兩塊螢幕，使用內建的排程器。Aurora DS：Aurora OS 自家的模擬器（基於 melonDS 核心）。兩者均用 Gengis Engine 以 2 倍解析度繪製 3D，並透過 L3 開啟選單；各自的設定保留在下方。在遊戲庫中對某遊戲按 X 可單獨為其指定模擬器。
 settings		Sharp pixels (integer)	Sharp pixels (integer)
 settings		Sharp pixels: every DS pixel an exact square, no blur (4x4 on the RG DS Plus, 2x2 in a frame on the RG DS). Crisp: exact pixel-area scaling. Grid and LCD: the DS's screen grid. Colours: the DS's own, duller colours. CRT: a TV's scanlines. FSR: smooth edges, the heaviest. None: smooth scaling, no GPU work. Your own: .frag files in banana/shaders (letters, digits and . _ + - in the name).	Sharp pixels：每個 DS 像素都是精確的方塊，無模糊（RG DS Plus 上為 4×4，RG DS 上為帶邊框的 2×2）。Crisp：精確的像素面積縮放。Grid 與 LCD：DS 的螢幕網格。Colours：DS 原生較暗的色彩。CRT：電視掃描線。FSR：平滑邊緣，最耗效能。None：平滑縮放，不佔用 GPU。自訂：banana/shaders 中的 .frag 檔案（名稱只能包含字母、數字及 . _ + -）。
 settings		2x draws the DS's 3D at twice its size on these panels. 1x is the DS's own, the lightest. 3x and 4x (experimental): three or four times (4x is the RG DS Plus panels' own size), the sharpest and the heaviest: a busy 3D scene can drop below full speed.	2x 在這些螢幕上以兩倍尺寸繪製 DS 的 3D 畫面。1x 為 DS 原生解析度，最輕量。3x 與 4x（實驗性）：三倍或四倍（4x 即 RG DS Plus 螢幕的原生尺寸），最清晰也最耗效能：複雜的 3D 場景可能低於全速。
@@ -1028,19 +1028,19 @@ settings		German	德語
 settings		Italian	義大利語
 settings		Spanish	西班牙語
 settings		DS name	DS 名稱
-settings		The name the DS itself is set to, as on a real one: Mario Kart's records, Pictochat, a game's save. 10 characters at most. Both emulators; empty: Dr DraStic in SuperDrastic, Banana in BananaDS.	DS 本機所設定的名稱，與真實主機相同：用於 Mario Kart 的紀錄、Pictochat、遊戲存檔。最多 10 個字元。兩個模擬器均適用；留空時：SuperDrastic 中為 Dr DraStic，BananaDS 中為 Banana。
+settings		The name the DS itself is set to, as on a real one: Mario Kart's records, Pictochat, a game's save. 10 characters at most. Both emulators; empty: Dr DraStic in SuperDrastic, Aurora OS in Aurora DS.	DS 本機所設定的名稱，與真實主機相同：用於 Mario Kart 的紀錄、Pictochat、遊戲存檔。最多 10 個字元。兩個模擬器均適用；留空時：SuperDrastic 中為 Dr DraStic，Aurora DS 中為 Aurora OS。
 settings		On: the game hears the real microphone (a blow, a voice; the DS's own games that ask for one). Off: it hears nothing from the mic, and the in-game menu's Blow still works for a game that wants one.	開：遊戲可聽到真實麥克風的聲音（吹氣、人聲；即 DS 本機遊戲所要求的那種）。關：遊戲聽不到麥克風聲音，但遊戲內選單的「吹氣」仍可用於需要它的遊戲。
 settings		Mic sensitivity	麥克風靈敏度
 settings		How far above the room's noise a word or a blow must be to reach the game. Gate off lets the game hear everything the microphone picks up, its own sound from the speaker included.	說話或吹氣的聲音需高出環境雜訊多少才能被遊戲接收到。關閉門檻則遊戲會聽到麥克風捕捉到的一切，包括喇叭傳出的自身聲音。
 settings		Gate off	關閉門檻
-settings		Reset BananaDS	重設 BananaDS
-settings		BananaDS's settings back to Banana's. Saves, save states and each game's clock stay. Press A twice.	將 BananaDS 的設定恢復為 Banana 的預設值。存檔、即時存檔及每款遊戲的時鐘保持不變。按 A 兩次。
+settings		Reset Aurora DS	重設 Aurora DS
+settings		Aurora DS's settings back to Aurora OS's. Saves, save states and each game's clock stay. Press A twice.	將 Aurora DS 的設定恢復為 Aurora OS 的預設值。存檔、即時存檔及每款遊戲的時鐘保持不變。按 A 兩次。
 settings		Threaded 3D	多執行緒 3D
 settings		On draws the DS's 3D beside the game, the faster way. Off draws it in step with the game: for a game whose 3D shows on the wrong screen or a frame late with it on (the Dragon Quest games).	開：在遊戲旁平行繪製 DS 的 3D，速度更快。關：與遊戲同步繪製：適用於開啟後 3D 顯示錯屏或慢一幀的遊戲（勇者鬥惡龍系列）。
 settings		Reset buttons	重設按鍵
-settings		DraStic's buttons back to Banana's, for a button setup gone wrong in DraStic's menu: the pad as printed, F or L3 the menu, R2 save, L2 load, R3 fast forward. (HOME always opens the menu.) Press A twice.	將 DraStic 的按鍵恢復為 Banana 的預設值，用於修正 DraStic 選單中出錯的按鍵配置：十字鍵依印刷標示，F 或 L3 開啟選單，R2 存檔，L2 讀檔，R3 快轉。（HOME 始終開啟選單。）按 A 兩次。
+settings		DraStic's buttons back to Aurora OS's, for a button setup gone wrong in DraStic's menu: the pad as printed, F or L3 the menu, R2 save, L2 load, R3 fast forward. (HOME always opens the menu.) Press A twice.	將 DraStic 的按鍵恢復為 Aurora OS 的預設值，用於修正 DraStic 選單中出錯的按鍵配置：十字鍵依印刷標示，F 或 L3 開啟選單，R2 存檔，L2 讀檔，R3 快轉。（HOME 始終開啟選單。）按 A 兩次。
 settings		Reset DraStic	重設 DraStic
-settings		All of DraStic's and SuperDrastic's settings back to Banana's, the buttons too. Saves, save states, cheats and the DS's name and birthday stay. Press A twice.	將 DraStic 與 SuperDrastic 的全部設定（包括按鍵）恢復為 Banana 的預設值。存檔、即時存檔、金手指以及 DS 的名稱和生日保持不變。按 A 兩次。
+settings		All of DraStic's and SuperDrastic's settings back to Aurora OS's, the buttons too. Saves, save states, cheats and the DS's name and birthday stay. Press A twice.	將 DraStic 與 SuperDrastic 的全部設定（包括按鍵）恢復為 Aurora OS 的預設值。存檔、即時存檔、金手指以及 DS 的名稱和生日保持不變。按 A 兩次。
 settings		Softcore: achievements unlock with save states, rewind and cheats still there. Hardcore: those are locked for the game, and the unlocks count as hardcore on retroachievements.org. RetroArch's own menu changes the same setting.	Softcore：成就可在保留即時存檔、倒帶與金手指的情況下解鎖。Hardcore：這些功能對該遊戲鎖定，且解鎖紀錄將在 retroachievements.org 計為 Hardcore。RetroArch 自身的選單可更改同一設定。
 settings		Softcore	Softcore
 settings		Hardcore	Hardcore
@@ -1059,7 +1059,7 @@ settings		The emulator for GBA games. gpSP: the fastest. mGBA: the most accurate
 settings		RetroArch hotkeys	RetroArch 快捷鍵
 settings		F + a button in a game: X the menu, Start quits, L and R load and save a state, Y the frame counter, L2 rewind, R2 fast forward. Off: only F + X and F + Start, the two needed to get out, and none bound in RetroArch's own menu either.	遊戲中按 F + 某按鍵：X 開啟選單，Start 退出，L 和 R 讀取與保存即時存檔，Y 幀數計數器，L2 倒帶，R2 快轉。關：僅保留 F + X 與 F + Start 這兩個退出所需組合，且在 RetroArch 自身選單中也不綁定其他組合。
 settings		Reset RetroArch	重設 RetroArch
-settings		RetroArch's settings back to Banana's: for a button bound away in RetroArch's menu (an A that does something else, a hotkey on a face button). Its controls, remaps and overrides go to retroarch/backup-<date> on the card. Saves, states, the RetroAchievements account and these settings stay. Press A twice.	將 RetroArch 的設定恢復為 Banana 的預設值：用於修正在 RetroArch 選單中被改綁的按鍵（執行其他功能的 A、正面按鍵上的快捷鍵）。其控制、重映射與覆寫會保存到記憶卡上的 retroarch/backup-<date>。存檔、即時存檔、RetroAchievements 帳號以及這些設定保持不變。按 A 兩次。
+settings		RetroArch's settings back to Aurora OS's: for a button bound away in RetroArch's menu (an A that does something else, a hotkey on a face button). Its controls, remaps and overrides go to retroarch/backup-<date> on the card. Saves, states, the RetroAchievements account and these settings stay. Press A twice.	將 RetroArch 的設定恢復為 Aurora OS 的預設值：用於修正在 RetroArch 選單中被改綁的按鍵（執行其他功能的 A、正面按鍵上的快捷鍵）。其控制、重映射與覆寫會保存到記憶卡上的 retroarch/backup-<date>。存檔、即時存檔、RetroAchievements 帳號以及這些設定保持不變。按 A 兩次。
 settings		Controllers, headphones and speakers. Off (the default) leaves the radio unpowered, which saves battery; Bluetooth devices, below, pairs them. While Bluetooth headphones are connected the sound plays on them.	控制器、耳機與喇叭。關（預設）時不為無線模組供電，以節省電量；下方的「藍牙裝置」可與之配對。連線藍牙耳機後，聲音將透過耳機播放。
 settings		Bluetooth devices	藍牙裝置
 settings		The devices paired and the ones around: A pairs with one in pairing mode, connects a paired one or disconnects it.	已配對裝置及附近裝置：按 A 與處於配對模式的裝置配對，或連線／中斷連線已配對裝置。
@@ -1091,10 +1091,10 @@ settings		SuperDrastic: F	SuperDrastic：F
 settings		SuperDrastic: F + START	SuperDrastic：F + START
 settings		SuperDrastic: R2 / L2	SuperDrastic：R2 / L2
 settings		SuperDrastic: R3	SuperDrastic：R3
-settings		BananaDS: F / L3	BananaDS：F / L3
-settings		BananaDS: F + R	BananaDS：F + R
-settings		BananaDS: F + L	BananaDS：F + L
-settings		BananaDS: F + START	BananaDS：F + START
+settings		Aurora DS: F / L3	Aurora DS：F / L3
+settings		Aurora DS: F + R	Aurora DS：F + R
+settings		Aurora DS: F + L	Aurora DS：F + L
+settings		Aurora DS: F + START	Aurora DS：F + START
 settings		RetroArch: F + X	RetroArch：F + X
 settings		RetroArch: F + START	RetroArch：F + START
 settings		RetroArch: F + R / F + L	RetroArch：F + R / F + L
@@ -1106,10 +1106,10 @@ settings		This theme sets its own accent colour. Pick Dark, Light or a theme wit
 settings		Name	名稱
 settings		The DS's name	DS 的名稱
 settings		10 characters at most	最多 10 個字元
-settings		DraStic's buttons are Banana's again.	DraStic 的按鍵已恢復為 Banana 的預設值。
-settings		Back to Banana's settings.	已恢復為 Banana 的設定。
+settings		DraStic's buttons are Aurora OS's again.	DraStic 的按鍵已恢復為 Aurora OS 的預設值。
+settings		Back to Aurora OS's settings.	已恢復為 Aurora OS 的設定。
 settings		Couldn't reset: the card may be read-only.	重設失敗：記憶卡可能為唯讀。
-settings		RetroArch is back to Banana's settings. The old ones are in {out} on the card.	RetroArch 已恢復為 Banana 的設定。舊設定保存在記憶卡上的 {out}。
+settings		RetroArch is back to Aurora OS's settings. The old ones are in {out} on the card.	RetroArch 已恢復為 Aurora OS 的設定。舊設定保存在記憶卡上的 {out}。
 settings		RetroArch couldn't be reset.	RetroArch 無法重設。
 settings		Emulator settings reset	模擬器設定已重設
 settings		System settings reset	系統設定已重設
@@ -1139,7 +1139,7 @@ settings		No games match	沒有符合的遊戲
 settings		{value} game matches	{value} 款遊戲符合
 settings		A types the key, B deletes, X capitals, Y a space, START searches: the games found open as a shelf of their own, first on the shelf. Part of a name is enough; an empty search takes the shelf away.	按 A 輸入字元，B 刪除，X 大寫，Y 空格，START 搜尋：找到的遊戲會作為獨立書架開啟，排在最前。輸入部分名稱即可；清空搜尋則移除該書架。
 settings		A types the key, B deletes, X capitals, L symbols, Y a space, START joins. Or tap the keys. The password is kept in banana/wifi.conf on the card.	按 A 輸入字元，B 刪除，X 大寫，L 符號，Y 空格，START 加入。也可點按按鍵。密碼保存在記憶卡上的 banana/wifi.conf 中。
-settings		A types the key, B deletes, X capitals, L symbols, Y a space, START when it is typed. Kept in both emulators' settings (DraStic's drastic.cfg, BananaDS's bananads.conf).	按 A 輸入字元，B 刪除，X 大寫，L 符號，Y 空格，輸入完成後按 START。保存在兩個模擬器的設定中（DraStic 的 drastic.cfg、BananaDS 的 bananads.conf）。
+settings		A types the key, B deletes, X capitals, L symbols, Y a space, START when it is typed. Kept in both emulators' settings (DraStic's drastic.cfg, Aurora DS's bananads.conf).	按 A 輸入字元，B 刪除，X 大寫，L 符號，Y 空格，輸入完成後按 START。保存在兩個模擬器的設定中（DraStic 的 drastic.cfg、Aurora DS 的 bananads.conf）。
 settings		A types the key, B deletes, X capitals, L symbols, Y a space, START when it is typed. Kept in banana/game-titles.tsv on the card.	按 A 輸入字元，B 刪除，X 大寫，L 符號，Y 空格，輸入完成後按 START。保存在記憶卡上的 banana/game-titles.tsv 中。
 settings		A types the key, B deletes, X capitals, L symbols, Y a space, START looks. A few words of the name are enough: the closest names come first.	按 A 輸入字元，B 刪除，X 大寫，L 符號，Y 空格，START 搜尋。輸入名稱的幾個字即可：最相近的名稱排在最前。
 settings		A types the key, B deletes, X capitals, L symbols, Y a space, START when it is typed. Or tap the keys. Accounts are kept in banana/accounts.conf on the card.	按 A 輸入字元，B 刪除，X 大寫，L 符號，Y 空格，輸入完成後按 START。也可點按按鍵。帳號保存在記憶卡上的 banana/accounts.conf 中。
@@ -1197,7 +1197,7 @@ settings		This game's shader	本遊戲的著色器
 settings		This game's 3D	本遊戲的 3D
 settings		This game's microphone	本遊戲的麥克風
 settings		This game's box art	本遊戲的封面
-settings		SuperDrastic: DraStic onto both panels, the fastest. BananaDS: Banana's own emulator (melonDS's core), the most accurate. The choice is for this game only; the others follow Settings > Nintendo DS > Emulator.	SuperDrastic：DraStic 鋪滿兩塊螢幕，速度最快。BananaDS：Banana 自家的模擬器（基於 melonDS 核心），最精確。此選擇僅適用於本遊戲；其餘遊戲遵循 設定 > Nintendo DS > 模擬器。
+settings		SuperDrastic: DraStic onto both panels, the fastest. Aurora DS: Aurora OS's own emulator (melonDS's core), the most accurate. The choice is for this game only; the others follow Settings > Nintendo DS > Emulator.	SuperDrastic：DraStic 鋪滿兩塊螢幕，速度最快。Aurora DS：Aurora OS 自家的模擬器（基於 melonDS 核心），最精確。此選擇僅適用於本遊戲；其餘遊戲遵循 設定 > Nintendo DS > 模擬器。
 settings		The picture's shader for this game only, in either emulator; the others follow Settings > Nintendo DS > Shader. None scales smoothly and costs no GPU work.{PLUS_SHADER_NOTE}	僅本遊戲的畫面著色器，兩種模擬器皆適用；其餘遊戲遵循 設定 > Nintendo DS > 著色器。None 平滑縮放且不佔用 GPU。{PLUS_SHADER_NOTE}
 settings		SuperDrastic (DraStic) only. On draws the DS's 3D beside the game, the faster way; Off draws it in step with the game, for a game whose 3D shows on the wrong screen or a frame late (the Dragon Quest games). The others follow Settings > Nintendo DS > Threaded 3D.	僅 SuperDrastic（DraStic）。開：在遊戲旁平行繪製 DS 的 3D，速度更快；關：與遊戲同步繪製，適用於開啟後 3D 顯示錯屏或慢一幀的遊戲（勇者鬥惡龍系列）。其餘遊戲遵循 設定 > Nintendo DS > 多執行緒 3D。
 settings		How loud a word or a blow must be to reach this game, in either emulator: High hears a quiet voice, Low only a loud one, Off none. For a game that needs the microphone (Nintendogs) or one it bothers.	需多大聲（說話或吹氣）才能被本遊戲接收到，兩種模擬器皆適用：高 可聽到輕微人聲，低 僅能聽到很響的聲音，關 則完全聽不到。適用於需要麥克風（Nintendogs）或受其干擾的遊戲。
@@ -1253,8 +1253,8 @@ settings		Your games, their box art and your saves from a server at home: Romhos
 settings		SuperDrastic: F + SELECT	SuperDrastic：F + SELECT
 settings		Swap the screens	交換螢幕
 settings		DS games in SuperDrastic: the DS's top screen on the bottom panel and its bottom screen on the top one (touch follows it: the RG DS's top touchscreen; on the RG DS Plus no touch while swapped), and back. Kept for each game.	SuperDrastic 中的 DS 遊戲：將 DS 的上螢幕顯示在下螢幕、下螢幕顯示在上螢幕（觸控隨之切換：RG DS 的上螢幕觸控；RG DS Plus 交換時停用觸控），並可還原。每款遊戲單獨保存。
-settings		BananaDS: F + SELECT	BananaDS：F + SELECT
-settings		DS games in BananaDS: the DS's top screen on the bottom panel and its bottom screen on the top one (touch follows it: the RG DS's top touchscreen; on the RG DS Plus no touch while swapped), and back. Kept for each game.	BananaDS 中的 DS 遊戲：將 DS 的上螢幕顯示在下螢幕、下螢幕顯示在上螢幕（觸控隨之切換：RG DS 的上螢幕觸控；RG DS Plus 交換時停用觸控），並可還原。每款遊戲單獨保存。
+settings		Aurora DS: F + SELECT	Aurora DS：F + SELECT
+settings		DS games in Aurora DS: the DS's top screen on the bottom panel and its bottom screen on the top one (touch follows it: the RG DS's top touchscreen; on the RG DS Plus no touch while swapped), and back. Kept for each game.	Aurora DS 中的 DS 遊戲：將 DS 的上螢幕顯示在下螢幕、下螢幕顯示在上螢幕（觸控隨之切換：RG DS 的上螢幕觸控；RG DS Plus 交換時停用觸控），並可還原。每款遊戲單獨保存。
 settings		Server	伺服器
 settings		Sync now	立即同步
 settings		Copies the server's games (with their covers and names) to the card and syncs the saves both ways. It carries on in the background; the handheld doesn't sleep while games download. Files of your own are never replaced or deleted: only the ones a sync put there.	將伺服器上的遊戲（含封面與名稱）複製到記憶卡上，並雙向同步存檔。它會在背景持續進行；下載遊戲時主機不會休眠。你自己的檔案絕不會被替換或刪除：僅限同步放入的那些檔案。
@@ -1282,8 +1282,8 @@ settings		Game page > {value}	遊戲頁面 > {value}
 settings		wrong password	密碼錯誤
 settings		no answer	無回應
 settings		{n} old packages removed from banana/updates.	{n} 個舊更新包已從 banana/updates 中移除。
-settings		Banana {count}'s package deleted from banana/updates.	Banana {count} 的更新包已從 banana/updates 中刪除。
-settings		Banana {count}'s package couldn't be deleted.	Banana {count} 的更新包無法刪除。
+settings		Aurora OS {count}'s package deleted from banana/updates.	Aurora OS {count} 的更新包已從 banana/updates 中刪除。
+settings		Aurora OS {count}'s package couldn't be deleted.	Aurora OS {count} 的更新包無法刪除。
 settings		Pairing code for	配對碼（用於）
 settings		No Romhost answered. Server address	沒有 Romhost 回應。伺服器位址
 settings		Romhost or RomM	Romhost 或 RomM
@@ -1367,7 +1367,7 @@ settings		A uses it	按 A 使用
 settings		Drawing...	正在繪製…
 settings		No picture	無畫面
 settings		Themes	主題
-settings		BananaDS only. The size the DS's 3D is drawn at for this game: 1x the DS's own, 2x twice, 3x and 4x (experimental) three and four times, the sharpest and the heaviest (a busy 3D scene can drop below full speed). The others follow Settings > Nintendo DS > 3D resolution.	僅 BananaDS。本遊戲 DS 的 3D 繪製尺寸：1x 為 DS 原生，2x 兩倍，3x 與 4x（實驗性）為三、四倍，最清晰也最耗效能（複雜的 3D 場景可能低於全速）。其餘遊戲遵循 設定 > Nintendo DS > 3D 解析度。
+settings		Aurora DS only. The size the DS's 3D is drawn at for this game: 1x the DS's own, 2x twice, 3x and 4x (experimental) three and four times, the sharpest and the heaviest (a busy 3D scene can drop below full speed). The others follow Settings > Nintendo DS > 3D resolution.	僅 Aurora DS。本遊戲 DS 的 3D 繪製尺寸：1x 為 DS 原生，2x 兩倍，3x 與 4x（實驗性）為三、四倍，最清晰也最耗效能（複雜的 3D 場景可能低於全速）。其餘遊戲遵循 設定 > Nintendo DS > 3D 解析度。
 settings		HP	HP
 settings		no data	無資料
 settings		Map	地圖
@@ -1508,7 +1508,7 @@ bananads		None found	未找到
 bananads		Action Replay codes for this game: A to see them	本遊戲的 Action Replay 金手指：按 A 查看
 bananads		No cheats for this game yet.	本遊戲尚無金手指。
 bananads		In RetroArch: Online Updater > Update Cheats	在 RetroArch 中：線上更新 > 更新金手指
-bananads		(BananaDS finds the game's file there),	（BananaDS 會在此處找到遊戲檔案），
+bananads		(Aurora DS finds the game's file there),	（Aurora DS 會在此處找到遊戲檔案），
 bananads		or put a melonDS .mch file in	或將 melonDS 的 .mch 檔案放入
 bananads		Up / down to pick, L / R a page; some games need a restart for a code to work	上 / 下鍵選擇，L / R 翻頁；部分遊戲需重新啟動才能使代碼生效
 bananads		Starting...	正在啟動……
@@ -1529,7 +1529,7 @@ bananads		Screenshot not saved	截圖未儲存
 bananads		the card may be full	記憶卡可能已滿
 bananads		, and run-ahead: 1 frame	，run-ahead 1 幀
 bananads		, and run-ahead: 2 frames	，run-ahead 2 幀
-bananads		BananaDS	BananaDS
+bananads		Aurora DS	Aurora DS
 bananads		Swap the screens	交換螢幕
 bananads		the touchscreen	觸控螢幕
 bananads		the top panel's touchscreen	頂部面板的觸控螢幕
@@ -1570,7 +1570,7 @@ settings		Phones and computers with LocalSend can send files to this handheld.	�
 settings		Not seen by other devices.	其他裝置看不到此掌機。
 settings		Pick files or folders on the cards, then send them to a phone or computer with LocalSend open.	在記憶卡上選擇檔案或資料夾，然後傳送到已開啟 LocalSend 的手機或電腦。
 settings		Games go straight into their system's folder. Everything else goes into banana/received on the card.	遊戲直接放入對應系統的資料夾，其他檔案放入記憶卡上的 banana/received。
-settings		Bshare works with LocalSend, the free and open-source app by Tien Do Nam and its contributors (localsend.org). It is Banana's own small version of LocalSend's open protocol: get LocalSend on your phone or computer, on the same Wi-Fi.	Bshare 可與 LocalSend 搭配使用，LocalSend 是由 Tien Do Nam 及其貢獻者開發的免費開源應用程式（localsend.org）。Bshare 是 Banana 對 LocalSend 開放協定的精簡實作：請在同一個 Wi-Fi 下的手機或電腦上安裝 LocalSend。
+settings		Bshare works with LocalSend, the free and open-source app by Tien Do Nam and its contributors (localsend.org). It is Aurora OS's own small version of LocalSend's open protocol: get LocalSend on your phone or computer, on the same Wi-Fi.	Bshare 可與 LocalSend 搭配使用，LocalSend 是由 Tien Do Nam 及其貢獻者開發的免費開源應用程式（localsend.org）。Bshare 是 Aurora OS 對 LocalSend 開放協定的精簡實作：請在同一個 Wi-Fi 下的手機或電腦上安裝 LocalSend。
 settings		A opens a folder. Y marks a file or a folder. START sends what is marked.	按 A 開啟資料夾，按 Y 標記檔案或資料夾，按 START 傳送已標記的項目。
 settings		Phones and computers with LocalSend open, on the same Wi-Fi. They ask there before taking the files.	在同一個 Wi-Fi 下已開啟 LocalSend 的手機和電腦。對方接收檔案前會先詢問。
 settings		Looking... Open LocalSend on the other device.	正在搜尋……請在另一台裝置上開啟 LocalSend。
@@ -1584,9 +1584,9 @@ menu		In banana/received.	已儲存在 banana/received。
 menu		Games went into their system's folder.	遊戲已放入對應系統的資料夾。
 menu		Nothing was sent.	沒有傳送任何內容。
 settings		This game's timing	本遊戲的時序
-settings		BananaDS only. Fast lets the DS's two CPUs run longer between meeting for this game (up to about 10% faster in HeartGold and hacks of it like Origin HeartGold), Accurate is melonDS's own. Fast can break a game (Golden Sun: Dark Dawn loses its 3D world): if this one goes wrong, set it back. The others follow Settings > Nintendo DS > Timing.	僅限 BananaDS。快速：本遊戲中 DS 的兩顆 CPU 同步間隔更長（在心金及其改版如起源心金中最多約快 10%）；精確：melonDS 自身的方式。快速可能會讓遊戲出錯（黃金太陽：漆黑的黎明會遺失 3D 世界）：如果本遊戲出問題，請改回來。其他遊戲遵循 設定 > Nintendo DS > 時序。
+settings		Aurora DS only. Fast lets the DS's two CPUs run longer between meeting for this game (up to about 10% faster in HeartGold and hacks of it like Origin HeartGold), Accurate is melonDS's own. Fast can break a game (Golden Sun: Dark Dawn loses its 3D world): if this one goes wrong, set it back. The others follow Settings > Nintendo DS > Timing.	僅限 Aurora DS。快速：本遊戲中 DS 的兩顆 CPU 同步間隔更長（在心金及其改版如起源心金中最多約快 10%）；精確：melonDS 自身的方式。快速可能會讓遊戲出錯（黃金太陽：漆黑的黎明會遺失 3D 世界）：如果本遊戲出問題，請改回來。其他遊戲遵循 設定 > Nintendo DS > 時序。
 settings		Fast, DSi CPU	快速，DSi CPU
-settings		BananaDS only. Fast lets the DS's two CPUs run longer between meeting for this game (up to about 10% faster in HeartGold and hacks of it like Origin HeartGold), Accurate is melonDS's own. Fast can break a game (Golden Sun: Dark Dawn loses its 3D world): if this one goes wrong, set it back. Fast, DSi CPU also runs the game's main CPU at the DSi's 133 MHz: a game that slows down by itself on a DS (Origin HeartGold's busy towns) keeps its speed, for more of the handheld's power. The others follow Settings > Nintendo DS > Timing.	僅限 BananaDS。快速：本遊戲中 DS 的兩顆 CPU 同步間隔更長（在心金及其改版如起源心金中最多約快 10%）；精確：melonDS 自身的方式。快速可能會讓遊戲出錯（黃金太陽：漆黑的黎明會遺失 3D 世界）：如果本遊戲出問題，請改回來。「快速，DSi CPU」還會讓遊戲的主 CPU 以 DSi 的 133 MHz 執行：在 DS 上自身會變慢的遊戲（起源心金的熱鬧城鎮）可維持速度，但會多消耗掌機效能。其他遊戲遵循 設定 > Nintendo DS > 時序。
+settings		Aurora DS only. Fast lets the DS's two CPUs run longer between meeting for this game (up to about 10% faster in HeartGold and hacks of it like Origin HeartGold), Accurate is melonDS's own. Fast can break a game (Golden Sun: Dark Dawn loses its 3D world): if this one goes wrong, set it back. Fast, DSi CPU also runs the game's main CPU at the DSi's 133 MHz: a game that slows down by itself on a DS (Origin HeartGold's busy towns) keeps its speed, for more of the handheld's power. The others follow Settings > Nintendo DS > Timing.	僅限 Aurora DS。快速：本遊戲中 DS 的兩顆 CPU 同步間隔更長（在心金及其改版如起源心金中最多約快 10%）；精確：melonDS 自身的方式。快速可能會讓遊戲出錯（黃金太陽：漆黑的黎明會遺失 3D 世界）：如果本遊戲出問題，請改回來。「快速，DSi CPU」還會讓遊戲的主 CPU 以 DSi 的 133 MHz 執行：在 DS 上自身會變慢的遊戲（起源心金的熱鬧城鎮）可維持速度，但會多消耗掌機效能。其他遊戲遵循 設定 > Nintendo DS > 時序。
 settings		Swap A and B	交換 A 和 B
 settings		Swap X and Y	交換 X 和 Y
 settings		Swaps A and B in both DS emulators, for hands used to the other layout.	在兩款 DS 模擬器中交換 A 和 B，適合習慣另一種配置的手感。
@@ -1598,7 +1598,7 @@ settings		X presses Y, Y presses X.	按 X 即 Y，按 Y 即 X。
 settings		On: A and B swap places in this system's games and in RetroArch's own menu while one runs: for hands used to the other layout. F + a button stays as printed.	開啟：在此系統的遊戲中以及遊戲執行時 RetroArch 自身的選單中交換 A 和 B，適合習慣另一種配置的手感。F + 按鍵維持印刷標示。
 settings		On: X and Y swap places in this system's games and in RetroArch's own menu while one runs: for hands used to the other layout. F + a button stays as printed.	開啟：在此系統的遊戲中以及遊戲執行時 RetroArch 自身的選單中交換 X 和 Y，適合習慣另一種配置的手感。F + 按鍵維持印刷標示。
 settings		Apps in play time	應用程式計入遊玩時間
-settings		Whether the time spent in apps (the Store, Activity, Banana Player, PortMaster and the other Store apps) counts as play time, in the menu and in Activity. Games and ports always count.	在應用程式（商店、Activity、Banana Player、PortMaster 及其他商店應用程式）中花費的時間是否計入遊玩時間，包括選單和 Activity 中。遊戲和移植遊戲始終計入。
+settings		Whether the time spent in apps (the Store, Activity, Aurora Player, PortMaster and the other Store apps) counts as play time, in the menu and in Activity. Games and ports always count.	在應用程式（商店、Activity、Aurora Player、PortMaster 及其他商店應用程式）中花費的時間是否計入遊玩時間，包括選單和 Activity 中。遊戲和移植遊戲始終計入。
 settings		Counted	計入
 settings		Not counted	不計入
 settings		Apps count as play time, as games do.	應用程式與遊戲一樣計入遊玩時間。
@@ -1638,14 +1638,14 @@ settings		Full brightness.	最高亮度。
 settings		Softer lights.	較柔和的燈光。
 settings		No lights.	關閉燈光。
 settings		DraStic: the fastest. Its own settings are on its page below.	DraStic：速度最快。其專屬設定在下方頁面中。
-settings		Banana's own, built on melonDS: the most accurate. Its own settings are on its page below.	Banana 模擬器（基於 melonDS）：最精確。其專屬設定在下方頁面中。
+settings		Aurora OS's own, built on melonDS: the most accurate. Its own settings are on its page below.	Aurora OS 模擬器（基於 melonDS）：最精確。其專屬設定在下方頁面中。
 settings		What quitting a game does.	離開遊戲時的行為。
 settings		Quitting ends the game. Next time it starts from its title screen.	離開即結束遊戲，下次從標題畫面開始。
 settings		Quitting keeps your place, even through a shutdown. Next time the game carries on from there.	離開時保留目前進度（關機也保留），下次直接從該處繼續。
 settings		Buttons	按鍵
 settings		What L2, R2, L3 and R3 do in DS games, the same in both emulators.	L2、R2、L3 和 R3 在 DS 遊戲中的功能，兩款模擬器通用。
 settings		SuperDrastic's own settings: picture, speed, sound and its hotkeys.	SuperDrastic 專屬設定：畫面、速度、聲音與快捷鍵。
-settings		BananaDS's own settings: picture, speed, sound and its hotkeys.	BananaDS 專屬設定：畫面、速度、聲音與快捷鍵。
+settings		Aurora DS's own settings: picture, speed, sound and its hotkeys.	Aurora DS 專屬設定：畫面、速度、聲音與快捷鍵。
 settings		How sharp DS games' 3D is drawn.	DS 遊戲 3D 畫面的清晰度。
 settings		Twice the DS's size: sharper 3D.	DS 原生尺寸的 2 倍：3D 更清晰。
 settings		The DS's own size: the lightest.	DS 原生尺寸：最輕量。
@@ -1682,7 +1682,7 @@ settings		Challenge mode	挑戰模式
 settings		For a Nuzlocke-style run. Needs the NDS Pokémon companion on.	適用於 Nuzlocke 規則玩法。需開啟 NDS 寶可夢伴侶。
 settings		The companion shows everything as usual.	伴侶按一般方式顯示所有資訊。
 settings		The companion keeps your first encounter on each route and the Pokémon you lost.	伴侶會記錄每條路線的首次遭遇以及失去的寶可夢。
-settings		The buttons that do something in BananaDS's games.	在 BananaDS 遊戲中可用的快捷鍵。
+settings		The buttons that do something in Aurora DS's games.	在 Aurora DS 遊戲中可用的快捷鍵。
 settings		Twice the DS's size: sharper 3D, at full speed.	DS 原生尺寸的 2 倍：3D 更清晰且可全速執行。
 settings		How the DS's 3D is drawn alongside the game.	DS 3D 畫面與遊戲主邏輯的平行繪製方式。
 settings		Drawn beside the game: the faster way.	與遊戲平行繪製：速度更快。
@@ -1700,7 +1700,7 @@ settings		Those are locked, and unlocks count as hardcore on retroachievements.o
 settings		Quitting keeps your place. Next time the game carries on from there (not in Hardcore).	離開時保留目前進度，下次從該處繼續（Hardcore 下不可用）。
 settings		Frontend	前端
 settings		What runs the systems other than the DS, N64 and PlayStation.	用於執行 DS、N64 和 PlayStation 以外系統的前端。
-settings		BananaFront for the systems tested on it, RetroArch for the rest.	已測試系統使用 BananaFront，其餘使用 RetroArch。
+settings		Aurora Front for the systems tested on it, RetroArch for the rest.	已測試系統使用 Aurora Front，其餘使用 RetroArch。
 settings		BananaOS's own: lighter on the battery and quicker to start, with RetroArch's saves and settings.	BananaOS 內建前端：更省電、啟動更快，相容 RetroArch 的存檔與設定。
 settings		Always RetroArch, with its own menu and Core Downloader.	始終使用 RetroArch，包含其內建選單與核心下載器。
 settings		What the other screen shows while a game plays.	遊戲執行時另一塊螢幕顯示的內容。
@@ -1820,8 +1820,8 @@ settings		The DS's language. Games with several languages start in it.	DS 本機
 settings		What DS games call you. Up to 10 characters.	DS 遊戲中對你的稱呼。最多 10 個字元。
 settings		Outlines around 3D models, as in Zelda, Kirby and Pokémon battles.	3D 模型周圍的輪廓線（如薩爾達、星之卡比與寶可夢對戰）。
 settings		NDS Pokémon companion (alpha)	NDS 寶可夢伴侶（Alpha）
-settings		A helper for DS Pokémon games on the touch screen. Early version, BananaDS only.	在觸控螢幕上為 DS 寶可夢遊戲提供輔助。早期版本，僅支援 BananaDS。
-settings		Restores BananaDS's settings. Saves, states and game clocks stay. Press A twice.	恢復 BananaDS 的預設設定。存檔、即時存檔與遊戲時鐘保留。按 A 兩次。
+settings		A helper for DS Pokémon games on the touch screen. Early version, Aurora DS only.	在觸控螢幕上為 DS 寶可夢遊戲提供輔助。早期版本，僅支援 Aurora DS。
+settings		Restores Aurora DS's settings. Saves, states and game clocks stay. Press A twice.	恢復 Aurora DS 的預設設定。存檔、即時存檔與遊戲時鐘保留。按 A 兩次。
 settings		Restores DraStic's settings. Saves, states and cheats stay. Press A twice.	恢復 DraStic 的預設設定。存檔、即時存檔與金手指保留。按 A 兩次。
 settings		Picture & sound	畫面與聲音
 settings		Shader, screen border, VSync and audio latency for RetroArch games.	RetroArch 遊戲的著色器、螢幕邊框、垂直同步與音訊延遲。
@@ -1840,7 +1840,7 @@ settings		Developer options	開發者選項
 settings		Tools for tracking down problems, such as a recording of what the handheld does.	用於排查問題的工具，例如記錄掌機執行狀態。
 settings		Swap A/B and X/Y	互換 A/B 與 X/Y
 settings		Swaps the face buttons in both DS emulators.	在兩款 DS 模擬器中互換面板按鍵。
-settings		L2, R2, L3 and R3 back to Banana's, A, B, X and Y as printed. Press A twice.	將 L2、R2、L3、R3 恢復為 Banana 預設，A、B、X、Y 恢復為印刷標示。按 A 兩次。
+settings		L2, R2, L3 and R3 back to Aurora OS's, A, B, X and Y as printed. Press A twice.	將 L2、R2、L3、R3 恢復為 Aurora OS 預設，A、B、X、Y 恢復為印刷標示。按 A 兩次。
 settings		Sleeps like the power button does. Your game pauses. Press A twice.	如同按電源鍵一樣休眠，遊戲會暫停。按 A 兩次。
 settings		Gets the server's games and syncs saves both ways. Your own files stay.	取得伺服器上的遊戲並雙向同步存檔。你自己的檔案不受影響。
 settings		Systems	系統
@@ -1871,9 +1871,9 @@ menu		A DSi's speed.	DSi 原生頻率。
 menu		Faster than a DS: a game may behave differently.	高於 DS 原生頻率：部分遊戲表現可能異常。
 menu		Stops a game's own slowdown in busy places (Origin HeartGold's towns). A game may behave differently.	消除遊戲自身在繁忙場景的拖慢（如心金改版城鎮）。部分遊戲表現可能異常。
 menu		The fastest. A game may behave differently.	最高頻率。部分遊戲表現可能異常。
-menu		A companion for the DS Pokémon games, on the touch screen. An early version. BananaDS only.	在觸控螢幕上為 DS 寶可夢遊戲提供輔助。早期版本，僅支援 BananaDS。
-menu		Puts all of DraStic's settings back to Banana's. Saves, states and cheats stay. Press A twice.	將 DraStic 的全部設定恢復為 Banana 預設值。存檔、即時存檔與金手指保留。按 A 兩次。
-menu		BananaFront	BananaFront
+menu		A companion for the DS Pokémon games, on the touch screen. An early version. Aurora DS only.	在觸控螢幕上為 DS 寶可夢遊戲提供輔助。早期版本，僅支援 Aurora DS。
+menu		Puts all of DraStic's settings back to Aurora OS's. Saves, states and cheats stay. Press A twice.	將 DraStic 的全部設定恢復為 Aurora OS 預設值。存檔、即時存檔與金手指保留。按 A 兩次。
+menu		Aurora Front	Aurora Front
 menu		RetroArch	RetroArch
 menu		How RetroArch's games look and sound: a shader, a screen border, VSync and the audio latency.	RetroArch 遊戲的畫面與聲音：著色器、螢幕邊框、垂直同步與音訊延遲。
 menu		Game panel theme	遊戲面板主題
@@ -1907,7 +1907,7 @@ menu		Whether Game Boy Color games get the colours of its screen, in the Gambatt
 menu		GBC only	僅限 GBC
 menu		Softer colours, as a Game Boy Color's screen showed them.	較柔和的色彩，還原 Game Boy Color 實機螢幕觀感。
 menu		The game's own colours: brighter and stronger.	遊戲原始色彩：更明亮、飽和度更高。
-menu		Puts RetroArch's settings back to Banana's. Saves, states and your account stay. Press A twice.	將 RetroArch 的設定重設為 Banana 預設值。存檔、即時存檔與帳號會保留。按 A 兩次。
+menu		Puts RetroArch's settings back to Aurora OS's. Saves, states and your account stay. Press A twice.	將 RetroArch 的設定重設為 Aurora OS 預設值。存檔、即時存檔與帳號會保留。按 A 兩次。
 menu		The card on your network: file sharing on or off, its login and name and password, and SSH.	在區域網路共享記憶卡：檔案共享開關、登入方式、名稱密碼以及 SSH。
 menu		A computer opens it as \\\\<address>\\banana.	電腦可透過 \\\\<address>\\banana 存取。
 menu		Covers, title screens, genres and years for your games: fetching them, and where they come from.	遊戲的封面、標題畫面、類型與年份：抓取內容及來源設定。
@@ -1946,12 +1946,12 @@ menu		In SuperDrastic: back to the menu, the spot saved to resume from when Quic
 menu		In SuperDrastic: the DS's top screen on the bottom panel and its bottom screen on the top one (touch follows it: the RG DS's top touchscreen; on the RG DS Plus no touch while swapped), and back. Kept for each game.	在 SuperDrastic 中：交換 DS 上下螢幕顯示（觸控隨之切換：RG DS 使用上螢幕觸控；RG DS Plus 交換時停用觸控），再按一次還原。每個遊戲個別儲存。
 menu		In SuperDrastic: DraStic's quick save state.	在 SuperDrastic 中：DraStic 的快速即時存檔。
 menu		In SuperDrastic: loads it back.	在 SuperDrastic 中：讀取快速即時存檔。
-menu		BananaDS hotkeys	BananaDS 熱鍵
-menu		In BananaDS: save, load, quick settings, achievements, quit.	在 BananaDS 中：存檔、讀檔、快速設定、成就、離開。
-menu		In BananaDS: your spot saved, then back to the menu.	在 BananaDS 中：儲存目前進度並返回選單。
-menu		In BananaDS: the DS's top screen on the bottom panel and its bottom screen on the top one (touch follows it: the RG DS's top touchscreen; on the RG DS Plus no touch while swapped), and back. Kept for each game.	在 BananaDS 中：交換 DS 上下螢幕顯示（觸控隨之切換：RG DS 使用上螢幕觸控；RG DS Plus 交換時停用觸控），再按一次還原。每個遊戲個別儲存。
-menu		In BananaDS: to slot 1.	在 BananaDS 中：儲存至插槽 1。
-menu		In BananaDS: slot 1, loaded back.	在 BananaDS 中：讀取插槽 1。
+menu		Aurora DS hotkeys	Aurora DS 熱鍵
+menu		In Aurora DS: save, load, quick settings, achievements, quit.	在 Aurora DS 中：存檔、讀檔、快速設定、成就、離開。
+menu		In Aurora DS: your spot saved, then back to the menu.	在 Aurora DS 中：儲存目前進度並返回選單。
+menu		In Aurora DS: the DS's top screen on the bottom panel and its bottom screen on the top one (touch follows it: the RG DS's top touchscreen; on the RG DS Plus no touch while swapped), and back. Kept for each game.	在 Aurora DS 中：交換 DS 上下螢幕顯示（觸控隨之切換：RG DS 使用上螢幕觸控；RG DS Plus 交換時停用觸控），再按一次還原。每個遊戲個別儲存。
+menu		In Aurora DS: to slot 1.	在 Aurora DS 中：儲存至插槽 1。
+menu		In Aurora DS: slot 1, loaded back.	在 Aurora DS 中：讀取插槽 1。
 menu		DS buttons	DS 按鍵
 menu		DS A	DS A
 menu		DS B	DS B
@@ -1963,7 +1963,7 @@ menu		DS START	DS START
 menu		DS SELECT	DS SELECT
 menu		Nothing	無操作
 menu		In a DS game, in both emulators. Swap screens: as F + SELECT. Fast-forward: on, and off again. Blow on the mic: the game hears a blow while it is held, the microphone on or off. Save and load state: as F + R and F + L. F + a button and HOME keep their own (the Hotkeys page).	在兩款 DS 模擬器的遊戲中生效。交換螢幕：同 F + SELECT。快轉：按一下開/關。對麥克風吹氣：按住時向遊戲模擬吹氣（無論麥克風開關狀態）。儲存/讀取即時存檔：同 F + R / F + L。F 組合鍵與 HOME 維持原有功能（見熱鍵頁面）。
-menu		Puts L2, R2, L3 and R3 back to Banana's, A, B, X and Y as printed. Press A twice.	將 L2、R2、L3 和 R3 重設為 Banana 預設，A、B、X、Y 恢復為機身印刷標示。按 A 兩次。
+menu		Puts L2, R2, L3 and R3 back to Aurora OS's, A, B, X and Y as printed. Press A twice.	將 L2、R2、L3 和 R3 重設為 Aurora OS 預設，A、B、X、Y 恢復為機身印刷標示。按 A 兩次。
 menu		Other systems buttons	其他系統按鍵
 menu		This system's buttons: what L2, R2, L3 and R3 do alone in its games, and A/B and X/Y swapped or not.	本系統的按鍵設定：L2、R2、L3 和 R3 單獨按下的功能，以及是否互換 A/B、X/Y。
 menu		Game's own	遊戲原生按鍵
@@ -1984,11 +1984,11 @@ menu		for the developer options	以開啟開發者選項
 menu		Twitch app's Client ID	Twitch 應用程式的 Client ID
 menu		Developer options hidden	開發者選項已隱藏
 menu		A seven times on System > About brings them back.	在「系統 > 關於」上連按 7 次 A 可重新顯示。
-menu		L2, R2, L3 and R3 are Banana's again.	L2、R2、L3 和 R3 已重設為 Banana 預設設定。
+menu		L2, R2, L3 and R3 are Aurora OS's again.	L2、R2、L3 和 R3 已重設為 Aurora OS 預設設定。
 menu		{value} game	{value} 款遊戲
 menu		{value} games	{value} 款遊戲
 menu		Files	檔案
-menu		Banana	Banana
+menu		Aurora OS	Aurora OS
 menu		Copy {extension}files to roms/{folder}	將 {extension} 檔案複製到 roms/{folder}
 menu		its own choice: {choice}	其自身選項：{choice}
 menu		{from} wants to send {n}{n}	{from} 想要傳送 {n}{n}
@@ -2016,16 +2016,16 @@ menu		shut down (Settings)	關機（設定）
 menu		start: %s (%s, %s)	啟動：%s (%s, %s)
 menu		ended after %ld s (status %d)	在 %ld 秒後結束（狀態 %d）
 settings		Downloading {percent}%	正在下載 {percent}%
-settings		BananaGBA	BananaGBA
-settings		BananaNES	BananaNES
-settings		BananaSNES	BananaSNES
+settings		Aurora GBA	Aurora GBA
+settings		Aurora NES	Aurora NES
+settings		Aurora SNES	Aurora SNES
 settings		Commodore 64	Commodore 64
 settings		VICE x64sc	VICE x64sc
 settings		VICE x64	VICE x64
 settings		ZX Spectrum	ZX Spectrum
 settings		Fuse	Fuse
 settings		{label} buttons	{label} 按鍵
-settings		Banana {version}{slot} on the {model}.	Banana {version}{slot} 執行於 {model}。
+settings		Aurora OS {version}{slot} on the {model}.	Aurora OS {version}{slot} 執行於 {model}。
 settings		(slot {slot})	（插槽 {slot}）
 settings		Battery {battery}%.	電量 {battery}%。
 settings		Card: {space}.	記憶卡：{space}。
@@ -2119,9 +2119,9 @@ menu		The card couldn't be written.	無法寫入記憶卡。
 settings		The picture's shader for this game only, in either emulator; the others follow the Shader on the emulator's page in Settings > Nintendo DS. None scales smoothly and costs no GPU work.	僅用於此遊戲的畫面著色器，適用於兩款模擬器；其餘遊戲依循「設定 > Nintendo DS」中對應模擬器頁面的著色器設定。「無」為平滑縮放且不消耗 GPU 效能。
 settings		GBA DS: kyannon's emulator, its map or HUD on the bottom screen for the games it supports. BananaOS's: RetroArch on one screen and the game panel on the other, with the Pokémon and game companions. As the list: the Game Boy Advance list's own way; with GBA DS switched on there, a game a companion is for still gets BananaOS's.	GBA DS：kyannon 的模擬器，支援的遊戲可在下螢幕顯示地圖或 HUD。BananaOS：一螢幕執行 RetroArch，另一螢幕顯示遊戲面板，支援寶可夢及遊戲伴侶。跟隨清單：沿用 GBA 清單設定；即使清單開啟了 GBA DS，有專屬伴侶的遊戲仍會使用 BananaOS。
 settings		SuperDrastic (DraStic) only. On draws the DS's 3D beside the game, the faster way; Off draws it in step with the game, for a game whose 3D shows on the wrong screen or a frame late (the Dragon Quest games). The others follow Settings > Nintendo DS > SuperDrastic > Threaded 3D.	僅限 SuperDrastic（DraStic）。開啟：非同步渲染 DS 的 3D 畫面，速度較快；關閉：與遊戲同步渲染，適合 3D 顯示在錯誤螢幕或延遲一幀的遊戲（如《勇者鬥惡龍》系列）。其餘依循「設定 > Nintendo DS > SuperDrastic > 多執行緒 3D」。
-settings		The size the DS's 3D is drawn at for this game, in either emulator: 1x the DS's own, 2x twice, 3x and 4x (experimental) three and four times, the sharpest and the heaviest (a busy 3D scene can drop below full speed). SuperDrastic draws 3x and 4x at 2x, its most. The others follow each emulator's 3D resolution (Settings > Nintendo DS > BananaDS or SuperDrastic).	此遊戲在兩款模擬器中的 DS 3D 渲染解析度：1x 為 DS 原生，2x 為兩倍，3x 和 4x（實驗性）為三倍和四倍，畫面最清晰但負載最高（複雜 3D 場景可能掉幀）。SuperDrastic 最高為 2x，3x 和 4x 均以 2x 渲染。其餘依循各模擬器的 3D 解析度設定（設定 > Nintendo DS > BananaDS 或 SuperDrastic）。
-settings		BananaDS only. How fast the DS's own CPU runs for this game, over Settings' and its Timing's. Faster stops a game's own slowdown in busy places (Origin HeartGold's towns). Above 67 MHz isn't a DS's speed: if this game hangs or goes wrong, set it back.	僅限 BananaDS。此遊戲的 DS CPU 頻率，覆寫全域設定與「時序」設定。提高頻率可消除繁忙場景本身的卡頓（如 Origin HeartGold 的城鎮）。高於 67 MHz 非 DS 原生頻率：若遊戲當機或異常，請調回。
-settings		BananaDS only. Fast lets the DS's two CPUs run longer between meeting for this game (up to about 10% faster in HeartGold and hacks of it like Origin HeartGold), Accurate is melonDS's own. Fast can break a game (Golden Sun: Dark Dawn loses its 3D world): if this one goes wrong, set it back. Fast, DSi CPU also runs the game's main CPU at the DSi's 133 MHz: a game that slows down by itself on a DS (Origin HeartGold's busy towns) keeps its speed, for more of the handheld's power. The others follow Settings > Nintendo DS > BananaDS > Timing.	僅限 BananaDS。「快速」允許 DS 雙 CPU 在同步前執行更長時間（在《心金》及其改版如 Origin HeartGold 中最高提速約 10%）；「精確」為 melonDS 原生模式。「快速」可能導致部分遊戲異常（如《黃金太陽：漆黑的黎明》遺失 3D 場景）：若出問題請調回。「快速（DSi CPU）」還會將主 CPU 提升至 DSi 的 133 MHz，消除 DS 原生掉幀，但耗電量較高。其餘依循「設定 > Nintendo DS > BananaDS > 時序」。
+settings		The size the DS's 3D is drawn at for this game, in either emulator: 1x the DS's own, 2x twice, 3x and 4x (experimental) three and four times, the sharpest and the heaviest (a busy 3D scene can drop below full speed). SuperDrastic draws 3x and 4x at 2x, its most. The others follow each emulator's 3D resolution (Settings > Nintendo DS > Aurora DS or SuperDrastic).	此遊戲在兩款模擬器中的 DS 3D 渲染解析度：1x 為 DS 原生，2x 為兩倍，3x 和 4x（實驗性）為三倍和四倍，畫面最清晰但負載最高（複雜 3D 場景可能掉幀）。SuperDrastic 最高為 2x，3x 和 4x 均以 2x 渲染。其餘依循各模擬器的 3D 解析度設定（設定 > Nintendo DS > Aurora DS 或 SuperDrastic）。
+settings		Aurora DS only. How fast the DS's own CPU runs for this game, over Settings' and its Timing's. Faster stops a game's own slowdown in busy places (Origin HeartGold's towns). Above 67 MHz isn't a DS's speed: if this game hangs or goes wrong, set it back.	僅限 Aurora DS。此遊戲的 DS CPU 頻率，覆寫全域設定與「時序」設定。提高頻率可消除繁忙場景本身的卡頓（如 Origin HeartGold 的城鎮）。高於 67 MHz 非 DS 原生頻率：若遊戲當機或異常，請調回。
+settings		Aurora DS only. Fast lets the DS's two CPUs run longer between meeting for this game (up to about 10% faster in HeartGold and hacks of it like Origin HeartGold), Accurate is melonDS's own. Fast can break a game (Golden Sun: Dark Dawn loses its 3D world): if this one goes wrong, set it back. Fast, DSi CPU also runs the game's main CPU at the DSi's 133 MHz: a game that slows down by itself on a DS (Origin HeartGold's busy towns) keeps its speed, for more of the handheld's power. The others follow Settings > Nintendo DS > Aurora DS > Timing.	僅限 Aurora DS。「快速」允許 DS 雙 CPU 在同步前執行更長時間（在《心金》及其改版如 Origin HeartGold 中最高提速約 10%）；「精確」為 melonDS 原生模式。「快速」可能導致部分遊戲異常（如《黃金太陽：漆黑的黎明》遺失 3D 場景）：若出問題請調回。「快速（DSi CPU）」還會將主 CPU 提升至 DSi 的 133 MHz，消除 DS 原生掉幀，但耗電量較高。其餘依循「設定 > Nintendo DS > Aurora DS > 時序」。
 settings		Removes this game's file from the card: {file}. Left and right choose whether its saves, save states and box art go too, or stay (they come back if you copy the game again). Nothing else is touched: no other game, no BIOS. A asks first; A again deletes.	從記憶卡中刪除此遊戲檔案：{file}。按左右鍵選擇是否一併刪除存檔、即時存檔與封面圖，或予以保留（重新複製遊戲後會恢復）。不會動到其他任何遊戲或 BIOS。按 A 確認提示；再按 A 刪除。
 settings		A text file beside the game with its name: {pgGuide}. A reads it on both panels: L and R turn its pages, B comes back here, and it opens where you left it while the menu runs.	位於遊戲旁的同名文字檔：{pgGuide}。按 A 在雙螢幕閱讀：L 和 R 翻頁，B 返回此處，選單執行期間會記住上次閱讀位置。
 settings		Every achievement of this game on RetroAchievements: which are unlocked (when, and softcore or hardcore) and which are still locked, with their points and what each asks for. A shows the list. It is read from the site with the account in Settings > System > First-time setup, and kept on the card for when there is no connection.	此遊戲在 RetroAchievements 上的全部成就：已解鎖（含時間及普通/硬核模式）與未解鎖狀態、點數及達成條件。按 A 檢視清單。使用「設定 > 系統 > 初次設定」中的帳號取得，並快取於記憶卡上供離線檢視。
@@ -2188,8 +2188,8 @@ files		{value} A game's saves, play time and star in Favorites go by its file na
 files		The clipboard is empty.	剪貼簿為空。
 files		New folder in	新增資料夾於
 files		A types the key, B deletes, X capitals, L symbols, Y a space, START makes the folder, SELECT cancels. Or tap the keys. Not in a name: \\ / : * ? " < > |.	A 輸入字元，B 刪除，X 切換大寫，L 切換符號，Y 空白鍵，START 建立資料夾，SELECT 取消。也可直接點按鍵盤。名稱不可包含：\\ / : * ? " < > |。
-files		Not into banana/: it holds Banana's own files (the settings, the servers, the jobs). Choose another folder.	不可放入 banana/：此資料夾存放系統自身檔案（設定、伺服器、任務）。請選擇其他資料夾。
-files		Not into banana/: it holds Banana's own files (the settings, the servers, the jobs).	不可放入 banana/：此資料夾存放系統自身檔案（設定、伺服器、任務）。
+files		Not into banana/: it holds Aurora OS's own files (the settings, the servers, the jobs). Choose another folder.	不可放入 banana/：此資料夾存放系統自身檔案（設定、伺服器、任務）。請選擇其他資料夾。
+files		Not into banana/: it holds Aurora OS's own files (the settings, the servers, the jobs).	不可放入 banana/：此資料夾存放系統自身檔案（設定、伺服器、任務）。
 files		in {dir}	位於 {dir}
 files		into {dest}	至 {dest}
 files		Deleted	已刪除
@@ -3004,9 +3004,9 @@ settings		The colours a Super Game Boy gave the game. Gambatte and mGBA only.	Su
 settings		Emulator configurations	模擬器設定
 settings		Each DS emulator's own settings: picture, speed, sound and hotkeys.	每個 DS 模擬器自己的設定：畫面、速度、聲音和快捷鍵。
 settings		DraStic's settings: picture, speed, sound and hotkeys.	DraStic 的設定：畫面、速度、聲音和快捷鍵。
-settings		BananaDS's settings: picture, speed, sound and hotkeys.	BananaDS 的設定：畫面、速度、聲音和快捷鍵。
+settings		Aurora DS's settings: picture, speed, sound and hotkeys.	Aurora DS 的設定：畫面、速度、聲音和快捷鍵。
 settings		DraStic: the fastest. Its own settings are in Emulator configurations.	DraStic：最快。它的設定在「模擬器設定」中。
-settings		Banana's own, built on melonDS: the most accurate. Its own settings are in Emulator configurations.	Banana 自己的模擬器，基於 melonDS：最準確。它的設定在「模擬器設定」中。
+settings		Aurora OS's own, built on melonDS: the most accurate. Its own settings are in Emulator configurations.	Aurora OS 自己的模擬器，基於 melonDS：最準確。它的設定在「模擬器設定」中。
 settings		Same as system	與系統相同
 settings		This game's screen	此遊戲的螢幕
 settings		This game's second screen	此遊戲的第二螢幕
@@ -3050,7 +3050,7 @@ settings		This handheld: {here}. The server: {server}{from}{when}. The one not c
 settings		, from {device}	，來自 {device}
 settings		Changed here and on the server. The next sync that reaches the server fetches its copy to choose from.	此處與伺服器上都已變更。下次連上伺服器的同步會取回其副本供你選擇。
 settings		Missing or blank here since the last sync. Nothing is put back by itself.	自上次同步以來，此處的存檔已遺失或為空。不會自動放回任何內容。
-settings		DraStic's and BananaDS's saves differ. Starting the game brings them together.	DraStic 與 BananaDS 的存檔不一致。啟動遊戲時會使二者一致。
+settings		DraStic's and Aurora DS's saves differ. Starting the game brings them together.	DraStic 與 Aurora DS 的存檔不一致。啟動遊戲時會使二者一致。
 settings		DraStic's save here can't be read. The game isn't synced until it can.	此處 DraStic 的存檔無法讀取。在能讀取之前，本遊戲不會同步。
 settings		The server's save is in a format or size this handheld can't use. It stays on the server.	伺服器上的存檔格式或大小無法在此掌機上使用。它會保留在伺服器上。
 settings		Keep this handheld's	保留此掌機的

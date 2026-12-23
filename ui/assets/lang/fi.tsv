@@ -61,9 +61,9 @@ menu		The BANANA partition needs exFAT	BANANA-osio vaatii exFAT:n
 menu		Y on a game adds it here	Y lisää pelin tänne
 menu		Copy {.ext} files to roms/{folder}	Kopioi {.ext} tiedostot kansioon roms/{folder}
 menu		Battery nearly empty: {percent}%	Akku lähes tyhjä: {percent} %
-menu		Save your game now. At {percent} Banana closes it and shuts down.	Tallenna pelisi nyt. Kun akkua on {percent}, Banana sulkee pelin ja sammuu.
+menu		Save your game now. At {percent} Aurora OS closes it and shuts down.	Tallenna pelisi nyt. Kun akkua on {percent}, Aurora OS sulkee pelin ja sammuu.
 menu		Battery low: {percent}%	Akku vähissä: {percent} %
-menu		Plug in the charger soon. At {percent} Banana closes the game and shuts down.	Kytke laturi pian. Kun akkua on {percent}, Banana sulkee pelin ja sammuu.
+menu		Plug in the charger soon. At {percent} Aurora OS closes the game and shuts down.	Kytke laturi pian. Kun akkua on {percent}, Aurora OS sulkee pelin ja sammuu.
 menu		Time to find the charger.	Aika etsiä laturi.
 menu		banana-perf {value}	banana-perf {value}
 menu		Brightness	Kirkkaus
@@ -150,7 +150,7 @@ settings		Icon and %	Kuvake ja %
 settings		Clock	Kello
 settings		How the time on the top screen is written.	Miten aika kirjoitetaan ylänäytöllä.
 settings		Boot animation	Käynnistysanimaatio
-settings		The bananas and the cartridge while Banana starts, and backwards when it shuts down. Off goes straight to the menu once it is ready, and straight to black.	Banaanit ja kasetti: BananaOS-kasetti työnnetään paikalleen käynnistyksessä ja vedetään ulos sammutuksessa. Pois: käynnistyksessä suoraan valikkoon, sammutuksessa suoraan mustaan ruutuun.
+settings		The bananas and the cartridge while Aurora OS starts, and backwards when it shuts down. Off goes straight to the menu once it is ready, and straight to black.	Banaanit ja kasetti: BananaOS-kasetti työnnetään paikalleen käynnistyksessä ja vedetään ulos sammutuksessa. Pois: käynnistyksessä suoraan valikkoon, sammutuksessa suoraan mustaan ruutuun.
 settings		Sleep & power	Lepotila ja virta
 settings		Sleep when idle	Lepotila käyttämättömänä
 settings		In the menu, after this long with no button pressed. Never while a game is running.	Valikossa, kun näppäimiä ei ole painettu tämän ajan. Ei koskaan pelin aikana.
@@ -168,7 +168,7 @@ settings		Sleep with the lid: the game pauses, opening the lid carries on where 
 settings		Sleeps	Lepotilaan
 settings		Does nothing	Ei tee mitään
 settings		Waking up	Herääminen
-settings		Fast: the handheld's parts wake up together. Careful: one after the other, slower but the safest. Banana switches to Careful by itself if a sleep ever fails.	Nopea: käsikonsolin osat heräävät yhtä aikaa. Varovainen: yksi kerrallaan, hitaammin mutta turvallisemmin. Banana vaihtaa Varovaiseen itsestään, jos lepotila joskus epäonnistuu.
+settings		Fast: the handheld's parts wake up together. Careful: one after the other, slower but the safest. Aurora OS switches to Careful by itself if a sleep ever fails.	Nopea: käsikonsolin osat heräävät yhtä aikaa. Varovainen: yksi kerrallaan, hitaammin mutta turvallisemmin. Aurora OS vaihtaa Varovaiseen itsestään, jos lepotila joskus epäonnistuu.
 settings		Fast	Nopea
 settings		Careful	Varovainen
 settings		LEDs	LEDit
@@ -177,9 +177,9 @@ settings		Bright	Kirkas
 settings		Dim	Himmennetty
 settings		Nintendo DS	Nintendo DS
 settings		Emulator	Emulaattori
-settings		SuperDrastic: DraStic straight onto both panels, with its own governor. BananaDS: Banana's own emulator (melonDS's core). Both draw 3D with the Gengis Engine at 2x and have their menu on L3; each keeps its own settings below. X on a game in the library picks one for that game alone.	SuperDrastic: DraStic suoraan molemmille näytöille omalla säätimellään. BananaDS: Bananan oma emulaattori (melonDS:n ydin). Molemmat piirtävät 3D:n Gengis-enginellä 2x:nä ja niiden valikko on L3:ssa; kumpikin pitää omat asetuksensa alla. X pelin kohdalla kirjastossa valitsee toisen vain sille pelille.
+settings		SuperDrastic: DraStic straight onto both panels, with its own governor. Aurora DS: Aurora OS's own emulator (melonDS's core). Both draw 3D with the Gengis Engine at 2x and have their menu on L3; each keeps its own settings below. X on a game in the library picks one for that game alone.	SuperDrastic: DraStic suoraan molemmille näytöille omalla säätimellään. Aurora DS: Bananan oma emulaattori (melonDS:n ydin). Molemmat piirtävät 3D:n Gengis-enginellä 2x:nä ja niiden valikko on L3:ssa; kumpikin pitää omat asetuksensa alla. X pelin kohdalla kirjastossa valitsee toisen vain sille pelille.
 settings		SuperDrastic	SuperDrastic
-settings		BananaDS	BananaDS
+settings		Aurora DS	Aurora DS
 settings		Quick resume	Pikajatko
 settings		On: quitting keeps where you are, and the game goes on from there next time (a shutdown too). Off: quitting ends the game, which starts from its title next time.	Päällä: lopettaminen säilyttää sen missä olet, ja peli jatkuu siitä seuraavalla kerralla (myös sammutuksen jälkeen). Pois: lopettaminen päättää pelin, joka alkaa seuraavalla kerralla aloitusruudusta.
 settings		None	Ei mitään
@@ -252,7 +252,7 @@ settings		System	Järjestelmä
 settings		Time zone	Aikavyöhyke
 settings		The clock's time zone, summer time included, for the menu and the games (a DS game's clock too). The time itself comes from Wi-Fi or the handheld's own clock.	Valikon ja pelien aikavyöhyke, kesäaika mukaan lukien (myös DS-pelin kello). Kellonaika saadaan Wi-Fistä tai käsikonsolin omasta kellosta.
 settings		Update	Päivitys
-settings		A new version of Banana, downloaded from GitHub over Wi-Fi or from a package on the card, written to the other slot and run from the next restart; this one stays as it is until then.	Uusi Banana-versio, ladataan GitHubista Wi-Fi:llä tai kortilla olevasta paketista, asennetaan toiseen paikkaan ja otetaan käyttöön seuraavasta käynnistyksestä; tämä pysyy ennallaan siihen asti.
+settings		A new version of Aurora OS, downloaded from GitHub over Wi-Fi or from a package on the card, written to the other slot and run from the next restart; this one stays as it is until then.	Uusi Banana-versio, ladataan GitHubista Wi-Fi:llä tai kortilla olevasta paketista, asennetaan toiseen paikkaan ja otetaan käyttöön seuraavasta käynnistyksestä; tämä pysyy ennallaan siihen asti.
 settings		Box art	Kansikuvat
 settings		Covers, title screens, genres and years for your games, from libretro's free collections (no account, Wi-Fi needed). It keeps going in the background; games that already have art are skipped, so running it again only fetches what is new.	Hakee peleille kansikuvat, aloitusruudut, lajityypit ja vuodet libretron ilmaisista kokoelmista (ei tiliä, Wi-Fi tarvitaan). Haku jatkuu taustalla ja ohittaa pelit, joilla on jo kuvat.
 settings		Previous version	Edellinen versio
@@ -269,7 +269,7 @@ settings		%.1f GB free of %.1f GB	%.1f Gt vapaana, yhteensä %.1f Gt
 settings		Connected	Yhdistetty
 settings		Not connected	Ei yhdistetty
 settings		Connected: {address}	Yhdistetty: {address}
-settings		Banana {version} (slot {slot}) on the {handheld}.	Banana {version} (paikka {slot}) laitteessa {handheld}.
+settings		Aurora OS {version} (slot {slot}) on the {handheld}.	Aurora OS {version} (paikka {slot}) laitteessa {handheld}.
 settings		handheld	käsikonsoli
 settings		dev	kehittäjä
 settings		Battery {percent}%.	Akku {percent} %.
@@ -281,7 +281,7 @@ settings		Choose a group	Valitse ryhmä
 settings		Close	Sulje
 settings		Open	Avaa
 settings		Wi-Fi: {status}. Network, below, joins one; networks can also be written in banana/wifi.conf on a computer (see banana/README.txt).	Wi-Fi: {status}. Liity alla olevaan verkkoon; verkot voi kirjoittaa myös tietokoneella tiedostoon banana/wifi.conf (katso banana/README.txt).
-settings		For working on Banana itself: ssh root@{address}, with the public keys in banana/ssh/authorized_keys on the card (no passwords). Files: sftp and scp too, or File sharing.	Bananan kehittämiseen: ssh root@{address}, julkiset avaimet kortin tiedostossa banana/ssh/authorized_keys (ei salasanoja). Tiedostot: myös sftp ja scp, tai Tiedostojen jakaminen.
+settings		For working on Aurora OS itself: ssh root@{address}, with the public keys in banana/ssh/authorized_keys on the card (no passwords). Files: sftp and scp too, or File sharing.	Bananan kehittämiseen: ssh root@{address}, julkiset avaimet kortin tiedostossa banana/ssh/authorized_keys (ei salasanoja). Tiedostot: myös sftp ja scp, tai Tiedostojen jakaminen.
 settings		<address>	<address>
 settings		The card on the network: \\{address}\banana in Windows' File Explorer, smb://{address}/banana on a Mac (Finder, Go, Connect to Server). {sharing}	Kortti verkossa: \\{address}\banana Windowsin Resurssienhallinnassa, smb://{address}/banana Macissa (Finder, Siirry, Yhdistä palvelimeen). {sharing}
 settings		(Not connected to Wi-Fi now.)	(Not connected to Wi-Fi now.)
@@ -333,7 +333,7 @@ settings		No update packages found. Put a banana-{board}-<version>.update.tar fr
 settings		A on a package writes it to the other slot and checks it; the running version stays until the restart. Y deletes the package from the card{on}	A kirjoittaa paketin toiseen paikkaan ja tarkistaa sen; käytössä oleva versio pysyy uudelleenkäynnistykseen asti. Y poistaa paketin kortilta{on}.
 settings		Update packages	Päivityspaketit
 settings		{n} package	{n} paketti
-settings		Banana {version}	Banana {version}
+settings		Aurora OS {version}	Aurora OS {version}
 settings		for both handhelds	molemmille käsikonsoleille
 settings		for the {handheld}	laitteelle {handheld}
 settings		not for this handheld	ei tälle käsikonsolille
@@ -358,7 +358,7 @@ settings		Your retroachievements.org account: DraStic and RetroArch unlock achie
 settings		Covers, title screens, genres and years for the games on the card, from libretro's free collections: no account. A starts it (Wi-Fi first); it keeps going while you finish the setup, and the menu shows the art as it comes. Settings > System > Box art runs it again for new games.	Kansikuvat, aloitusruudut, lajityypit ja vuodet kortilla oleville peleille libretron ilmaisista kokoelmista: ei tiliä. A käynnistää haun (Wi-Fi ensin); se jatkuu käyttöönoton loppuun asti, ja valikko näyttää kuvat sitä mukaa kun ne tulevat. Asetukset > Järjestelmä > Kansikuvat hakee ne uudelleen uusille peleille.
 settings		Everything here is in the settings too (Start in the menu), and this setup is under System > First-time setup. A finishes.	Kaikki tämä on myös asetuksissa (Start valikossa), ja tämä käyttöönotto on kohdassa Järjestelmä > Ensimmäinen käyttöönotto. A lopettaa.
 settings		Fetching covers and title screens. It carries on while you finish the setup.	Haetaan kansikuvia ja aloitusruutuja. Haku jatkuu, kun viimeistelet käyttöönottoa.
-settings		Welcome to Banana	Tervetuloa Bananaan
+settings		Welcome to Aurora OS	Tervetuloa Bananaan
 settings		Skip	Ohita
 settings		Next zone	Seuraava vyöhyke
 settings		Running	Käynnissä
@@ -461,7 +461,7 @@ settings		German	saksa
 settings		Italian	italia
 settings		Spanish	espanja
 settings		DS name	DS:n nimi
-settings		The name the DS itself is set to, as on a real one: Mario Kart's records, Pictochat, a game's save. 10 characters at most. Both emulators; empty: Dr DraStic in SuperDrastic, Banana in BananaDS.	Nimi, joksi DS itse on asetettu, kuten oikeassa laitteessa: Mario Kartin ennätykset, Pictochat, pelin tallennus. Enintään 10 merkkiä. Molemmat emulaattorit; tyhjänä: Dr DraStic SuperDrasticissa, Banana BananaDS:ssä.
+settings		The name the DS itself is set to, as on a real one: Mario Kart's records, Pictochat, a game's save. 10 characters at most. Both emulators; empty: Dr DraStic in SuperDrastic, Aurora OS in Aurora DS.	Nimi, joksi DS itse on asetettu, kuten oikeassa laitteessa: Mario Kartin ennätykset, Pictochat, pelin tallennus. Enintään 10 merkkiä. Molemmat emulaattorit; tyhjänä: Dr DraStic SuperDrasticissa, Aurora OS Aurora DS:ssä.
 settings		Low latency (experimental)	Matala viive (kokeellinen)
 settings		Experimental. On: no frame queue, each frame ready just before the panels' next refresh: a press shows about two refreshes sooner. Run-ahead also runs 1 or 2 frames ahead and back every frame, so the game answers sooner than its own lag; it needs twice the CPU or more (light 2D games at 1x) and turns itself off where it doesn't fit.	Kokeellinen. Päällä: ei ruutujonoa, jokainen ruutu valmiina juuri ennen näyttöjen seuraavaa virkistystä: painallus näkyy noin kaksi virkistystä aiemmin. Run-ahead ajaa myös 1 tai 2 ruutua edellä ja takaisin joka ruudulla, joten peli vastaa nopeammin kuin oma viiveensä; se vaatii kaksinkertaisen CPU:n tai enemmän (kevyet 2D-pelit 1x:nä) ja kytkeytyy itsestään pois, missä se ei mahdu.
 settings		Run-ahead 1 frame	Run-ahead 1 ruutu
@@ -470,15 +470,15 @@ settings		On: the game hears the real microphone (a blow, a voice; the DS's own 
 settings		Mic sensitivity	Mikrofonin herkkyys
 settings		How far above the room's noise a word or a blow must be to reach the game. Gate off lets the game hear everything the microphone picks up, its own sound from the speaker included.	Miten paljon huoneen kohinan yläpuolella sanan tai puhalluksen on oltava, jotta se välittyy peliin. Portti pois antaa pelin kuulla kaiken, mitä mikrofoni ottaa vastaan, myös oman äänensä kaiuttimesta.
 settings		Gate off	Portti pois
-settings		Reset BananaDS	Nollaa BananaDS
-settings		Restores BananaDS's settings. Saves, states and game clocks stay. Press A twice.	BananaDS:n asetukset palautetaan Bananan asetuksiin. Tallennukset, pikatallennukset ja kunkin pelin kello säilyvät. Paina A kahdesti.
+settings		Reset Aurora DS	Nollaa Aurora DS
+settings		Restores Aurora DS's settings. Saves, states and game clocks stay. Press A twice.	Aurora DS:n asetukset palautetaan Bananan asetuksiin. Tallennukset, pikatallennukset ja kunkin pelin kello säilyvät. Paina A kahdesti.
 settings		Threaded 3D	Säikeistetty 3D
 settings		On draws the DS's 3D beside the game, the faster way. Off draws it in step with the game: for a game whose 3D shows on the wrong screen or a frame late with it on (the Dragon Quest games).	Päällä piirtää DS:n 3D:n pelin rinnalla, nopeammalla tavalla. Pois piirtää sen pelin tahdissa: pelille, jonka 3D näkyy väärällä näytöllä tai ruudun myöhässä sen ollessa päällä (Dragon Quest -pelit).
 settings		Experimental. On: no frame queue: each frame goes to the panels at the next refresh it can make, and DraStic starts each frame as late as that allows, so a press shows about two refreshes sooner (the sound a little sooner too). Uneven frames (2x, heavy scenes) can show as small stutters the queue would hide.	Kokeellinen. Päällä: ei ruutujonoa: jokainen ruutu menee näytöille seuraavassa mahdollisessa virkistyksessä, ja DraStic aloittaa jokaisen ruudun niin myöhään kuin se sallii, joten painallus näkyy noin kaksi virkistystä aiemmin (ääni myös hieman aiemmin). Epätasaiset ruudut (2x, raskaat kohtaukset) voivat näkyä pieninä nykäyksinä, jotka jono peittäisi.
 settings		Reset buttons	Nollaa näppäimet
-settings		DraStic's buttons back to Banana's, for a button setup gone wrong in DraStic's menu: the pad as printed, F or L3 the menu, R2 save, L2 load, R3 fast forward. (HOME always opens the menu.) Press A twice.	DraSticin näppäimet palautetaan Bananan näppäimiin, jos näppäinasetukset menivät pieleen DraSticin valikossa: ohjain kuten painettu, F tai L3 valikko, R2 tallenna, L2 lataa, R3 pikakelaus. (HOME avaa aina valikon.) Paina A kahdesti.
+settings		DraStic's buttons back to Aurora OS's, for a button setup gone wrong in DraStic's menu: the pad as printed, F or L3 the menu, R2 save, L2 load, R3 fast forward. (HOME always opens the menu.) Press A twice.	DraSticin näppäimet palautetaan Bananan näppäimiin, jos näppäinasetukset menivät pieleen DraSticin valikossa: ohjain kuten painettu, F tai L3 valikko, R2 tallenna, L2 lataa, R3 pikakelaus. (HOME avaa aina valikon.) Paina A kahdesti.
 settings		Reset DraStic	Nollaa DraStic
-settings		All of DraStic's and SuperDrastic's settings back to Banana's, the buttons too. Saves, save states, cheats and the DS's name and birthday stay. Press A twice.	Kaikki DraSticin ja SuperDrasticin asetukset palautetaan Bananan asetuksiin, myös näppäimet. Tallennukset, pikatallennukset, huijauskoodit sekä DS:n nimi ja syntymäpäivä säilyvät. Paina A kahdesti.
+settings		All of DraStic's and SuperDrastic's settings back to Aurora OS's, the buttons too. Saves, save states, cheats and the DS's name and birthday stay. Press A twice.	Kaikki DraSticin ja SuperDrasticin asetukset palautetaan Bananan asetuksiin, myös näppäimet. Tallennukset, pikatallennukset, huijauskoodit sekä DS:n nimi ja syntymäpäivä säilyvät. Paina A kahdesti.
 settings		Game panel when idle	Pelipaneeli käyttämättömänä
 settings		With a game on the top screen, what the game panel on the bottom one does when nothing has touched it or pressed a button for a while: stays on, dims, or turns off. A touch or any button lights it again.	Kun peli on ylänäytöllä, mitä alanäytön pelipaneeli tekee, kun sitä ei ole kosketettu eikä näppäimiä painettu vähään aikaan: pysyy päällä, himmenee tai sammuu. Kosketus tai mikä tahansa näppäin sytyttää sen uudelleen.
 settings		Dims	Himmenee
@@ -509,7 +509,7 @@ settings		The emulator for GBA games. gpSP: the fastest. mGBA: the most accurate
 settings		RetroArch hotkeys	RetroArchin pikanäppäimet
 settings		F + a button in a game: X the menu, Start quits, L and R load and save a state, Y the frame counter, L2 rewind, R2 fast forward. Off: only F + X and F + Start, the two needed to get out, and none bound in RetroArch's own menu either.	F + näppäin pelissä: X valikko, Start lopettaa, L ja R lataavat ja tallentavat pikatallennuksen, Y FPS-lukema, L2 kelaus taaksepäin, R2 pikakelaus. Pois: vain F + X ja F + Start, ne kaksi joilla pelistä pääsee pois; RetroArchin omassakaan valikossa ei ole näppäinsidontoja.
 settings		Reset RetroArch	Nollaa RetroArch
-settings		RetroArch's settings back to Banana's: for a button bound away in RetroArch's menu (an A that does something else, a hotkey on a face button). Its controls, remaps and overrides go to retroarch/backup-<date> on the card. Saves, states, the RetroAchievements account and these settings stay. Press A twice.	RetroArchin asetukset palautetaan Bananan asetuksiin: jos näppäin on sidottu muualle RetroArchin valikossa (A, joka tekee jotain muuta, pikanäppäin toimintonäppäimessä). Sen ohjaimet, uudelleenmääritykset ja ohitukset menevät kortin kansioon retroarch/backup-<date>. Tallennukset, pikatallennukset, RetroAchievements-tili ja nämä asetukset säilyvät. Paina A kahdesti.
+settings		RetroArch's settings back to Aurora OS's: for a button bound away in RetroArch's menu (an A that does something else, a hotkey on a face button). Its controls, remaps and overrides go to retroarch/backup-<date> on the card. Saves, states, the RetroAchievements account and these settings stay. Press A twice.	RetroArchin asetukset palautetaan Bananan asetuksiin: jos näppäin on sidottu muualle RetroArchin valikossa (A, joka tekee jotain muuta, pikanäppäin toimintonäppäimessä). Sen ohjaimet, uudelleenmääritykset ja ohitukset menevät kortin kansioon retroarch/backup-<date>. Tallennukset, pikatallennukset, RetroAchievements-tili ja nämä asetukset säilyvät. Paina A kahdesti.
 settings		Bluetooth	Bluetooth
 settings		Controllers, headphones and speakers. Off (the default) leaves the radio unpowered, which saves battery; Bluetooth devices, below, pairs them. While Bluetooth headphones are connected the sound plays on them.	Ohjaimet, kuulokkeet ja kaiuttimet. Pois (oletus) jättää radion ilman virtaa, mikä säästää akkua; Bluetooth-laitteet-kohdassa ne paritetaan. Kun Bluetooth-kuulokkeet on yhdistetty, ääni soi niillä.
 settings		Bluetooth devices	Bluetooth-laitteet
@@ -578,15 +578,15 @@ settings		DS games in SuperDrastic: DraStic's quick save state, and loading it.	
 settings		SuperDrastic: R3	SuperDrastic: R3
 settings		Fast-forward	Pikakelaus
 settings		DS games in SuperDrastic: held, the game runs as fast as it can.	DS-pelit SuperDrasticissa: pidettynä peli käy niin nopeasti kuin pystyy.
-settings		BananaDS: F / L3	BananaDS: F / L3
-settings		DS games in BananaDS: save, load, quick settings, achievements, quit.	DS-pelit BananaDS:ssä: tallenna, lataa, pikavalinnat, saavutukset, lopeta.
-settings		BananaDS: F + R	BananaDS: F + R
+settings		Aurora DS: F / L3	Aurora DS: F / L3
+settings		DS games in Aurora DS: save, load, quick settings, achievements, quit.	DS-pelit Aurora DS:ssä: tallenna, lataa, pikavalinnat, saavutukset, lopeta.
+settings		Aurora DS: F + R	Aurora DS: F + R
 settings		Save to slot 1	Tallenna paikkaan 1
-settings		DS games in BananaDS.	DS-pelit BananaDS:ssä.
-settings		BananaDS: F + L	BananaDS: F + L
+settings		DS games in Aurora DS.	DS-pelit Aurora DS:ssä.
+settings		Aurora DS: F + L	Aurora DS: F + L
 settings		Load slot 1	Lataa paikka 1
-settings		BananaDS: F + START	BananaDS: F + START
-settings		DS games in BananaDS: your spot saved, then back to the menu.	DS-pelit BananaDS:ssä: kohtasi tallennetaan ja palataan valikkoon.
+settings		Aurora DS: F + START	Aurora DS: F + START
+settings		DS games in Aurora DS: your spot saved, then back to the menu.	DS-pelit Aurora DS:ssä: kohtasi tallennetaan ja palataan valikkoon.
 settings		RetroArch: F + X	RetroArch: F + X
 settings		The other systems (RetroArch). Settings > Other systems > RetroArch hotkeys Off leaves this and F + START only.	Muut järjestelmät (RetroArch). Asetukset > Muut järjestelmät > RetroArchin pikanäppäimet Pois jättää vain tämän ja F + START.
 settings		RetroArch: F + START	RetroArch: F + START
@@ -607,10 +607,10 @@ settings		This theme sets its own accent colour. Pick Dark, Light or a theme wit
 settings		Name	Nimi
 settings		The DS's name	DS:n nimi
 settings		10 characters at most	Enintään 10 merkkiä
-settings		DraStic's buttons are Banana's again.	DraSticin näppäimet ovat taas Bananan.
-settings		Back to Banana's settings.	Takaisin Bananan asetuksiin.
+settings		DraStic's buttons are Aurora OS's again.	DraSticin näppäimet ovat taas Bananan.
+settings		Back to Aurora OS's settings.	Takaisin Bananan asetuksiin.
 settings		Couldn't reset: the card may be read-only.	Nollaus ei onnistunut: kortti voi olla vain luku -tilassa.
-settings		RetroArch is back to Banana's settings. The old ones are in {out} on the card.	RetroArch on taas Bananan asetuksissa. Vanhat ovat kortilla kansiossa {out}.
+settings		RetroArch is back to Aurora OS's settings. The old ones are in {out} on the card.	RetroArch on taas Bananan asetuksissa. Vanhat ovat kortilla kansiossa {out}.
 settings		RetroArch couldn't be reset.	RetroArchia ei voitu nollata.
 settings		Emulator settings reset	Emulaattoriasetukset nollattu
 settings		System settings reset	Järjestelmäasetukset nollattu
@@ -640,7 +640,7 @@ settings		No games match	Ei osumia
 settings		{value} game matches	{value} peliä
 settings		A types the key, B deletes, X capitals, Y a space, START searches: the games found open as a shelf of their own, first on the shelf. Part of a name is enough; an empty search takes the shelf away.	A kirjoittaa merkin, B poistaa, X vaihtaa isoihin kirjaimiin, Y lisää välilyönnin. START hakee: löydetyt pelit avautuvat omana hyllynään, ensimmäisenä hyllyllä. Osa nimestä riittää; tyhjä haku poistaa hyllyn.
 settings		A types the key, B deletes, X capitals, L symbols, Y a space, START joins. Or tap the keys. The password is kept in banana/wifi.conf on the card.	A kirjoittaa merkin, B poistaa, X vaihtaa isoihin kirjaimiin, L avaa symbolit, Y lisää välilyönnin. START liittyy. Tai napauta näppäimiä. Salasana säilytetään kortin tiedostossa banana/wifi.conf.
-settings		A types the key, B deletes, X capitals, L symbols, Y a space, START when it is typed. Kept in both emulators' settings (DraStic's drastic.cfg, BananaDS's bananads.conf).	A kirjoittaa merkin, B poistaa, X vaihtaa isoihin kirjaimiin, L avaa symbolit, Y lisää välilyönnin. Paina START, kun teksti on valmis. Säilytetään molempien emulaattorien asetuksissa (DraSticin drastic.cfg, BananaDS:n bananads.conf).
+settings		A types the key, B deletes, X capitals, L symbols, Y a space, START when it is typed. Kept in both emulators' settings (DraStic's drastic.cfg, Aurora DS's bananads.conf).	A kirjoittaa merkin, B poistaa, X vaihtaa isoihin kirjaimiin, L avaa symbolit, Y lisää välilyönnin. Paina START, kun teksti on valmis. Säilytetään molempien emulaattorien asetuksissa (DraSticin drastic.cfg, Aurora DS:n bananads.conf).
 settings		A types the key, B deletes, X capitals, L symbols, Y a space, START when it is typed. Kept in banana/game-titles.tsv on the card.	A kirjoittaa merkin, B poistaa, X vaihtaa isoihin kirjaimiin, L avaa symbolit, Y lisää välilyönnin. Paina START, kun teksti on valmis. Säilytetään kortin tiedostossa banana/game-titles.tsv.
 settings		A types the key, B deletes, X capitals, L symbols, Y a space, START looks. A few words of the name are enough: the closest names come first.	A kirjoittaa merkin, B poistaa, X vaihtaa isoihin kirjaimiin, L avaa symbolit, Y lisää välilyönnin. START hakee. Muutama sana nimestä riittää: lähimmät nimet tulevat ensin.
 settings		A types the key, B deletes, X capitals, L symbols, Y a space, START when it is typed. Or tap the keys. Accounts are kept in banana/accounts.conf on the card.	A kirjoittaa merkin, B poistaa, X vaihtaa isoihin kirjaimiin, L avaa symbolit, Y lisää välilyönnin. Paina START, kun teksti on valmis. Tai napauta näppäimiä. Tilit säilytetään kortin tiedostossa banana/accounts.conf.
@@ -651,14 +651,14 @@ settings		Checking for updates...	Tarkistetaan päivityksiä...
 settings		Checking the download...	Tarkistetaan latausta...
 settings		{p}% · {done} of {total} MB	{p} % · {done} / {total} Mt
 settings		Cancel	Peruuta
-settings		Downloading Banana {version}	Ladataan Banana {version}
+settings		Downloading Aurora OS {version}	Ladataan Aurora OS {version}
 settings		Downloaded	Ladattu
 settings		Install	Asenna
-settings		Install Banana {version}	Asenna Banana {version}
+settings		Install Aurora OS {version}	Asenna Aurora OS {version}
 settings		Resume: {done} of {total} MB	Jatka: {done} / {total} Mt
 settings		{n} MB	{n} Mt
 settings		Download	Lataa
-settings		Download Banana {version}	Lataa Banana {version}
+settings		Download Aurora OS {version}	Lataa Aurora OS {version}
 settings		Check	Tarkista
 settings		Up to date	Ajan tasalla
 settings		None for this handheld	Ei tälle käsikonsolille
@@ -739,7 +739,7 @@ settings		This game's 3D	Tämän pelin 3D
 settings		This game's microphone	Tämän pelin mikrofoni
 settings		Delete this game	Poista tämä peli
 settings		This game's box art	Tämän pelin kansikuvat
-settings		SuperDrastic: DraStic onto both panels, the fastest. BananaDS: Banana's own emulator (melonDS's core), the most accurate. The choice is for this game only; the others follow Settings > Nintendo DS > Emulator.	SuperDrastic: DraStic molemmille näytöille, nopein. BananaDS: Bananan oma emulaattori (melonDS:n ydin), tarkin. Valinta koskee vain tätä peliä; muut noudattavat kohtaa Asetukset > Nintendo DS > Emulaattori.
+settings		SuperDrastic: DraStic onto both panels, the fastest. Aurora DS: Aurora OS's own emulator (melonDS's core), the most accurate. The choice is for this game only; the others follow Settings > Nintendo DS > Emulator.	SuperDrastic: DraStic molemmille näytöille, nopein. Aurora DS: Bananan oma emulaattori (melonDS:n ydin), tarkin. Valinta koskee vain tätä peliä; muut noudattavat kohtaa Asetukset > Nintendo DS > Emulaattori.
 settings		The picture's shader for this game only, in either emulator; the others follow Settings > Nintendo DS > Shader. None scales smoothly and costs no GPU work.{PLUS_SHADER_NOTE}	Kuvan varjostin vain tälle pelille, kummassa tahansa emulaattorissa; muut noudattavat kohtaa Asetukset > Nintendo DS > Varjostin. Ei mitään: skaalaus on pehmeä eikä kuormita GPU:ta.{PLUS_SHADER_NOTE}
 settings		SuperDrastic (DraStic) only. On draws the DS's 3D beside the game, the faster way; Off draws it in step with the game, for a game whose 3D shows on the wrong screen or a frame late (the Dragon Quest games). The others follow Settings > Nintendo DS > Threaded 3D.	Vain SuperDrastic (DraStic). Päällä piirtää DS:n 3D:n pelin rinnalla, nopeammalla tavalla; Pois piirtää sen pelin tahdissa, pelille jonka 3D näkyy väärällä näytöllä tai ruudun myöhässä (Dragon Quest -pelit). Muut noudattavat kohtaa Asetukset > Nintendo DS > Säikeistetty 3D.
 settings		How loud a word or a blow must be to reach this game, in either emulator: High hears a quiet voice, Low only a loud one, Off none. For a game that needs the microphone (Nintendogs) or one it bothers.	Miten kova sanan tai puhalluksen on oltava, jotta se välittyy tälle pelille, kummassa tahansa emulaattorissa: Korkea kuulee hiljaisen äänen, Matala vain kovan, Pois ei mitään. Pelille, joka tarvitsee mikrofonin (Nintendogs), tai joka häiriintyy siitä.
@@ -804,8 +804,8 @@ settings		The people behind this version of BananaOS.	Tämän BananaOS-version t
 settings		SuperDrastic: F + SELECT	SuperDrastic: F + SELECT
 settings		Swap the screens	Vaihda näytöt
 settings		DS games in SuperDrastic: the DS's top screen on the bottom panel and its bottom screen on the top one (touch follows it: the RG DS's top touchscreen; on the RG DS Plus no touch while swapped), and back. Kept for each game.	DS-pelit SuperDrasticissa: DS:n ylänäyttö alanäytöllä ja alanäyttö ylänäytöllä (kosketus seuraa mukana: RG DS:n ylempi kosketusnäyttö; RG DS Plussalla ei kosketusta vaihdon aikana), ja päinvastoin. Säilyy pelikohtaisesti.
-settings		BananaDS: F + SELECT	BananaDS: F + SELECT
-settings		DS games in BananaDS: the DS's top screen on the bottom panel and its bottom screen on the top one (touch follows it: the RG DS's top touchscreen; on the RG DS Plus no touch while swapped), and back. Kept for each game.	DS-pelit BananaDS:ssä: DS:n ylänäyttö alanäytöllä ja alanäyttö ylänäytöllä (kosketus seuraa mukana: RG DS:n ylempi kosketusnäyttö; RG DS Plussalla ei kosketusta vaihdon aikana), ja päinvastoin. Säilyy pelikohtaisesti.
+settings		Aurora DS: F + SELECT	Aurora DS: F + SELECT
+settings		DS games in Aurora DS: the DS's top screen on the bottom panel and its bottom screen on the top one (touch follows it: the RG DS's top touchscreen; on the RG DS Plus no touch while swapped), and back. Kept for each game.	DS-pelit Aurora DS:ssä: DS:n ylänäyttö alanäytöllä ja alanäyttö ylänäytöllä (kosketus seuraa mukana: RG DS:n ylempi kosketusnäyttö; RG DS Plussalla ei kosketusta vaihdon aikana), ja päinvastoin. Säilyy pelikohtaisesti.
 settings		Server	Palvelin
 settings		Sync now	Synkronoi nyt
 settings		Copies the server's games (with their covers and names) to the card and syncs the saves both ways. It carries on in the background; the handheld doesn't sleep while games download. Files of your own are never replaced or deleted: only the ones a sync put there.	Kopioi palvelimen pelit (kansikuvineen ja nimineen) kortille ja synkronoi tallennukset molempiin suuntiin. Se jatkuu taustalla; käsikonsoli ei nuku, kun pelejä ladataan. Vain synkronoinnin lisäämiä tiedostoja voi korvata tai poistaa; omiin tiedostoihin ei kosketa.
@@ -840,8 +840,8 @@ settings		no answer	ei vastausta
 settings		Beta channel password	Betakanavan salasana
 settings		Beta channel off: Check for updates asks GitHub again.	Betakanava pois: Tarkista päivitykset kysyy taas GitHubia.
 settings		{n} old packages removed from banana/updates.	{n} vanhaa pakettia poistettu kansiosta banana/updates.
-settings		Banana {count}'s package deleted from banana/updates.	Bananan {count}-version paketti poistettu kansiosta banana/updates.
-settings		Banana {count}'s package couldn't be deleted.	Bananan {count}-version pakettia ei voitu poistaa.
+settings		Aurora OS {count}'s package deleted from banana/updates.	Bananan {count}-version paketti poistettu kansiosta banana/updates.
+settings		Aurora OS {count}'s package couldn't be deleted.	Bananan {count}-version pakettia ei voitu poistaa.
 settings		Thank you	Kiitos
 settings		Change the menu's language?	Vaihdetaanko valikon kieli?
 settings		No, keep it	Ei, pidä tämä
@@ -942,7 +942,7 @@ settings		A uses it	A ottaa sen käyttöön
 settings		Drawing...	Piirretään...
 settings		No picture	Ei kuvaa
 settings		Themes	Teemat
-settings		BananaDS only. The size the DS's 3D is drawn at for this game: 1x the DS's own, 2x twice, 3x and 4x (experimental) three and four times, the sharpest and the heaviest (a busy 3D scene can drop below full speed). The others follow Settings > Nintendo DS > 3D resolution.	Vain BananaDS:ssä. Pelikohtainen 3D-tarkkuus: 1x = DS:n alkuperäinen tarkkuus, 2x = kaksinkertainen, 3x ja 4x (kokeelliset) = kolminkertainen ja nelinkertainen. Suuremmat tarkkuudet ovat terävämpiä mutta raskaampia; vilkkaat 3D-kohtaukset voivat hidastua. Muut pelit käyttävät asetusta Asetukset > Nintendo DS > 3D-tarkkuus.
+settings		Aurora DS only. The size the DS's 3D is drawn at for this game: 1x the DS's own, 2x twice, 3x and 4x (experimental) three and four times, the sharpest and the heaviest (a busy 3D scene can drop below full speed). The others follow Settings > Nintendo DS > 3D resolution.	Vain Aurora DS:ssä. Pelikohtainen 3D-tarkkuus: 1x = DS:n alkuperäinen tarkkuus, 2x = kaksinkertainen, 3x ja 4x (kokeelliset) = kolminkertainen ja nelinkertainen. Suuremmat tarkkuudet ovat terävämpiä mutta raskaampia; vilkkaat 3D-kohtaukset voivat hidastua. Muut pelit käyttävät asetusta Asetukset > Nintendo DS > 3D-tarkkuus.
 settings		SLP	SLP
 settings		PSN	PSN
 settings		BRN	BRN
@@ -1272,7 +1272,7 @@ bananads		None found	Ei löytynyt
 bananads		Action Replay codes for this game: A to see them	Action Replay -koodit tälle pelille: A näyttää ne
 bananads		No cheats for this game yet.	Tälle pelille ei ole vielä huijauksia.
 bananads		In RetroArch: Online Updater > Update Cheats	RetroArchissa: Online Updater > Update Cheats
-bananads		(BananaDS finds the game's file there),	(BananaDS löytää pelin tiedoston sieltä),
+bananads		(Aurora DS finds the game's file there),	(Aurora DS löytää pelin tiedoston sieltä),
 bananads		or put a melonDS .mch file in	tai laita melonDS:n .mch-tiedosto kansioon
 bananads		Up / down to pick, L / R a page; some games need a restart for a code to work	Ylös / alas valitsee, L / R sivun; jotkin pelit tarvitsevat uudelleenkäynnistyksen, jotta koodi toimii
 bananads		Hotkeys	Pikanäppäimet
@@ -1311,7 +1311,7 @@ bananads		Loaded slot %d	Paikka %d ladattu
 bananads		Nothing saved in slot %d	Paikkaan %d ei ole tallennettu mitään
 bananads		Slot %d couldn't be read	Paikkaa %d ei voitu lukea
 bananads		Couldn't load	Lataus ei onnistunut
-bananads		BananaDS	BananaDS
+bananads		Aurora DS	Aurora DS
 bananads		Swap the screens	Vaihda näytöt
 bananads		the touchscreen	kosketusnäyttö
 bananads		the top panel's touchscreen	ylänäytön kosketusnäyttö
@@ -1695,7 +1695,7 @@ settings		, from {device}	, laitteelta {device}
 settings		This handheld: {here}. The server: {server}{from}{when}. The one not chosen stays in the vault.	Tämä käsikonsoli: {here}. Palvelin: {server}{from}{when}. Valitsematta jäänyt säilyy holvissa.
 settings		Changed here and on the server. The next sync that reaches the server fetches its copy to choose from.	Muutettu täällä ja palvelimella. Seuraava palvelimen tavoittava synkronointi hakee sen kopion valittavaksi.
 settings		Missing or blank here since the last sync. Nothing is put back by itself.	Puuttuu tai on tyhjä täällä viime synkronoinnin jälkeen. Mitään ei palauteta itsestään.
-settings		DraStic's and BananaDS's saves differ. Starting the game brings them together.	DraSticin ja BananaDS:n tallennukset eroavat. Pelin käynnistäminen yhdistää ne.
+settings		DraStic's and Aurora DS's saves differ. Starting the game brings them together.	DraSticin ja Aurora DS:n tallennukset eroavat. Pelin käynnistäminen yhdistää ne.
 settings		DraStic's save here can't be read. The game isn't synced until it can.	DraSticin tallennusta täällä ei voi lukea. Peliä ei synkronoida, ennen kuin se voidaan lukea.
 settings		The server's save is in a format or size this handheld can't use. It stays on the server.	Palvelimen tallennus on muodossa tai koossa, jota tämä käsikonsoli ei voi käyttää. Se jää palvelimelle.
 settings		Keep this handheld's	Pidä tämän käsikonsolin
@@ -1872,7 +1872,7 @@ settings		On: A and B swap places in this system's games and in RetroArch's own 
 settings		On: X and Y swap places in this system's games and in RetroArch's own menu while one runs: for hands used to the other layout. F + a button stays as printed.	Päällä: X ja Y vaihtavat paikkaa tämän järjestelmän peleissä ja RetroArchin omassa valikossa pelin ollessa käynnissä: toiseen asetteluun tottuneille käsille. F + painike pysyy kuten painettu.
 # (the Apps in play time row below (#348) is a machine-translated draft, not HANHITSI's: for them to check)
 settings		Apps in play time	Sovellukset peliajassa
-settings		Whether the time spent in apps (the Store, Activity, Banana Player, PortMaster and the other Store apps) counts as play time, in the menu and in Activity. Games and ports always count.	Lasketaanko sovelluksissa (Kauppa, Activity, Banana Player, PortMaster ja muut Kaupan sovellukset) vietetty aika peliajaksi valikossa ja Activityssä. Pelit ja portit lasketaan aina.
+settings		Whether the time spent in apps (the Store, Activity, Aurora Player, PortMaster and the other Store apps) counts as play time, in the menu and in Activity. Games and ports always count.	Lasketaanko sovelluksissa (Kauppa, Activity, Aurora Player, PortMaster ja muut Kaupan sovellukset) vietetty aika peliajaksi valikossa ja Activityssä. Pelit ja portit lasketaan aina.
 settings		Counted	Lasketaan
 settings		Not counted	Ei lasketa
 settings		Apps count as play time, as games do.	Sovellukset lasketaan peliajaksi kuten pelit.

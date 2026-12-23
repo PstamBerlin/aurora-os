@@ -792,7 +792,7 @@ namespace banana
 					t.help = "Your PIN, " + myPin() + ": LocalSend asks for it on the phone or computer that sends here. A changes it.";
 				if (cur && cur->kind == K_ABOUT)
 					t.help = "Bshare works with LocalSend, the free and open-source app by Tien Do Nam and its contributors (localsend.org). "
-						"It is Banana's own small version of LocalSend's open protocol: get LocalSend on your phone or computer, on the same Wi-Fi.";
+						"It is Aurora OS's own small version of LocalSend's open protocol: get LocalSend on your phone or computer, on the same Wi-Fi.";
 				break;
 			default: break;
 			}

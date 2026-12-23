@@ -103,7 +103,7 @@ namespace
 	Result connectTo(const Paths& p, ServerRec& s, std::unique_ptr<Backend>& be)
 	{
 		be = makeBackend(s);
-		if (!be) return Result(Err::UNSUPPORTED, "This build of Banana can't talk " + s.protocol + ".");
+		if (!be) return Result(Err::UNSUPPORTED, "This build of Aurora OS can't talk " + s.protocol + ".");
 		Result r = be->connect();
 		if (!r) { be.reset(); return r; }
 		pinFirst(p, s, be->fingerprint());

@@ -406,11 +406,11 @@ namespace banana
 				if (path == c.root) return "The card itself.";
 				std::string rel = lower(path.substr(c.root.size() + (c.root.back() == '/' ? 0 : 1)));
 				if (c.id == "data" && (rel == "banana" || rel == "bios" || rel == "saves" || rel == "states"))
-					return "One of the card's own folders: Banana makes it again at every start and looks for its files there. What is in it can be changed.";
+					return "One of the card's own folders: Aurora OS makes it again at every start and looks for its files there. What is in it can be changed.";
 				if (rel == "roms") return "The games' folder: the library looks for each system's games in it. What is in it can be changed.";
 				if (rel.compare(0, 5, "roms/") == 0 && rel.find('/', 5) == std::string::npos &&
 					std::find(systems.begin(), systems.end(), rel.substr(5)) != systems.end())
-					return c.id == "data" ? "A system's folder: the library looks for its games there, and Banana makes it again at every start. The games in it can be changed."
+					return c.id == "data" ? "A system's folder: the library looks for its games there, and Aurora OS makes it again at every start. The games in it can be changed."
 						: "A system's folder: the library looks for its games there. The games in it can be changed.";	// (data-layout makes this card's alone)
 			}
 			return "";

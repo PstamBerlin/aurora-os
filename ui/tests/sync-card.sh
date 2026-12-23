@@ -57,7 +57,7 @@ realcard() {
 }
 
 # a save with data in it at the path the system's emulator writes (GBA: the one folder every GBA core shares,
-# run-retroarch's; DS: BananaDS's .sav, which nds-saves keeps in step with DraStic's .dsv; any other: the flat saves/)
+# run-retroarch's; DS: Aurora DS's .sav, which nds-saves keeps in step with DraStic's .dsv; any other: the flat saves/)
 realsave() {
     _c=$1 _s=$2 _n=$3 _b=${4:-8192}
     case $_s in

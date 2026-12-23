@@ -77,7 +77,7 @@ namespace banana
 		bool saveServers(const std::string& path, const std::vector<ServerRec>& list)
 		{
 			std::ostringstream o;
-			o << "# Banana's file servers: Files adds and changes them. A password is kept sealed (\"v2:...\"): it opens on this\n"
+			o << "# Aurora OS's file servers: Files adds and changes them. A password is kept sealed (\"v2:...\"): it opens on this\n"
 				"# handheld only. Take the line out and Files asks for it again. target = <server folder> TAB <card>:<folder>\n";
 			for (auto& s : list)
 			{

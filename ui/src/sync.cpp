@@ -1227,7 +1227,7 @@ namespace
 		if (!from) return answer("nothing held for it");
 		SlotNote n = (*from)[key];
 		std::string can = choiceOf(from == &c.conflicts, n);
-		if (heldForDs(c, key)) return answer("DraStic's and BananaDS's saves differ: start the game first");
+		if (heldForDs(c, key)) return answer("DraStic's and Aurora DS's saves differ: start the game first");
 		if (can == "none") return answer(n.why.empty() || bothHeld(n) ? "the server's copy isn't in the vault" : "not a conflict: " + n.why);
 		std::string md5;
 		why = place(n.rel, n.vault, std::to_string(n.saveId), n.localMd5, n.rom, &md5);
@@ -1773,7 +1773,7 @@ int main(int argc, char** argv)
 		if (!from) return answer("nothing held for it");
 		SlotNote n = (*from)[args[1]];
 		std::string can = choiceOf(from == &c.conflicts, n);
-		if (heldForDs(c, args[1])) return answer("DraStic's and BananaDS's saves differ: start the game first");
+		if (heldForDs(c, args[1])) return answer("DraStic's and Aurora DS's saves differ: start the game first");
 		if (can != "both" && !bothHeld(n)) return answer("not a conflict: " + n.why);
 		if (c.device.empty() && c.backend == "romm") return answer("this handheld's can be kept once it is a RomM device (pair again)");
 		settleKey = args[1];

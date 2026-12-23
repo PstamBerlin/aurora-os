@@ -514,15 +514,15 @@ EOF
         --roms "$FX/roms" --data "$FX/data" --script "lib nds 0; press x; press down; press down; press right" 2>> "$plog3" \
         || { echo "FAIL $size: banana-ui (4x prompt 3) exited $?"; fail=1; }
     [ -e "$FR" ] && { echo "FAIL $size: leaving 4x asked or kept it: $(cat "$FR")"; fail=1; }
-    # Settings > Nintendo DS > BananaDS > 3D resolution lists 1x, 2x, 3x, 4x left to right (#250: it was 2x, 1x, 3x, 4x,
+    # Settings > Nintendo DS > Aurora DS > 3D resolution lists 1x, 2x, 3x, 4x left to right (#250: it was 2x, 1x, 3x, 4x,
     # so Left from the default 2x went round to the 4x question): Left from 2x is 1x, a change, not the question
-    # (from BananaDS's settings as a new card has them: with a /data of this run's own, the other panel size's run of
+    # (from Aurora DS's settings as a new card has them: with a /data of this run's own, the other panel size's run of
     # this check left 1x there)
     [ -z "$BANANA_TEST_OWN_DATA" ] || rm -f /data/bananads/bananads.conf
     "$HERE/banana-ui" --headless "$OUT/$size-" --size $size --assets "$HERE/assets/rnds" --systems "$HERE/../system/rootfs/etc/banana/systems.conf" \
-        --roms "$FX/roms" --data "$FX/data" --script "home nds; press start; row BananaDS render.scale; press left" 2> "$OUT/$size-res-order.log" \
+        --roms "$FX/roms" --data "$FX/data" --script "home nds; press start; row Aurora DS render.scale; press left" 2> "$OUT/$size-res-order.log" \
         || { echo "FAIL $size: banana-ui (3D resolution order) exited $?"; fail=1; }
-    grep -q 'press left: settings result 2' "$OUT/$size-res-order.log" || { echo "FAIL $size: Left from 2x on BananaDS's 3D resolution: $(grep 'press left' "$OUT/$size-res-order.log")"; fail=1; }
+    grep -q 'press left: settings result 2' "$OUT/$size-res-order.log" || { echo "FAIL $size: Left from 2x on Aurora DS's 3D resolution: $(grep 'press left' "$OUT/$size-res-order.log")"; fail=1; }
     # Settings > Other systems > Picture & sound > Game Boy colours and GBC colour correction (#314): Gambatte's own
     # core options, written into its file as RetroArch writes them (quoted; the folder made), each a change at once;
     # a value RetroArch's menu left that isn't a choice here stays in the file until the row is changed. The rows are
@@ -542,7 +542,7 @@ EOF
             { echo "FAIL $size: Gambatte's other options: $(tr '\n' '|' < $GO 2>&1)"; fail=1; }
         rm -rf /data/retroarch/config/Gambatte
     fi
-    # a DS game's own BananaDS timing (Origin HeartGold's Fast while Golden Sun stays Accurate): down to Timing (the row
+    # a DS game's own Aurora DS timing (Origin HeartGold's Fast while Golden Sun stays Accurate): down to Timing (the row
     # after Microphone), right (Accurate), right (Fast): kept at once; left twice back to "As in Settings": no file left
     FT="$FX/data/nds-per-game-timing.conf"; rm -f "$FT"
     "$HERE/banana-ui" --headless "$OUT/$size-" --size $size --assets "$HERE/assets/rnds" --systems "$HERE/../system/rootfs/etc/banana/systems.conf" \
@@ -1364,7 +1364,7 @@ PY
     grep -q '^nds_emulator = superdrastic$' "$FX/data/settings.conf" || { echo "FAIL $size: an invalid DS emulator kept: $(grep '^nds_emulator' "$FX/data/settings.conf")"; fail=1; }
     grep 'bench:' "$log" | sed "s/^banana-ui: /$size /"
     # the game panel with an emulator's RetroAchievements block (the universal companion's tier 0: rich presence and the
-    # achievements closest to done, from BananaFront's rcheevos through the shared memory)
+    # achievements closest to done, from Aurora Front's rcheevos through the shared memory)
     printf 'state 3\ngame 0\nrp Lv 23 Charmeleon, Viridian Forest, 3 badges\nnear 101 68 34/50 Collect 50 coins in World 1\nnear 102 40 2/5 Beat every boss without a hit\n' > "$OUT/ra1.txt"
     "$HERE/banana-ui" --headless "$OUT/$size-" --size $size --assets "$HERE/assets/rnds" --systems "$HERE/../system/rootfs/etc/banana/systems.conf" \
         --roms "$FX/roms" --data "$FX/data" --script "home nds; gamepanel 1 /nonexistent.gba; rablock $OUT/ra1.txt; gshot ra-block" 2> "$OUT/$size-rablock.log" ||
@@ -1491,7 +1491,7 @@ for s in lib lib2 page llib folder wifi bt; do
     done
 done
 # the DS companion's overlay (nds/overlay.h, COMPANION-SPEC section 10) end to end: banana-ui paints the test page
-# while a child plays BananaDS's part (the icon, a tap open, a drag, the page's Back to game), at both panel sizes;
+# while a child plays Aurora DS's part (the icon, a tap open, a drag, the page's Back to game), at both panel sizes;
 # the pictures it took are left as <size>-ndsoverlay-{icon,open,drag}.png
 for size in 640x480 1024x768; do
     "$HERE/banana-ui" --headless "$OUT/$size-" --size $size --assets "$HERE/assets/rnds" \

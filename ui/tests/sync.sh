@@ -1032,7 +1032,7 @@ if [ -x "$HERE/banana-ui" ]; then
     grep -q "restore /v/a.srm" "$SL" && ! grep -q "resolve 6/autosave" "$SL" || bad "Saves: the game open changed under a choice: $(cat "$SL")"
     : > "$SL"; FAKE_SYNC_RESOLVE=slow uis conflict "press a; wait 100; press a; press b; press b; press a; wait 100; wait 2200; wait 300"
     grep -q "resolve 5/autosave card" "$SL" || bad "Saves: leaving during a choice: $(cat "$SL")"
-    # (a save held for its format, DraStic's and BananaDS's apart, DraStic's unreadable, or gone here: a line of its own
+    # (a save held for its format, DraStic's and Aurora DS's apart, DraStic's unreadable, or gone here: a line of its own
     # for each, and A on the first three, which have nothing to choose, runs nothing)
     for k in format ds unread server; do
         : > "$SL"; uis $k "press a; wait 100; shot sv-$k; press a; wait 300"

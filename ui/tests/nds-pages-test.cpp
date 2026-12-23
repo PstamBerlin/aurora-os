@@ -40,7 +40,7 @@ struct Ctx { std::string out, assets, themes; };
 
 // every page and state of both games in one look at one size
 // the icon's place as banana-ui's overlay puts it (overlay.cpp: the top-right corner, 2 px of the look in, a 53x53 picture
-// of the look) and BananaDS reports it back: Back to game goes there
+// of the look) and Aurora DS reports it back: Back to game goes there
 static void setTopRight(Pages& pg, int w, int h)
 {
 	const float k = h / 480.0f;
