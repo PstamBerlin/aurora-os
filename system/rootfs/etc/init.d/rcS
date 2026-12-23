@@ -58,7 +58,7 @@ banana-perf performance
 # the loopback up (127.0.0.1): nothing brought it up, so a program that talks to itself on localhost (a port, a tool,
 # a helper's local server) couldn't even bind there
 ip link set lo up 2>/dev/null
-hostname banana	# (before syslogd: it takes the name once, and the kernel's default is ROCKNIX's unfilled @DEVICENAME@)
+hostname aurora	# (before syslogd: it takes the name once, and the kernel's default is ROCKNIX's unfilled @DEVICENAME@)
 syslogd -O /run/banana/messages -s 256 -b 1
 
 # the card we booted from: the system is one of its two root slots (partitions 2 and 3, banana-root-a and -b; the

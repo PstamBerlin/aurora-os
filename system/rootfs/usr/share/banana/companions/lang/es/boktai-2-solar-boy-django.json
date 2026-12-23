@@ -30,7 +30,7 @@
   "Sunlight": "Sol",
   "Blocked (night/indoors)": "Bloqueado (noche/interior)",
   "The sun": "El sol",
-  "Boktai's cartridge has a light sensor: in BananaOS the sun level comes from the emulator's solar sensor setting (RetroArch core option 'Solar sensor level'). More sun = faster Gun del Sol recharge, but also overheating; at night and in shadow, use the solar bank and items.": "El cartucho de Boktai tiene un sensor de luz: en BananaOS el nivel de sol viene del ajuste del sensor solar del emulador (opción del core de RetroArch 'Solar sensor level'). Más sol = recarga más rápida del Gun del Sol, pero también sobrecalentamiento; de noche y en la sombra, usa el banco solar y los objetos.",
+  "Boktai's cartridge has a light sensor: in Aurora OS the sun level comes from the emulator's solar sensor setting (RetroArch core option 'Solar sensor level'). More sun = faster Gun del Sol recharge, but also overheating; at night and in shadow, use the solar bank and items.": "El cartucho de Boktai tiene un sensor de luz: en Aurora OS el nivel de sol viene del ajuste del sensor solar del emulador (opción del core de RetroArch 'Solar sensor level'). Más sol = recarga más rápida del Gun del Sol, pero también sobrecalentamiento; de noche y en la sombra, usa el banco solar y los objetos.",
   "Sol & loans": "Sol y préstamos",
   "Solar bank": "Banco solar",
   "Solar stand": "Pedestal solar",

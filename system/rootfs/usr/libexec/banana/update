@@ -190,7 +190,7 @@ other_banana_card() {
 }
 one_card() {
     _o=$(other_banana_card) || return 0
-    fail "another BananaOS card is in the handheld ($_o): take it out, restart and try again"
+    fail "another Aurora OS card is in the handheld ($_o): take it out, restart and try again"
 }
 # one apply or switch at a time (Settings starts them; a second one over SSH, or a press that got through twice): a
 # second apply emptied the first one's unpacked package under it and wrote the same slot. The one that has to go says

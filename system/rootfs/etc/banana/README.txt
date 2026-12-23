@@ -1,4 +1,4 @@
-(This file comes with BananaOS and every update replaces it: keep notes of your own in another file.)
+(This file comes with Aurora OS and every update replaces it: keep notes of your own in another file.)
 BANANA
 ======
 Games go in roms/<system>: roms/nds for Nintendo DS (.nds, .zip or .7z), roms/gba, roms/snes, ...
@@ -32,7 +32,7 @@ name banana, password linux, until you change them in Settings > Network > File 
 login > Guest: no password, only on a network you trust). The second SD card, while it's in, is \\<address>\sd2.
 With a name and a password, the cards are also on SFTP with the same login, for FileZilla, WinSCP or a phone's
 file manager: sftp://<address> (port 22), the card in banana and the second card in sd2.
-DS saves from ROCKNIX beside the games (roms/nds/<game>.dsv) are taken when a game starts here and BananaOS has no save
+DS saves from ROCKNIX beside the games (roms/nds/<game>.dsv) are taken when a game starts here and Aurora OS has no save
 for it yet (so a save you delete here comes back from that file; delete or rename the .dsv too).
 
 Bluetooth: Settings > Network > Bluetooth switches it on (off at first: it costs battery), Bluetooth devices

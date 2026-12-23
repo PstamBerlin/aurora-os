@@ -250,7 +250,7 @@ echo PARTNAME=banana-root-b > "$OUT/twocards/sys/class/block/mmcblk2p3/uevent"
 before=$(sha256sum < "$OUT/twocards/dev/mmcblk0p2")
 P2=$(pkg twocards 0.5.4 y)
 run twocards apply "$P2" && bad "twocards: an apply with a second Banana card in the handheld went ahead"
-grep -q "another BananaOS card is in the handheld (/dev/mmcblk2)" "$OUT/twocards/run/update-status" ||
+grep -q "another Aurora OS card is in the handheld (/dev/mmcblk2)" "$OUT/twocards/run/update-status" ||
     bad "twocards: the status doesn't say why: $(cat "$OUT/twocards/run/update-status" 2>/dev/null)"
 [ "$(sha256sum < "$OUT/twocards/dev/mmcblk0p2")" = "$before" ] || bad "twocards: slot a's root was written with two cards in"
 [ "$(cat "$OUT/twocards/boot/a/Image")" = kernel-a-old ] || bad "twocards: slot a's kernel was written with two cards in"

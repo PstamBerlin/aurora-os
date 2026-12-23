@@ -965,7 +965,7 @@ namespace
 		if (model.find("Plus") != std::string::npos) return "RG DS Plus";
 		if (model.find("RG") != std::string::npos || model.find("DS") != std::string::npos) return "RG DS";
 		char h[64] = {}; gethostname(h, sizeof h - 1);
-		return h[0] ? h : "BananaOS";
+		return h[0] ? h : "Aurora OS";
 	}
 	int pair(const std::string& addr, const std::string& codeIn, bool romm)
 	{

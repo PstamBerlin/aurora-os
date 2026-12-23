@@ -109,7 +109,7 @@ namespace banana
 		// (an older BananaOS, after a fall back to the other slot, reads only these: the screen the table goes on)
 		int s = tableScreen();
 		const Cal& cl = s >= 0 ? cal[s] : cal[0];
-		fprintf(f, "# For an older BananaOS, which corrects one screen:\n"
+		fprintf(f, "# For an older Aurora OS, which corrects one screen:\n"
 			"screen = %s\nred = %.2f\ngreen = %.2f\nblue = %.2f\ngamma = %.2f\nbrightness = %.2f\nblack = %.3f\n",
 			s == 0 ? "top" : s == 1 ? "bottom" : "none", cl.red, cl.green, cl.blue, cl.gamma, cl.bright, cl.black);
 		bool ok = fflush(f) == 0 && fsync(fileno(f)) == 0;
