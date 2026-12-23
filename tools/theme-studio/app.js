@@ -802,7 +802,7 @@
   function iconSystems() {
     const out = ENGINE && ENGINE.ready() ? ENGINE.systems()
       : S.SYSTEM_IDS.map((id) => ({ id: id, name: id, icon: "" })).concat([{ id: "favorites", name: "Favorites", icon: "" }, { id: "recently-played", name: "Recently played", icon: "" }, { id: "search", name: "Search", icon: "" }]);
-    (state.systemIds || []).forEach((id) => { if (!out.some((x) => x.id === id)) out.push({ id: id, name: id, icon: "" }); });
+    systemIds().forEach((id) => { if (!out.some((x) => x.id === id)) out.push({ id: id, name: id, icon: "" }); });
     Object.keys(state.theme.icons || {}).forEach((id) => { if (!out.some((x) => x.id === id)) out.push({ id: id, name: id + "  (not a system Banana knows)", icon: "", unknown: true }); });
     return out;
   }
