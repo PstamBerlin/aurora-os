@@ -113,7 +113,27 @@ def icons(atlas1, atlas2):
                 desk[y][x] = (77, 232, 232) if d > 49 else (31, 39, 69)
     rect(desk, 21, 16, 2, 6, ink)
     rect(desk, 21, 20, 5, 2, ink)
-    return {"Little One.nds": one, "Little One 2.nds": two, "Blocks.nds": blocks, "Blocks 3D.nds": deep, "Desk.nds": desk}
+    moon = canvas(navy)
+    disc = lambda cx, cy, r, c: [rect(moon, x, y, 1, 1, c) for y in range(32) for x in range(32)
+                                 if (x + .5 - cx) ** 2 + (y + .5 - cy) ** 2 <= r * r]
+    teal, pink, gold, pale = (104, 232, 200), (255, 120, 180), (255, 216, 107), (214, 210, 255)
+    rect(moon, 9, 7, 2, 6, teal)                    # Bloop's antennae
+    rect(moon, 17, 7, 2, 6, teal)
+    disc(9.5, 6.5, 2, pink)
+    disc(18.5, 6.5, 2, gold)
+    disc(14, 20, 10, teal)
+    for x in (10, 18):                              # eyes shut with laughing
+        for dx, dy in ((-2, 1), (-1, 0), (0, 0), (1, 1)):
+            rect(moon, x + dx, 17 + dy, 1, 2, navy)
+    for x, y, w in ((10, 22, 9), (11, 23, 7), (12, 24, 5), (13, 25, 3)):
+        rect(moon, x, y, w, 1, navy)                # a big open smile
+    rect(moon, 13, 25, 3, 1, pink)
+    for x in (6, 21):
+        rect(moon, x, 21, 2, 2, pink)               # cheeks
+    disc(26, 8, 5.3, pale)                          # the moon
+    disc(24.5, 6.5, 1.1, (150, 140, 210))
+    disc(28, 10, 1, (150, 140, 210))
+    return {"Moon & Bloop.nds": moon, "Little One.nds": one, "Little One 2.nds": two, "Blocks.nds": blocks, "Blocks 3D.nds": deep, "Desk.nds": desk}
 
 
 def crc16(data):

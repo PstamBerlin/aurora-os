@@ -3033,6 +3033,9 @@ int main(int argc, char** argv)
 	bottomReload();
 
 	// Aurora OS's home screen (aurora/front.h): in front of the menu unless settings.conf says aurora_home = off
+	// (there from the start, so they're found on the card: put your own pictures in)
+	mkdir((o.data + "/icons").c_str(), 0755);
+	mkdir((o.data + "/pictures").c_str(), 0755);
 	aurora::Front front(o.assets + "/../themes/aurora", o.data + "/aurora-home.txt", be.width(), be.height(),
 		getConfValue(o.data + "/settings.conf", "aurora_home", "on") != "off");
 	std::map<std::string, aurora::Picture> frontIcons;
@@ -3058,6 +3061,7 @@ int main(int argc, char** argv)
 				aurora::Item it;
 				it.key = g.path; it.title = g.title; it.seconds = g.seconds; it.icon = icon->second;
 				it.system = ext == "nds" ? "DS" : "3DS";
+				aurora::customArt(o.data, g.path, it);	// (not kept like the file's own icon: you may change it)
 				items.push_back(std::move(it));
 			}
 		}

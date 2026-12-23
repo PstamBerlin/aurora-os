@@ -21,6 +21,7 @@ struct Item
 	std::string title, system;	// system: "DS", "3DS", "" for the folder
 	long seconds = 0;		// played
 	Picture icon;
+	Picture backdrop;	// your own picture for the top screen, or empty
 	bool folder = false;
 };
 
@@ -33,6 +34,10 @@ struct Action
 };
 
 struct Status { std::string date, clock; int battery = -1; bool charging = false; std::string notice; };	// notice: a line shown over the top screen
+
+// Your own pictures from the card: <dir>/icons/<the game file's name>.png (or .jpg) takes the icon's place,
+// <dir>/pictures/<name>.png fills the top screen while that game is chosen. A missing or broken one changes nothing.
+void customArt(const std::string& dir, const std::string& game, Item& item);
 
 class Home
 {

@@ -81,6 +81,63 @@ std::vector<uint32_t> points(const std::string& s)
 	return out;
 }
 
+// the middle of a picture cut to w:h, averaged down to at most w x h (a photo sampled pixel by pixel flickers)
+Picture fit(const Picture& p, int w, int h)
+{
+	Picture out;
+	if (p.empty()) return out;
+	int cw = std::min(p.w, std::max(1, (int)((long long)p.h * w / h))), ch = std::min(p.h, std::max(1, (int)((long long)p.w * h / w)));
+	int ox = (p.w - cw) / 2, oy = (p.h - ch) / 2;
+	out.w = std::min(w, cw); out.h = std::min(h, ch);
+	out.px.resize((size_t)out.w * out.h);
+	for (int y = 0; y < out.h; y++)
+		for (int x = 0; x < out.w; x++)
+		{
+			int x0 = ox + (long long)x * cw / out.w, x1 = ox + (long long)(x + 1) * cw / out.w;
+			int y0 = oy + (long long)y * ch / out.h, y1 = oy + (long long)(y + 1) * ch / out.h;
+			unsigned long long a = 0, r = 0, g = 0, b = 0, n = 0;
+			for (int v = y0; v < y1; v++)
+				for (int u = x0; u < x1; u++, n++)
+				{
+					uint32_t q = p.px[(size_t)v * p.w + u], qa = q >> 24;
+					a += qa; r += (q >> 16 & 255) * qa; g += (q >> 8 & 255) * qa; b += (q & 255) * qa;
+				}
+			out.px[(size_t)y * out.w + x] = a ? (uint32_t)(a / n) << 24 | (uint32_t)(r / a) << 16 | (uint32_t)(g / a) << 8 | (uint32_t)(b / a) : 0;
+		}
+	return out;
+}
+
+Picture image(const std::string& path)
+{
+	Picture p;
+	int w, h, n;
+	// a huge picture would take the handheld's memory with it
+	if (!stbi_info(path.c_str(), &w, &h, &n) || (long long)w * h > 16000000) return p;
+	unsigned char* d = stbi_load(path.c_str(), &w, &h, &n, 4);
+	if (!d) return p;
+	p.w = w; p.h = h; p.px.resize((size_t)w * h);
+	for (size_t i = 0; i < p.px.size(); i++) p.px[i] = (uint32_t)d[i * 4 + 3] << 24 | d[i * 4] << 16 | d[i * 4 + 1] << 8 | d[i * 4 + 2];
+	stbi_image_free(d);
+	return p;
+}
+
+}
+
+void customArt(const std::string& dir, const std::string& game, Item& item)
+{
+	size_t slash = game.rfind('/');
+	std::string name = slash == std::string::npos ? game : game.substr(slash + 1);
+	name = name.substr(0, name.rfind('.'));
+	for (const char* ext : {".png", ".jpg"})
+	{
+		Picture p = fit(image(dir + "/icons/" + name + ext), 192, 192);
+		if (!p.empty()) { item.icon = std::move(p); break; }
+	}
+	for (const char* ext : {".png", ".jpg"})
+	{
+		Picture p = fit(image(dir + "/pictures/" + name + ext), 640, 480);
+		if (!p.empty()) { item.backdrop = std::move(p); break; }
+	}
 }
 
 struct Home::Art
@@ -89,17 +146,6 @@ struct Home::Art
 	FT_Library ft = nullptr;
 	FT_Face bold = nullptr, heavy = nullptr;
 
-	static Picture image(const std::string& path)
-	{
-		Picture p;
-		int w, h, n;
-		unsigned char* d = stbi_load(path.c_str(), &w, &h, &n, 4);
-		if (!d) return p;
-		p.w = w; p.h = h; p.px.resize((size_t)w * h);
-		for (size_t i = 0; i < p.px.size(); i++) p.px[i] = (uint32_t)d[i * 4 + 3] << 24 | d[i * 4] << 16 | d[i * 4 + 1] << 8 | d[i * 4 + 2];
-		stbi_image_free(d);
-		return p;
-	}
 	void background(Canvas& c, const Picture& p)
 	{
 		for (int y = 0; y < c.h; y++)
@@ -151,8 +197,8 @@ struct Home::Art
 
 Home::Home(const std::string& assets) : art(new Art)
 {
-	art->topBg = Art::image(assets + "/top.jpg");
-	art->bottomBg = Art::image(assets + "/bottom.jpg");
+	art->topBg = image(assets + "/top.jpg");
+	art->bottomBg = image(assets + "/bottom.jpg");
 	if (!FT_Init_FreeType(&art->ft))
 	{
 		if (FT_New_Face(art->ft, (assets + "/fonts/Manrope-Bold.ttf").c_str(), 0, &art->bold)) art->bold = nullptr;
@@ -336,7 +382,16 @@ Action Home::touchUp(float x, float y, double now)
 void Home::drawTop(Canvas& c, const Status& s)
 {
 	Pen p(c);
-	art->background(c, art->topBg);
+	const Item* mine = !list.empty() && !list[sel].backdrop.empty() ? &list[sel] : nullptr;
+	art->background(c, mine ? mine->backdrop : art->topBg);
+	// darkened above and below, so the words can be read on any picture
+	if (mine)
+		for (int y = 0; y < c.h; y++)
+		{
+			float v = y * H / c.h, dark = v < 70 ? 1 - v / 70 : v > 250 ? std::min(1.f, (v - 250) / 90) : 0;
+			if (dark > 0)
+				for (int x = 0; x < c.w; x++) blend(c.px[(size_t)y * c.w + x], 0xc00b0818, dark);
+		}
 	art->text(c, art->bold, s.date, 22, 14, 20, SUB);
 	art->text(c, art->heavy, s.clock, W / 2, 12, 24, INK, 1);
 	if (s.battery >= 0) art->text(c, art->bold, (s.charging ? "+ " : "") + std::to_string(s.battery) + "%", W - 22, 14, 20, SUB, 2);
@@ -355,7 +410,8 @@ void Home::drawTop(Canvas& c, const Status& s)
 	}
 	const Item& it = list[sel];
 	const float size = 192, x = (W - size) / 2, y = 80;
-	if (it.folder)
+	if (mine) {}	// your picture has the screen to itself
+	else if (it.folder)
 	{
 		p.box(x, y, size, size, 36, 0x22ffffff);
 		p.box(x + 40, y + 58, 52, 30, 8, INK);
