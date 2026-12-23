@@ -24,6 +24,8 @@ SRC += src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
 # (Aurora OS's own menu, aurora-menu: its own program, with the home screen's drawing)
 AMENU_SRC = src/menu/main.cpp src/menu/screen.cpp src/menu/buttons.cpp src/menu/shell.cpp src/menu/system.cpp src/menu/wifi.cpp \
 	src/menu/files.cpp src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
+# (Aurora OS's 3DS player, aurora-3ds-play: a libretro core on both panels with the GPU)
+A3DS_SRC = src/threeds/host.cpp src/threeds/pause.cpp src/menu/system.cpp src/aurora/home.cpp src/aurora/gameicon.cpp
 PKGS = freetype2 libdrm zlib
 UI_COMMON_FLAGS = -Isrc -I$(RC)/include $(shell $(PKG_CONFIG) --cflags $(PKGS) 2>/dev/null)
 UI_LIBS = $(shell $(PKG_CONFIG) --libs $(PKGS))
@@ -125,6 +127,12 @@ libasound_module_pcm_banana_eq.so: src/eq/pcm_banana_eq.c src/eq/eq.h
 
 host:
 	$(MAKE) ALSA=0 banana-ui
+
+aurora-3ds-play: $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(A3DS_SRC))
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ $(shell $(PKG_CONFIG) --libs freetype2 libdrm egl glesv2 gbm alsa) -ldl
+
+tests/aurora-3ds-test: tests/aurora-3ds-test.cpp $(addprefix $(OBJ_DIR)/,src/threeds/pause.o src/menu/system.o src/aurora/home.o src/aurora/gameicon.o) src/threeds/pause.h
+	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/aurora-3ds-test.cpp $(filter %.o,$^) $(UI_LIBS)
 
 aurora-menu: $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(AMENU_SRC))
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ $(shell $(PKG_CONFIG) --libs freetype2 libdrm)
@@ -245,6 +253,7 @@ tests/arcade-tile-test: tests/arcade-tile-test.cpp $(LIB_TEST_OBJS) src/library.
 install:
 	install -D -m 755 banana-ui $(DESTDIR)/usr/bin/banana-ui
 	install -D -m 755 aurora-menu $(DESTDIR)/usr/bin/aurora-menu
+	install -D -m 755 aurora-3ds-play $(DESTDIR)/usr/bin/aurora-3ds-play
 	install -D -m 755 banana-leaseshim.so $(DESTDIR)/usr/lib/banana/banana-leaseshim.so
 	install -D -m 755 libasound_module_pcm_banana_eq.so $(DESTDIR)/usr/lib/alsa-lib/libasound_module_pcm_banana_eq.so
 	# (the speaker EQ's profiles measured for a handheld: <board>.txt, /etc/banana/board's name)
@@ -355,5 +364,5 @@ tests/soft-base-test: tests/soft-base-test.cpp $(OBJ_DIR)/src/soft.o src/soft.h
 tests/nds-logic-test: tests/nds-logic-test.cpp $(OBJ_DIR)/src/nds/logic.o $(OBJ_DIR)/src/nds/session.o $(NDS_RAM_OBJ) $(wildcard src/nds/*.h)
 	$(CXX) $(CXXFLAGS) -Isrc -o $@ tests/nds-logic-test.cpp $(OBJ_DIR)/src/nds/logic.o $(OBJ_DIR)/src/nds/session.o $(NDS_RAM_OBJ)
 
--include $(patsubst %.cpp,$(OBJ_DIR)/%.d,$(AMENU_SRC))
+-include $(patsubst %.cpp,$(OBJ_DIR)/%.d,$(AMENU_SRC) $(A3DS_SRC))
 -include $(patsubst %.o,%.d,$(UI_OBJ) $(SYNC_OBJ) $(OBJ_DIR)/src/scrape.o $(OBJ_DIR)/src/bshare.o $(OBJ_DIR)/src/sound-a0.o $(OBJ_DIR)/src/sound-a1.o $(FETCH_OBJ))

@@ -27,7 +27,7 @@ jobs:
         with:
           fetch-depth: 0  # tools/systems-history.sh --check reads every earlier systems.conf from git
       - name: Packages
-        run: sudo apt-get update && sudo apt-get install -y libfreetype-dev libdrm-dev libasound2-dev zlib1g-dev imagemagick g++-aarch64-linux-gnu libcurl4-openssl-dev libssh2-1-dev libssl-dev cmake shellcheck python3-jsonschema
+        run: sudo apt-get update && sudo apt-get install -y libfreetype-dev libdrm-dev libasound2-dev libegl-dev libgles-dev libgbm-dev zlib1g-dev imagemagick g++-aarch64-linux-gnu libcurl4-openssl-dev libssh2-1-dev libssl-dev cmake shellcheck python3-jsonschema
       # ui/tests/scrape-test.sh and ui/tests/run.sh read a picture to raw rgb with ImageMagick 7's `magick`. Ubuntu
       # 24.04's `imagemagick` package is ImageMagick 6, which has no `magick` binary: the probe raises
       # FileNotFoundError and `make test` fails before any later step runs (main has been red since 2026-11-24).
@@ -84,7 +84,7 @@ jobs:
         run: make theme-studio
       - name: banana-ui with ALSA
         run: |
-          make -j"$(nproc)" -C ui banana-ui aurora-menu tests/sound-reload-test
+          make -j"$(nproc)" -C ui banana-ui aurora-menu aurora-3ds-play tests/sound-reload-test
           timeout 15s ui/tests/sound-reload-test
       - name: bananad (native and aarch64)
         run: |

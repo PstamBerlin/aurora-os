@@ -48,6 +48,7 @@ sh "$HERE/tests/systems-merge.sh" || fail=1
 mkdir -p "$OUT/aurora"
 make -s -C "$HERE" tests/aurora-home-test >/dev/null && "$HERE/tests/aurora-home-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora" "$HERE/../system/rootfs/usr/share/aurora/games" "$OUT/aurora/" || { echo "FAIL Aurora OS's home screen"; fail=1; }
 make -s -C "$HERE" tests/aurora-menu-test >/dev/null && "$HERE/tests/aurora-menu-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora" "$OUT/aurora/" || { echo "FAIL Aurora OS's own menu"; fail=1; }
+make -s -C "$HERE" tests/aurora-3ds-test >/dev/null && "$HERE/tests/aurora-3ds-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora" "$OUT/aurora/" || { echo "FAIL Aurora OS's 3DS player"; fail=1; }
 sh "$HERE/../tools/systems-history.sh" --check || fail=1
 # the Save Mover puts each save where the card's sync and emulators look (node, when there is one)
 if command -v node >/dev/null; then node "$HERE/tests/save-mover-test.js" > "$OUT/save-mover-test.log" 2>&1 || { echo "FAIL the Save Mover: $(grep FAIL "$OUT/save-mover-test.log" | head -3)"; fail=1; }

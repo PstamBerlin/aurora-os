@@ -15,6 +15,17 @@ L=$1
 # emulator, Peel 3DS's emulator part in /usr/share/aurora-3ds (package aurora-3ds), or with the Peel 3DS app's newer
 # one when it is installed from the Store; the saves and settings stay in /data/peel either way
 case "$L" in *.sh) ;; *)
+    # Aurora OS's own 3DS player (both screens, its pause menu), on trial: only with the file
+    # banana/try-aurora-3ds on the card. If it can't run the game, Peel's starts it as before.
+    A=/usr/share/aurora-3ds/runtime
+    if [ -e /data/banana/try-aurora-3ds ] && [ -x /usr/bin/aurora-3ds-play ] && [ -f "$A/azahar_libretro.so" ]; then
+        mkdir -p /data/peel/system /data/peel/save /data/peel/mesa
+        if LD_LIBRARY_PATH="$A/mesa" GBM_BACKENDS_PATH="$A/mesa/gbm" MESA_SHADER_CACHE_DIR=/data/peel/mesa \
+            PEEL_GL_FS_CONFIG_HOIST=1 PEEL_GL_VS_DIRECT_UNIFORMS=1 PEEL_GL_KEEP_ATTACHMENTS=1 PEEL_GL_VERTEX_CACHE=1 \
+            PEEL_GL_VS_STRAIGHT_JUMPS=1 PEEL_GL_RENDER_PACE=auto AZAHAR_GL_ASYNC_SHADERS=2 PAN_JM_OVERLAP=1 \
+            /usr/bin/aurora-3ds-play "$A/azahar_libretro.so" "$L"; then exit 0; fi
+        echo "run-3ds: Aurora OS's player failed, starting Peel's" >&2
+    fi
     P=/data/store/apps/peel3ds
     [ -x "$P/run-peel" ] || P=/usr/share/aurora-3ds
     if [ ! -x "$P/run-peel" ]; then
