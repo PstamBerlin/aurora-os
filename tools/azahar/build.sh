@@ -12,6 +12,8 @@ curl -fL -o "$W/src.tar.gz" "https://github.com/ievy3/Peel/releases/download/v$V
 echo "$SHA  $W/src.tar.gz" | sha256sum -c -
 mkdir "$W/peel"
 tar -xzf "$W/src.tar.gz" -C "$W/peel"
+# (Peel's scripts call the folder test-device, the name it has in Peel's repository: docs/BUILD.md)
+cp -a "$W/peel/standalone" "$W/peel/test-device"
 bash "$W/peel/tools/setup-ubuntu.sh" cmake ninja-build
 # the script builds the Vulkan core after the OpenGL one, in a last "( ... )" of its own: left out
 sed -i '/^($/,$d' "$W/peel/standalone/state/build-core.sh"
