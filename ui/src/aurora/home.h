@@ -40,6 +40,8 @@ struct Status { std::string date, clock; int battery = -1; bool charging = false
 // Your own pictures from the card: <dir>/icons/<the game file's name>.png (or .jpg) takes the icon's place,
 // <dir>/pictures/<name>.png fills the top screen while that game is chosen. A missing or broken one changes nothing.
 void customArt(const std::string& dir, const std::string& game, Item& item);
+// the cover the card has for a game (<its folder>/media/box/<name>.png or .jpg), for one with no icon of its own
+void boxArt(const std::string& game, Item& item);
 
 struct Art;	// (draw.h)
 

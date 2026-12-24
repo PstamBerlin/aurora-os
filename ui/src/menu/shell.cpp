@@ -48,6 +48,7 @@ std::vector<aurora::Item> games(const std::vector<std::string>& folders, const S
 			it.icon = aurora::readGameInfo(it.key).icon;
 			it.seconds = sys.played(it.key);
 			aurora::customArt(sys.card(), it.key, it);
+			aurora::boxArt(it.key, it);
 			out.push_back(std::move(it));
 		}
 		closedir(d);
@@ -89,6 +90,7 @@ static void addConsoleGames(const System& sys, std::vector<aurora::Item>& out)
 				it.system = it.group = c.name;
 				it.seconds = sys.played(it.key);
 				aurora::customArt(sys.card(), it.key, it);
+			aurora::boxArt(it.key, it);
 				out.push_back(std::move(it));
 			}
 		}

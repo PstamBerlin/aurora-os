@@ -156,6 +156,16 @@ int main(int argc, char** argv)
 		const aurora::Item* folder = nullptr;
 		for (auto& i : sh.home().items()) if (i.key == "dir:Game Boy Advance") folder = &i;
 		CHECK(folder && sh.home().items().size() == 5);	// two games, the console's folder, Files, Settings
+		// its cover from the card, when there is one
+		mkdir((root + "/data/roms/gba/media").c_str(), 0755);
+		mkdir((root + "/data/roms/gba/media/box").c_str(), 0755);
+		aurora::Item art;
+		aurora::boxArt(root + "/data/roms/gba/My own.gba", art);
+		CHECK(art.icon.empty());
+		std::ifstream from(assets + "/bottom.jpg", std::ios::binary);
+		std::ofstream(root + "/data/roms/gba/media/box/My own.jpg", std::ios::binary) << from.rdbuf();
+		aurora::boxArt(root + "/data/roms/gba/My own.gba", art);
+		CHECK(!art.icon.empty());
 		unlink((root + "/data/roms/gba/My own.gba").c_str());
 		sh.reload();
 		CHECK(sh.home().items().size() == 4);

@@ -67,6 +67,19 @@ void customArt(const std::string& dir, const std::string& game, Item& item)
 	}
 }
 
+void boxArt(const std::string& game, Item& item)
+{
+	const size_t slash = game.rfind('/');
+	if (!item.icon.empty() || slash == std::string::npos) return;
+	std::string name = game.substr(slash + 1);
+	name = name.substr(0, name.rfind('.'));
+	for (const char* ext : {".png", ".jpg"})
+	{
+		Picture p = fit(image(game.substr(0, slash) + "/media/box/" + name + ext), 192, 192);
+		if (!p.empty()) { item.icon = std::move(p); return; }
+	}
+}
+
 Home::Home(const std::string& assets) : art(new Art(assets)) {}
 
 Home::~Home() = default;
