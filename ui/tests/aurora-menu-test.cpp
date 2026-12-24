@@ -7,6 +7,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include "../src/menu/shell.h"
+#include "../src/aurora/draw.h"
 #define STB_IMAGE_IMPLEMENTATION
 #include "../third_party/stb_image.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
@@ -204,6 +205,15 @@ int main(int argc, char** argv)
 		CHECK(sys.fastGames() && read("/data/banana/settings.conf").find("theme = x") != std::string::npos);
 		press(sh, Key::Down); press(sh, Key::A); CHECK(sh.page() == Shell::Power);	// Turn off
 		sh.key(Key::B); CHECK(sh.page() == Shell::Settings);
+		// the clock's time zone, the menu's sounds and the look: each press goes on to the next one, kept in settings.conf
+		press(sh, Key::Right); press(sh, Key::A);	// Time zone
+		CHECK(read("/data/banana/settings.conf").find("timezone = CET-1CEST") != std::string::npos);
+		press(sh, Key::Down); press(sh, Key::A);	// Look
+		CHECK(sys.setting("aurora_look", "") == "-frost" && aurora::lookName() == "-frost");
+		shot(sh, "settings-frost");
+		press(sh, Key::A); CHECK(aurora::lookName().empty());
+		press(sh, Key::Left); press(sh, Key::A); CHECK(sys.setting("sounds", "") == "quiet");	// Menu sounds
+		press(sh, Key::Up);	// back on Turn off
 
 		// Wi-Fi: off, on, then join a network with a password typed on the keyboard
 		press(sh, Key::Up, 2); press(sh, Key::A);
@@ -243,7 +253,7 @@ int main(int argc, char** argv)
 		menu::Bluetooth& bt = sh.bluetooth();
 		press(sh, Key::Down, 9); press(sh, Key::Right, 9); press(sh, Key::A);	// Settings, the home screen's last
 		CHECK(sh.page() == Shell::Settings);
-		press(sh, Key::Down, 9); press(sh, Key::Up, 1); press(sh, Key::Right); press(sh, Key::A);
+		press(sh, Key::Down, 9); press(sh, Key::Up, 2); press(sh, Key::Right); press(sh, Key::A);
 		CHECK(sh.page() == Shell::Devices && bt.devices().empty() && !sys.bluetoothOn());
 		press(sh, Key::A); CHECK(sys.bluetoothOn());
 		wait(sh, now); wait(sh, now);

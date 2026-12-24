@@ -28,7 +28,7 @@ int percentAt(float x) { return std::max(0, std::min(100, (int)((x - 40) / (W - 
 
 Prefs::Prefs(const std::string& assets, bool own) : art(new Art(assets)), own(own)
 {
-	if (own) tiles = {{"Sleep after", ""}, {"Closing the lid", ""}, {"Wi-Fi", ""}, {"Updates", ""}, {"Game speed", ""}, {"Bluetooth", "Bluetooth"}, {"Turn off", "power"}};
+	if (own) tiles = {{"Sleep after", ""}, {"Closing the lid", ""}, {"Wi-Fi", ""}, {"Updates", ""}, {"Game speed", ""}, {"Bluetooth", "Bluetooth"}, {"Turn off", "power"}, {"Time zone", ""}, {"Menu sounds", ""}, {"Look", ""}};
 	// (in BananaOS's menu: a tile for each of its groups too, "*": its grid of groups)
 	else tiles = {{"Sleep after", ""}, {"Closing the lid", ""}, {"Wi-Fi", ""}, {"Updates", ""}, {"Nintendo DS", "Nintendo DS"},
 		{"Other systems", "Other systems"}, {"Look & sound", "Look & sound"}, {"Sleep & power", "Sleep & power"},
@@ -78,6 +78,9 @@ Change Prefs::press(int which)
 	{
 		const Tile& t = tiles[which - 2];
 		if (t.section[0]) return {Change::Open, 0, t.section};
+		if (own && which == 9) { values.zone = (values.zone + 1) % (int)std::size(ZONES); return {Change::Zone, values.zone, ""}; }
+		if (own && which == 10) { values.sounds = (values.sounds + 1) % (int)std::size(SOUND_LEVELS); return {Change::Sounds, values.sounds, ""}; }
+		if (own && which == 11) { values.look = (values.look + 1) % (int)std::size(LOOKS); return {Change::Look, values.look, ""}; }
 		if (which == 6) { values.fast = !values.fast; return {Change::Speed, values.fast, ""}; }
 	}
 	return {};
@@ -226,6 +229,8 @@ void Prefs::drawTop(Canvas& c, const Status& s)
 	std::string what = sel == 0 ? "How bright both screens are" : sel == 1 ? "How loud everything is" :
 		sel == 2 ? "Left alone this long, it goes to sleep" : sel == 3 ? "What closing the lid does" :
 		name == "Game speed" ? "Fast: games run at full power and use more battery" :
+		name == "Time zone" ? "Which clock the menu shows" : name == "Menu sounds" ? "The clicks and chimes of the menu" :
+		name == "Look" ? "The picture behind both screens" :
 		name == "All settings" ? "Every setting there is" : name == "Turn off" ? (own ? "Turn off or restart" : "Sleep, restart or shut down") : name;
 	art->text(c, art->bold, what, W / 2, 232, 22, SUB, 1, W - 60);
 	art->text(c, art->bold, s.notice.empty() ? "L / R brightness     A choose     B back     Y power" : s.notice, W / 2, 420, 18, SUB, 1, W - 60);
@@ -279,6 +284,9 @@ void Prefs::drawBottom(Canvas& c)
 		if (i == 2) value = values.sleepMinutes ? std::to_string(values.sleepMinutes) + " min" : "Never";
 		if (i == 3) value = values.lidSleeps ? "Sleeps" : "Nothing";
 		if (own && i == 6) value = values.fast ? "Fast" : "Normal";
+		if (own && i == 9) value = ZONES[values.zone].name;
+		if (own && i == 10) value = SOUND_LEVELS[values.sounds].name;
+		if (own && i == 11) value = LOOKS[values.look].name;
 		art->text(c, art->heavy, tiles[i - 2].name, x + 18, y + 11, 19, INK);
 		if (!value.empty()) art->text(c, art->bold, value, x + w - 18, y + 12, 17, SUB, 2);
 	}

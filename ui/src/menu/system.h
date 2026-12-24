@@ -66,6 +66,8 @@ public:
 	void setSleepMinutes(int m) const;
 	bool lidSleeps() const;
 	void setLidSleeps(bool on) const;
+	std::string setting(const std::string& key, const std::string& otherwise) const;	// one of settings.conf's
+	void setSetting(const std::string& key, const std::string& value) const;
 	bool fastGames() const;
 	void setFastGames(bool on) const;
 	bool wifiOn() const;

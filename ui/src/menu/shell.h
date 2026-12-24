@@ -60,6 +60,7 @@ private:
 	Do choose(int row);
 	void openSettings();
 	void openPower();
+	void useZone();
 };
 
 }

@@ -219,6 +219,9 @@ void System::setSleepMinutes(int m) const { bananad("autosleep_minutes", std::to
 bool System::lidSleeps() const { return bananadGet(*this, "lid_sleep", "yes") != "no"; }
 void System::setLidSleeps(bool on) const { bananad("lid_sleep", on ? "yes" : "no"); }
 
+std::string System::setting(const std::string& key, const std::string& otherwise) const { return getConf(card() + "/settings.conf", key, otherwise); }
+void System::setSetting(const std::string& key, const std::string& value) const { setConf(card() + "/settings.conf", key, value); }
+
 bool System::fastGames() const { return getConf(card() + "/settings.conf", "game_speed", "normal") == "fast"; }
 void System::setFastGames(bool on) const { setConf(card() + "/settings.conf", "game_speed", on ? "fast" : "normal"); }
 bool System::wifiOn() const { return getConf(card() + "/settings.conf", "wifi", "on") != "off"; }

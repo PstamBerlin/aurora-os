@@ -95,16 +95,19 @@ inline Picture image(const std::string& path)
 	return p;
 }
 
+// which background pictures: top<this>.jpg and bottom<this>.jpg ("" the usual Aurora)
+inline std::string& lookName() { static std::string n; return n; }
+
 struct Art
 {
 	Picture topBg, bottomBg;
+	std::string dir, shown;
 	FT_Library ft = nullptr;
 	FT_Face bold = nullptr, heavy = nullptr;
 
-	explicit Art(const std::string& assets)
+	explicit Art(const std::string& assets) : dir(assets)
 	{
-		topBg = image(assets + "/top.jpg");
-		bottomBg = image(assets + "/bottom.jpg");
+		backgrounds();
 		if (!FT_Init_FreeType(&ft))
 		{
 			if (FT_New_Face(ft, (assets + "/fonts/Manrope-Bold.ttf").c_str(), 0, &bold)) bold = nullptr;
@@ -113,8 +116,16 @@ struct Art
 	}
 	~Art() { if (ft) FT_Done_FreeType(ft); }
 	Art(const Art&) = delete;
+	void backgrounds()
+	{
+		shown = lookName();
+		topBg = image(dir + "/top" + shown + ".jpg");
+		bottomBg = image(dir + "/bottom" + shown + ".jpg");
+	}
+	// (p: topBg or bottomBg; read again first when the look was changed)
 	void background(Canvas& c, const Picture& p)
 	{
+		if (shown != lookName()) backgrounds();
 		for (int y = 0; y < c.h; y++)
 			for (int x = 0; x < c.w; x++)
 				c.px[(size_t)y * c.w + x] = p.empty() ? 0xff120c28u : p.px[(size_t)(y * p.h / c.h) * p.w + x * p.w / c.w];

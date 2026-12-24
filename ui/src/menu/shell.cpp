@@ -1,5 +1,7 @@
 #include "shell.h"
 #include <algorithm>
+#include <cstdlib>
+#include <ctime>
 #include <cctype>
 #include <cstdio>
 #include <dirent.h>
@@ -96,10 +98,19 @@ static void addConsoleGames(const System& sys, std::vector<aurora::Item>& out)
 		}
 }
 
+// the clock follows settings.conf's time zone, when it has one
+void Shell::useZone()
+{
+	const std::string tz = sys.setting("timezone", "");
+	if (!tz.empty()) { setenv("TZ", tz.c_str(), 1); tzset(); }
+}
+
 Shell::Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders)
 	: sys(sys), folders(folders), grid(assets), prefs(assets, true), net(sys, assets), card(sys, assets), blue(sys, assets),
 	  art(new aurora::Art(assets)), order(sys.card() + "/aurora-home.txt")
 {
+	useZone();
+	aurora::lookName() = aurora::LOOKS[aurora::choiceOf(aurora::LOOKS, sys.setting("aurora_look", ""))].value;
 	grid.load(order);
 	reload();
 }
@@ -126,6 +137,9 @@ void Shell::openSettings()
 	prefs.values.sleepMinutes = sys.sleepMinutes();
 	prefs.values.lidSleeps = sys.lidSleeps();
 	prefs.values.fast = sys.fastGames();
+	prefs.values.zone = aurora::choiceOf(aurora::ZONES, sys.setting("timezone", "UTC0"));
+	prefs.values.sounds = aurora::choiceOf(aurora::SOUND_LEVELS, sys.setting("sounds", "on"));
+	prefs.values.look = aurora::choiceOf(aurora::LOOKS, sys.setting("aurora_look", ""));
 	prefs.info.version = sys.version();
 	prefs.info.install.clear();
 	nextInfo = 0;
@@ -159,6 +173,12 @@ Do Shell::change(const Change& c)
 	case Change::Sleep: sys.setSleepMinutes(c.value); break;
 	case Change::Lid: sys.setLidSleeps(c.value); break;
 	case Change::Speed: sys.setFastGames(c.value); break;
+	case Change::Zone: sys.setSetting("timezone", aurora::ZONES[c.value].value); useZone(); break;
+	case Change::Sounds: sys.setSetting("sounds", aurora::SOUND_LEVELS[c.value].value); break;
+	case Change::Look:
+		sys.setSetting("aurora_look", aurora::LOOKS[c.value].value);
+		aurora::lookName() = aurora::LOOKS[c.value].value;
+		break;
 	case Change::Wifi:
 	{
 		sys.setWifiOn(c.value);

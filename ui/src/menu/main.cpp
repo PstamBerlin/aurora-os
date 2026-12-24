@@ -19,6 +19,10 @@
 #include "shell.h"
 #include "system.h"
 #include "../aurora/start.h"
+#include "../sound.h"
+#include "../../rnds/RndsUI.h"
+// the sound player takes a theme's own sounds from here: main() names Aurora's
+namespace rnds { ThemeFiles themeFiles; }
 // the picture reader the drawing uses, built into this program once (the old menu has its own copy)
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
@@ -134,13 +138,14 @@ static const char* env(const char* name, const char* otherwise)
 
 // The start-up animation, once after a boot (not again when the menu comes back from the old one). Any button or a
 // touch skips it.
-static void startUp(menu::Screen& screen, menu::Buttons& buttons, aurora::Canvas& top, aurora::Canvas& bottom)
+static void startUp(menu::Screen& screen, menu::Buttons& buttons, banana::Sound& sound, aurora::Canvas& top, aurora::Canvas& bottom)
 {
 	const char* const shown = "/run/banana/aurora-started";
 	if (access(shown, F_OK) == 0) return;
 	if (FILE* f = fopen(shown, "w")) fclose(f);
 	aurora::Art art("/usr/share/banana/themes/aurora");
 	const double from = seconds();
+	sound.play("insert");
 	bool skip = false;
 	while (!ending && !skip && seconds() - from < aurora::START_SECONDS)
 	{
@@ -186,7 +191,17 @@ int main()
 	buttons.open(touch);
 	aurora::Canvas top(screen.width(), screen.height()), bottom(screen.width(), screen.height());
 
-	startUp(screen, buttons, top, bottom);
+	const std::string wavs = "/usr/share/banana/themes/aurora/sounds/";
+	rnds::themeFiles.sounds = { { "scroll", wavs + "tick.wav" }, { "select", wavs + "pop.wav" }, { "back", wavs + "back.wav" }, { "insert", wavs + "insert.wav" } };
+	banana::Sound sound(wavs.substr(0, wavs.size() - 1));
+	auto loudness = [&] {
+		const std::string level = sys.setting("sounds", "on");
+		sound.enabled = level != "off";
+		sound.gain = level == "quiet" ? .4f : 1.f;
+	};
+	loudness();
+
+	startUp(screen, buttons, sound, top, bottom);
 
 	bool dirty = true, heard = false, confirmed = false, touching = false;
 	int held = -1, minute = -1;
@@ -228,14 +243,16 @@ int main()
 				if (e.type == menu::Event::Press)
 				{
 					d = shell.key(e.key);
+					sound.play(e.key == aurora::Key::B ? "back" : e.key == aurora::Key::A ? "select" : "scroll");
 					if (e.key <= aurora::Key::Right) { held = (int)e.key; repeatAt = now + .35; }
 				}
 				else if (e.type == menu::Event::Release) { if ((int)e.key == held) held = -1; }
 				else if (e.type == menu::Event::Start) d = shell.start();
-				else if (e.type == menu::Event::TouchDown) { touching = true; d = shell.touchDown(x, y, now); }
+				else if (e.type == menu::Event::TouchDown) { touching = true; d = shell.touchDown(x, y, now); sound.play("scroll"); }
 				else if (e.type == menu::Event::TouchMove) d = shell.touchMove(x, y, now);
 				else { touching = false; d = shell.touchUp(x, y, now); }
 				if (d != menu::Do::Nothing) what = d;
+				loudness();	// (Settings may have changed it)
 				dirty = true;
 			});
 		}
@@ -254,6 +271,7 @@ int main()
 			{
 				while (screen.busy()) { pollfd f = { screen.fd(), POLLIN, 0 }; if (poll(&f, 1, 100) <= 0) break; screen.events(); }
 				buttons.close();
+				sound.release();	// the game wants the speakers to itself
 				screen.close();	// the game draws the panels itself
 				const std::string why = play(sys, l, rom);
 				for (int tries = 0; !screen.open(env("BANANA_TOP", "DSI-2"), err) && tries < 100; tries++) usleep(50000);

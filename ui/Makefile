@@ -134,8 +134,9 @@ aurora-3ds-play: $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(A3DS_SRC))
 tests/aurora-3ds-test: tests/aurora-3ds-test.cpp $(addprefix $(OBJ_DIR)/,src/threeds/pause.o src/menu/system.o src/aurora/home.o src/aurora/gameicon.o) src/threeds/pause.h
 	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/aurora-3ds-test.cpp $(filter %.o,$^) $(UI_LIBS)
 
-aurora-menu: $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(AMENU_SRC))
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ $(shell $(PKG_CONFIG) --libs freetype2 libdrm)
+aurora-menu: $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(AMENU_SRC)) $(OBJ_DIR)/src/sound-a$(ALSA).o
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ $(shell $(PKG_CONFIG) --libs freetype2 libdrm) \
+		$(if $(filter 1,$(ALSA)),$(shell $(PKG_CONFIG) --libs alsa)) -lpthread
 
 tests/aurora-menu-test: tests/aurora-menu-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/menu/system.o src/menu/wifi.o src/menu/files.o src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/menu/shell.h src/menu/pages.h src/menu/system.h
 	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/aurora-menu-test.cpp $(filter %.o,$^) $(UI_LIBS)
