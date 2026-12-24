@@ -199,9 +199,10 @@ static bool openScreens()
 		if (format == GBM_FORMAT_XRGB8888) config = configs[i];
 	}
 	if (!config) return false;
-	const EGLint es[] = { EGL_CONTEXT_MAJOR_VERSION, 3, EGL_CONTEXT_MINOR_VERSION, 2, EGL_NONE };
+	// 3.1, as Peel asks: the Plus's graphics chip offers no 3.2 (the first try on it failed there)
+	const EGLint es[] = { EGL_CONTEXT_MAJOR_VERSION, 3, EGL_CONTEXT_MINOR_VERSION, 1, EGL_NONE };
 	context = eglCreateContext(display, config, EGL_NO_CONTEXT, es);
-	if (context == EGL_NO_CONTEXT) { fprintf(stderr, "aurora-3ds: no OpenGL ES 3.2\n"); return false; }
+	if (context == EGL_NO_CONTEXT) { fprintf(stderr, "aurora-3ds: no OpenGL ES 3.1 (EGL 0x%x)\n", eglGetError()); return false; }
 	for (Panel& p : panel)
 	{
 		p.surface = gbm_surface_create(gbm, W, H, GBM_FORMAT_XRGB8888, GBM_BO_USE_SCANOUT | GBM_BO_USE_RENDERING);
@@ -626,6 +627,7 @@ int main(int argc, char** argv)
 
 	if (!loadCore(argv[1])) return 1;
 	if (!openScreens()) { fprintf(stderr, "aurora-3ds: the screens couldn't be opened\n"); return 1; }
+	fprintf(stderr, "aurora-3ds: screens open, %dx%d, %s\n", W, H, (const char*)glGetString(GL_VERSION));
 	makeTargets();
 	openPads(env("BANANA_TOUCH", "fe5e0000.i2c"));
 
@@ -639,7 +641,9 @@ int main(int argc, char** argv)
 	retro_game_info info = {};
 	info.path = rom.c_str();
 	if (!core.load_game(&info)) { fprintf(stderr, "aurora-3ds: the core can't load %s\n", rom.c_str()); return 1; }
+	fprintf(stderr, "aurora-3ds: game loaded\n");
 	if (hw.context_reset) hw.context_reset();
+	fprintf(stderr, "aurora-3ds: graphics ready, starting\n");
 	retro_system_av_info av = {};
 	core.get_system_av_info(&av);
 	if (snd_pcm_open(&pcm, "default", SND_PCM_STREAM_PLAYBACK, SND_PCM_NONBLOCK) == 0)
