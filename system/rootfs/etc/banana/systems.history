@@ -2,6 +2,7 @@
 # systems-merge takes such a value on the card for the old default it is, so this image's value is used.
 # id<TAB>key<TAB>value
 3ds	ext	sh
+3ds	ext	sh 3ds cci 3dsx cxi
 arcade	perf	balanced
 cps1	perf	balanced
 cps2	perf	balanced
