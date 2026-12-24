@@ -1171,6 +1171,20 @@ check "$(r3 "$K3/Other.sh")" "0:launcher " "a launcher run-3ds doesn't read: run
 printf '#!/bin/sh\necho launcher >> "%s/ran"\nexec "$(dirname "$0")/pocket-native/run.sh" 0004000000099900\n' "$P3" > "$K3/Gone.sh"
 check "$(r3 "$K3/Gone.sh" | cut -d: -f2)" "launcher " "a game not in the kit's games folder: its launcher as it is too"
 
+echo "run-3ds: when Aurora OS's 3DS player fails, Peel's starts the game and the player's words are kept"
+A3=$T/a3ds; mkdir -p "$A3/data" "$A3/share/runtime" "$A3/share/x"
+: > "$A3/data/try-aurora-3ds"; : > "$A3/share/runtime/azahar_libretro.so"; : > "$A3/game.3ds"
+printf '#!/bin/sh\necho "no screens here"; exit ${PLAY_EXIT:-1}\n' > "$A3/play"
+printf '#!/bin/sh\necho peel >> "%s/ran"\n' "$A3" > "$A3/share/run-peel"
+chmod +x "$A3/play" "$A3/share/run-peel"
+sed -e "s|/data/banana|$A3/data|g" -e "s|/data/peel|$A3/peel|g" -e "s|/usr/share/aurora-3ds|$A3/share|g" \
+    -e "s|/usr/bin/aurora-3ds-play|$A3/play|g" -e "s|/data/store/apps/peel3ds|$A3/none|g" -e "s|/data/home|$A3/home|g" \
+    "$L/run-3ds" > "$A3/run-3ds"
+a3() { rm -f "$A3/ran"; sh "$A3/run-3ds" "$A3/game.3ds" >/dev/null 2>&1; echo "$?:$(cat "$A3/ran" 2>/dev/null)"; }
+check "$(a3)" "0:peel" "the player fails: Peel's runs the game"
+check "$(grep -c -e 'no screens here' -e 'ended with 1' "$A3/data/logs/aurora-3ds.log")" "2" "... what it said and its status are in aurora-3ds.log"
+check "$(PLAY_EXIT=0 a3)" "0:" "the player plays and ends: Peel's isn't started"
+
 echo "run-store-app: an app that ends with Mali's driver loaded gets Panfrost back for the menu (EasyPSP, 0.6.0)"
 SA=$T/sapp; mkdir -p "$SA/bin" "$SA/mod" "$SA/app"
 printf '#!/bin/sh\necho "rmmod $*" >> "%s/log"; rmdir "%s/mod/$1"\n' "$SA" "$SA" > "$SA/bin/rmmod"

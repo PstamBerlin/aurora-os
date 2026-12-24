@@ -18,13 +18,20 @@ case "$L" in *.sh) ;; *)
     # Aurora OS's own 3DS player (both screens, its pause menu), on trial: only with the file
     # banana/try-aurora-3ds on the card. If it can't run the game, Peel's starts it as before.
     A=/usr/share/aurora-3ds/runtime
-    if [ -e /data/banana/try-aurora-3ds ] && [ -x /usr/bin/aurora-3ds-play ] && [ -f "$A/azahar_libretro.so" ]; then
-        mkdir -p /data/peel/system /data/peel/save /data/peel/mesa
-        if LD_LIBRARY_PATH="$A/mesa" GBM_BACKENDS_PATH="$A/mesa/gbm" MESA_SHADER_CACHE_DIR=/data/peel/mesa \
-            PEEL_GL_FS_CONFIG_HOIST=1 PEEL_GL_VS_DIRECT_UNIFORMS=1 PEEL_GL_KEEP_ATTACHMENTS=1 PEEL_GL_VERTEX_CACHE=1 \
-            PEEL_GL_VS_STRAIGHT_JUMPS=1 PEEL_GL_RENDER_PACE=auto AZAHAR_GL_ASYNC_SHADERS=2 PAN_JM_OVERLAP=1 \
-            /usr/bin/aurora-3ds-play "$A/azahar_libretro.so" "$L"; then exit 0; fi
-        echo "run-3ds: Aurora OS's player failed, starting Peel's" >&2
+    # what our player said, kept in its own file: game.log is written anew at every start of any game
+    if [ -e /data/banana/try-aurora-3ds ]; then
+        AL=/data/banana/logs/aurora-3ds.log
+        mkdir -p /data/banana/logs /data/peel/system /data/peel/save /data/peel/mesa
+        if [ -x /usr/bin/aurora-3ds-play ] && [ -f "$A/azahar_libretro.so" ]; then
+            LD_LIBRARY_PATH="$A/mesa" GBM_BACKENDS_PATH="$A/mesa/gbm" MESA_SHADER_CACHE_DIR=/data/peel/mesa \
+                PEEL_GL_FS_CONFIG_HOIST=1 PEEL_GL_VS_DIRECT_UNIFORMS=1 PEEL_GL_KEEP_ATTACHMENTS=1 PEEL_GL_VERTEX_CACHE=1 \
+                PEEL_GL_VS_STRAIGHT_JUMPS=1 PEEL_GL_RENDER_PACE=auto AZAHAR_GL_ASYNC_SHADERS=2 PAN_JM_OVERLAP=1 \
+                /usr/bin/aurora-3ds-play "$A/azahar_libretro.so" "$L" > "$AL" 2>&1 && exit 0
+            echo "run-3ds: Aurora OS's player ended with $? on $L, starting Peel's" >> "$AL"
+        else
+            echo "run-3ds: Aurora OS's player or its core isn't in this image, starting Peel's" > "$AL"
+        fi
+        cat "$AL" >&2
     fi
     P=/data/store/apps/peel3ds
     [ -x "$P/run-peel" ] || P=/usr/share/aurora-3ds
