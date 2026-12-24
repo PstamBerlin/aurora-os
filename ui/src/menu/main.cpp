@@ -18,6 +18,7 @@
 #include "screen.h"
 #include "shell.h"
 #include "system.h"
+#include "../aurora/start.h"
 // the picture reader the drawing uses, built into this program once (the old menu has its own copy)
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
@@ -131,6 +132,35 @@ static const char* env(const char* name, const char* otherwise)
 	return v && *v ? v : otherwise;
 }
 
+// The start-up animation, once after a boot (not again when the menu comes back from the old one). Any button or a
+// touch skips it.
+static void startUp(menu::Screen& screen, menu::Buttons& buttons, aurora::Canvas& top, aurora::Canvas& bottom)
+{
+	const char* const shown = "/run/banana/aurora-started";
+	if (access(shown, F_OK) == 0) return;
+	if (FILE* f = fopen(shown, "w")) fclose(f);
+	aurora::Art art("/usr/share/banana/themes/aurora");
+	const double from = seconds();
+	bool skip = false;
+	while (!ending && !skip && seconds() - from < aurora::START_SECONDS)
+	{
+		if (!screen.busy())
+		{
+			aurora::drawStart(art, top, bottom, (float)(seconds() - from));
+			const uint32_t* const both[2] = { top.px.data(), bottom.px.data() };
+			screen.show(both);
+		}
+		std::vector<pollfd> p;
+		p.push_back({ screen.fd(), POLLIN, 0 });
+		for (int f : buttons.fds()) p.push_back({ f, POLLIN, 0 });
+		if (poll(p.data(), p.size(), 15) <= 0) continue;
+		if (p[0].revents & POLLIN) screen.events();
+		for (size_t i = 1; i < p.size(); i++)
+			if (p[i].revents & POLLIN)
+				buttons.read(p[i].fd, [&](const menu::Event& e) { if (e.type == menu::Event::Press || e.type == menu::Event::Start || e.type == menu::Event::TouchDown) skip = true; });
+	}
+}
+
 int main()
 {
 	// the power button's sleep (bananad) finds the menu by this name, and asks it to draw again with SIGUSR1
@@ -155,6 +185,8 @@ int main()
 	menu::Buttons buttons;
 	buttons.open(touch);
 	aurora::Canvas top(screen.width(), screen.height()), bottom(screen.width(), screen.height());
+
+	startUp(screen, buttons, top, bottom);
 
 	bool dirty = true, heard = false, confirmed = false, touching = false;
 	int held = -1, minute = -1;
