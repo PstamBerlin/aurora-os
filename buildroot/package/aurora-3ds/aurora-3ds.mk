@@ -8,7 +8,7 @@
 # 3DS games run straight from the home screen with no app. Only what plays a game with OpenGL (the default): the
 # frontend, Azahar's core, Peel's Mesa driver, run-peel and the files it reads. Left out: Peel's library app, its fonts
 # and pictures, and the Vulkan core and Mali driver (experimental in Peel, ~100 MB: more than the system slot has).
-AURORA_3DS_VERSION = 0.3.0
+AURORA_3DS_VERSION = 0.3.1
 AURORA_3DS_SOURCE = Peel-3DS-v$(AURORA_3DS_VERSION)-BananaOS-aarch64.zip
 AURORA_3DS_SITE = https://github.com/ievy3/Peel-3DS/releases/download/v$(AURORA_3DS_VERSION)
 AURORA_3DS_LICENSE = GPL-3.0-or-later (Peel), GPL-2.0-or-later (Azahar), MIT (Mesa), others (runtime/licenses)
