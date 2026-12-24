@@ -40,7 +40,7 @@ std::vector<aurora::Item> games(const std::vector<std::string>& folders, const S
 			if (name[0] == '.' || dot == std::string::npos) continue;
 			std::string ext = name.substr(dot + 1);
 			for (char& c : ext) c = (char)tolower((unsigned char)c);
-			if (ext != "nds" && ext != "dsi" && ext != "3ds" && ext != "3dsx" && ext != "cci" && ext != "cxi") continue;
+			if (ext != "nds" && ext != "dsi" && ext != "3ds" && ext != "3dsx" && ext != "cci" && ext != "zcci" && ext != "cxi") continue;
 			aurora::Item it;
 			it.key = folder + "/" + name;
 			it.title = name.substr(0, dot);

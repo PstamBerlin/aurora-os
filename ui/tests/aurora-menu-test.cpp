@@ -88,6 +88,11 @@ int main(int argc, char** argv)
 	auto list = menu::games({ root + "/data/roms/nds", out + "no-such-folder" }, sys);
 	CHECK(list.size() == 2 && list[0].title == "Apple" && list[0].system == "3DS" && list[1].system == "DS");
 
+	// a packed game file (.zcci) is a 3DS game like the others
+	put("/data/roms/3ds/Packed.zcci", "x");
+	auto packed = menu::games({ root + "/data/roms/3ds" }, sys);
+	CHECK(packed.size() == 1 && packed[0].title == "Packed" && packed[0].system == "3DS");
+
 	// starting a game: the system's own line, the file name quoted
 	menu::Launch l = sys.launch("/data/roms/nds/Tom's game.nds");
 	CHECK(l.problem.empty() && l.command == "/usr/libexec/banana/run-nds '/data/roms/nds/Tom'\\''s game.nds'" && l.perf == "superdrastic");

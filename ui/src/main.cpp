@@ -3054,7 +3054,7 @@ int main(int argc, char** argv)
 				size_t dot = g.path.rfind('.');
 				std::string ext = dot == std::string::npos ? "" : g.path.substr(dot + 1);
 				for (char& c : ext) c = (char)tolower((unsigned char)c);
-				if (ext != "nds" && ext != "3ds" && ext != "3dsx" && ext != "cci" && ext != "cxi") continue;
+				if (ext != "nds" && ext != "3ds" && ext != "3dsx" && ext != "cci" && ext != "zcci" && ext != "cxi") continue;
 				if (!seen.insert(g.path).second) continue;
 				auto icon = frontIcons.find(g.path);
 				if (icon == frontIcons.end()) icon = frontIcons.emplace(g.path, aurora::readGameInfo(g.path).icon).first;
