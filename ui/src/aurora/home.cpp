@@ -133,7 +133,14 @@ void Home::setItems(std::vector<Item> items)
 				break;
 			}
 	}
-	for (auto& i : items) if (!i.key.empty()) root.push_back(std::move(i));
+	// new ones: on the home screen, or into the folder they name (another console's games)
+	for (auto& i : items)
+	{
+		if (i.key.empty()) continue;
+		if (i.group.empty()) { root.push_back(std::move(i)); continue; }
+		if (!in.count(i.group)) { in[i.group]; root.push_back(folderTile(i.group)); }
+		in[i.group].push_back(std::move(i));
+	}
 	// a folder whose games are all gone goes too
 	for (size_t i = root.size(); i-- > 0;)
 		if (isFolder(root[i].key) && in[root[i].title].empty()) { in.erase(root[i].title); root.erase(root.begin() + i); }
@@ -470,7 +477,7 @@ void Home::drawTop(Canvas& c, const Status& s)
 	else
 	{
 		p.box(x, y, size, size, 36, 0x30ffffff);
-		art->text(c, art->heavy, it.system, W / 2, y + 66, 46, INK, 1);
+		art->text(c, art->heavy, it.system, W / 2, y + 66, 46, INK, 1, size - 20);
 	}
 	art->text(c, art->heavy, it.title, W / 2, 300, 36, INK, 1, W - 60);
 	if (it.key == "@settings") { art->text(c, art->bold, "Brightness, sound, Wi-Fi and more", W / 2, 360, 20, SUB, 1); return; }

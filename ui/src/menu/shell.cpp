@@ -60,6 +60,40 @@ std::vector<aurora::Item> games(const std::vector<std::string>& folders, const S
 	return out;
 }
 
+// Every other console's games, each console's in a folder named after it (roms/<console>/, both cards)
+static void addConsoleGames(const System& sys, std::vector<aurora::Item>& out)
+{
+	const std::vector<Console> consoles = sys.consoles();
+	for (const char* base : { "/data/roms/", "/run/sd2/roms/" })
+		for (const Console& c : consoles)
+		{
+			const std::string folder = sys.root + base + c.id;
+			DIR* d = opendir(folder.c_str());
+			if (!d) continue;
+			std::vector<std::string> names;
+			while (dirent* e = readdir(d)) if (e->d_name[0] != '.') names.push_back(e->d_name);
+			closedir(d);
+			std::sort(names.begin(), names.end());
+			for (const std::string& name : names)
+			{
+				const size_t dot = name.rfind('.');
+				if (dot == std::string::npos) continue;
+				std::string ext = name.substr(dot + 1);
+				for (char& ch : ext) ch = (char)tolower((unsigned char)ch);
+				if (std::find(c.ext.begin(), c.ext.end(), ext) == c.ext.end()) continue;
+				// a CD's .bin beside its .cue is a part of that game, not one of its own
+				if (ext == "bin" && std::binary_search(names.begin(), names.end(), name.substr(0, dot) + ".cue")) continue;
+				aurora::Item it;
+				it.key = folder + "/" + name;
+				it.title = name.substr(0, dot);
+				it.system = it.group = c.name;
+				it.seconds = sys.played(it.key);
+				aurora::customArt(sys.card(), it.key, it);
+				out.push_back(std::move(it));
+			}
+		}
+}
+
 Shell::Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders)
 	: sys(sys), folders(folders), grid(assets), prefs(assets, true), net(sys, assets), card(sys, assets), blue(sys, assets),
 	  art(new aurora::Art(assets)), order(sys.card() + "/aurora-home.txt")
@@ -73,6 +107,7 @@ Shell::~Shell() = default;
 void Shell::reload()
 {
 	std::vector<aurora::Item> list = games(folders, sys);
+	addConsoleGames(sys, list);
 	aurora::Item files, set;
 	files.key = "@files"; files.title = "Files"; files.folder = true;
 	set.key = "@settings"; set.title = "Settings";

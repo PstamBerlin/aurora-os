@@ -142,6 +142,26 @@ int main(int argc, char** argv)
 		CHECK(h.items().size() == 12 && h.items()[11].system.empty());
 	}
 
+	// another console's games: in a folder named after it, started by that console's own line
+	{
+		put("/etc/banana/systems.conf", "[nds]\nrun = /usr/libexec/banana/run-nds %ROM%\nperf = superdrastic\n[3ds]\nrun = /usr/libexec/banana/run-3ds %ROM%\n[gba]\nname = Game Boy Advance\next = gba zip\nrun = /usr/libexec/banana/run-gba gpsp %ROM%\n[ports]\next = sh\nrun = /usr/libexec/banana/run-gba %ROM%\n");
+		put("/usr/libexec/banana/run-gba", "#!/bin/sh\n", true);
+		put("/data/roms/gba/My own.gba", "x");
+		put("/data/roms/gba/readme.txt", "x");
+		CHECK(sys.consoles().size() == 1 && sys.consoles()[0].name == "Game Boy Advance");
+		const menu::Launch g = sys.launch(root + "/data/roms/gba/My own.gba");
+		CHECK(g.problem.empty() && g.system == "gba" && g.command.find("run-gba gpsp ") != std::string::npos);
+		CHECK(sys.launch("/data/roms/nds/a.nds").system == "nds");
+		Shell sh(sys, assets, { root + "/data/roms/nds" });
+		const aurora::Item* folder = nullptr;
+		for (auto& i : sh.home().items()) if (i.key == "dir:Game Boy Advance") folder = &i;
+		CHECK(folder && sh.home().items().size() == 5);	// two games, the console's folder, Files, Settings
+		unlink((root + "/data/roms/gba/My own.gba").c_str());
+		sh.reload();
+		CHECK(sh.home().items().size() == 4);
+	}
+	put("/etc/banana/systems.conf", "[nds]\nrun = /usr/libexec/banana/run-nds %ROM%\nperf = superdrastic\n[3ds]\nrun = /usr/libexec/banana/run-3ds %ROM%\n[gba]\nrun = no\n");
+
 	double now = 0;
 	{
 		Shell sh(sys, assets, { root + "/data/roms/nds" });

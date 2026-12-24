@@ -39,6 +39,7 @@ struct Device		// one Bluetooth knows
 };
 
 struct Launch { std::string command, system, perf, problem; };	// problem: why it can't be started
+struct Console { std::string id, name; std::vector<std::string> ext; };	// a system besides DS and 3DS
 
 std::string getConf(const std::string& file, const std::string& key, const std::string& otherwise);
 bool setConf(const std::string& file, const std::string& key, const std::string& value);	// the other lines stay
@@ -78,6 +79,7 @@ public:
 	std::vector<aurora::Info::Package> packages() const;
 
 	Launch launch(const std::string& game) const;
+	std::vector<Console> consoles() const;	// those this image can start, from systems.conf
 	long played(const std::string& game) const;	// seconds
 	void addPlayed(const std::string& game, long seconds) const;
 

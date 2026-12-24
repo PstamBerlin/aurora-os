@@ -23,6 +23,7 @@ struct Item
 	long seconds = 0;		// played
 	Picture icon;
 	Picture backdrop;	// your own picture for the top screen, or empty
+	std::string group;	// the folder it goes into the first time it is seen, "" for the home screen
 	bool folder = false;
 };
 

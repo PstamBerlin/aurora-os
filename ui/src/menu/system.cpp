@@ -460,6 +460,38 @@ static void replaceAll(std::string& s, const std::string& from, const std::strin
 	for (size_t at = 0; (at = s.find(from, at)) != std::string::npos; at += to.size()) s.replace(at, from.size(), to);
 }
 
+// the start-up's merged list (the card's own changes in it), else the built-in one
+static std::string systemsFile(const std::string& root)
+{
+	const std::string conf = root + "/run/banana/systems.conf";
+	return access(conf.c_str(), R_OK) == 0 ? conf : root + "/etc/banana/systems.conf";
+}
+
+std::vector<Console> System::consoles() const
+{
+	const std::string conf = systemsFile(root);
+	std::vector<Console> out;
+	std::ifstream f(conf);
+	std::string line;
+	while (std::getline(f, line))
+	{
+		const std::string t = trim(line);
+		if (t.size() < 3 || t[0] != '[' || t.back() != ']') continue;
+		Console c;
+		c.id = t.substr(1, t.size() - 2);
+		// DS and 3DS have their own tiles; ports are scripts, not game files
+		if (c.id == "nds" || c.id == "3ds" || c.id == "petersgames" || c.id == "ports") continue;
+		const std::string run = systemValue(conf, c.id, "run");
+		if (run.empty() || run[0] != '/' || access((root + run.substr(0, run.find(' '))).c_str(), X_OK) != 0) continue;
+		c.name = systemValue(conf, c.id, "name");
+		if (c.name.empty()) c.name = c.id;
+		std::istringstream words(systemValue(conf, c.id, "ext"));
+		for (std::string w; words >> w;) if (w != "sh") c.ext.push_back(w);
+		if (!c.ext.empty()) out.push_back(std::move(c));
+	}
+	return out;
+}
+
 Launch System::launch(const std::string& game) const
 {
 	Launch l;
@@ -467,9 +499,14 @@ Launch System::launch(const std::string& game) const
 	for (char& c : ext) c = (char)tolower((unsigned char)c);
 	const bool mine = game.compare(0, (root + "/usr/share/aurora/games/").size(), root + "/usr/share/aurora/games/") == 0;
 	l.system = mine ? "petersgames" : ext == "nds" || ext == "dsi" ? "nds" : "3ds";
-	// the list the start-up merged (the card's own changes in it), else the built-in one
-	std::string conf = root + "/run/banana/systems.conf";
-	if (access(conf.c_str(), R_OK) != 0) conf = root + "/etc/banana/systems.conf";
+	const std::string conf = systemsFile(root);
+	// another console's game is in that console's folder: roms/<id>/<file>
+	const size_t slash = game.rfind('/'), before = slash == std::string::npos || !slash ? std::string::npos : game.rfind('/', slash - 1);
+	if (!mine && before != std::string::npos && game.compare(before >= 5 ? before - 5 : 0, 6, "/roms/") == 0)
+	{
+		const std::string folder = game.substr(before + 1, slash - before - 1);
+		if (folder != "nds" && folder != "3ds" && !systemValue(conf, folder, "run").empty()) l.system = folder;
+	}
 	const std::string run = systemValue(conf, l.system, "run");
 	l.perf = systemValue(conf, l.system, "perf");
 	if (l.perf.empty()) l.perf = "balanced";
