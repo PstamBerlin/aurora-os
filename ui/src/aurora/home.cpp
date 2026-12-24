@@ -71,21 +71,151 @@ Home::Home(const std::string& assets) : art(new Art(assets)) {}
 
 Home::~Home() = default;
 
+static const size_t FOLDERS = 5;	// what the card has rows for
+
+static bool isFolder(const std::string& key) { return key.rfind("dir:", 0) == 0; }
+
+static Item folderTile(const std::string& name)
+{
+	Item it;
+	it.key = "dir:" + name;
+	it.title = name;
+	it.folder = true;
+	return it;
+}
+
+const std::vector<Item>& Home::contents(const std::string& name) const
+{
+	static const std::vector<Item> none;
+	if (name == inside) return list;
+	auto it = dirs.find(name);
+	return it == dirs.end() ? none : it->second;
+}
+
+std::vector<std::string> Home::layout() const
+{
+	std::vector<std::string> out;
+	for (auto& i : inside.empty() ? list : outer)
+	{
+		out.push_back(i.key);
+		if (isFolder(i.key))
+			for (auto& g : contents(i.key.substr(4))) out.push_back("\t" + g.key);
+	}
+	return out;
+}
+
 void Home::setItems(std::vector<Item> items)
 {
-	std::string was = sel < (int)list.size() ? list[sel].key : "";
-	std::vector<std::string> order = saved;
-	if (!list.empty()) { order.clear(); for (auto& i : list) order.push_back(i.key); }
-	std::vector<Item> out;
-	for (auto& k : order)
+	const std::string was = sel < (int)list.size() ? list[sel].key : "", open = inside;
+	if (!list.empty()) saved = layout();
+	std::vector<Item> root;
+	std::map<std::string, std::vector<Item>> in;
+	std::string dir;
+	for (auto& line : saved)
+	{
+		if (isFolder(line))
+		{
+			dir = line.substr(4);
+			if (!in.count(dir)) { in[dir]; root.push_back(folderTile(dir)); }
+			continue;
+		}
+		const bool child = !line.empty() && line[0] == '\t';
+		if (!child) dir.clear();
+		const std::string k = child ? line.substr(1) : line;
 		for (auto& i : items)
-			if (!i.key.empty() && i.key == k) { out.push_back(std::move(i)); i.key.clear(); break; }
-	for (auto& i : items) if (!i.key.empty()) out.push_back(std::move(i));
-	list = std::move(out);
+			if (!i.key.empty() && i.key == k)
+			{
+				(child && !dir.empty() ? in[dir] : root).push_back(std::move(i));
+				i.key.clear();
+				break;
+			}
+	}
+	for (auto& i : items) if (!i.key.empty()) root.push_back(std::move(i));
+	// a folder whose games are all gone goes too
+	for (size_t i = root.size(); i-- > 0;)
+		if (isFolder(root[i].key) && in[root[i].title].empty()) { in.erase(root[i].title); root.erase(root.begin() + i); }
+	list = std::move(root);
+	dirs = std::move(in);
+	outer.clear();
+	inside.clear();
 	carry = down = false;
+	ask = hover = -1;
+	scroll = 0;
+	if (!open.empty() && dirs.count(open)) enter(open);
 	sel = 0;
 	for (size_t i = 0; i < list.size(); i++) if (list[i].key == was) sel = (int)i;
 	show(sel);
+}
+
+void Home::enter(const std::string& name)
+{
+	outer = std::move(list);
+	list = std::move(dirs[name]);
+	dirs.erase(name);
+	inside = name;
+	sel = 0;
+	scroll = 0;
+}
+
+void Home::leave()
+{
+	if (inside.empty()) return;
+	const std::string name = inside;
+	inside.clear();
+	const bool empty = list.empty();
+	if (!empty) dirs[name] = std::move(list);
+	list = std::move(outer);
+	outer.clear();
+	sel = 0;
+	for (size_t i = 0; i < list.size(); i++)
+		if (list[i].key == "dir:" + name)
+		{
+			sel = (int)i;
+			if (empty) list.erase(list.begin() + i);
+			break;
+		}
+	sel = std::max(0, std::min(sel, (int)list.size() - 1));
+	scroll = 0;
+	show(sel);
+}
+
+// the card that puts the chosen game somewhere else
+void Home::offer()
+{
+	if (list.empty() || list[sel].system.empty()) return;	// games only
+	choices.clear();
+	if (!inside.empty()) choices.push_back("");
+	for (auto& i : inside.empty() ? list : outer)
+		if (isFolder(i.key) && i.title != inside) choices.push_back(i.title);
+	if (inside.empty() && choices.size() < FOLDERS) choices.push_back("+");
+	ask = 0;
+}
+
+// where: a folder's name, "" for the home screen, "+" for a new folder
+Action Home::putInto(std::string where)
+{
+	const bool fresh = where == "+";
+	if (fresh)
+		for (int n = 1; ; n++)
+		{
+			where = "Folder " + std::to_string(n);
+			if (!dirs.count(where)) break;
+		}
+	Item game = std::move(list[sel]);
+	list.erase(list.begin() + sel);
+	if (where.empty()) outer.push_back(std::move(game));
+	else
+	{
+		// the new folder's tile takes the game's place
+		if (fresh) list.insert(list.begin() + sel, folderTile(where));
+		dirs[where].push_back(std::move(game));
+	}
+	carry = false;
+	hover = ask = -1;
+	sel = std::max(0, std::min(sel, (int)list.size() - 1));
+	if (list.empty()) leave();
+	else { scroll = std::min(scroll, maxScroll()); show(sel); }
+	return {Action::Changed, ""};
 }
 
 void Home::load(const std::string& file)
@@ -107,7 +237,7 @@ bool Home::save(const std::string& file) const
 	{
 		std::ofstream f(tmp);
 		f << "rows=" << nrows << "\n";
-		for (auto& i : list) f << i.key << "\n";
+		for (auto& line : layout()) f << line << "\n";
 		f.flush();
 		if (!f) return false;
 	}
@@ -156,12 +286,26 @@ void Home::moveTo(int i)
 Action Home::open()
 {
 	if (list.empty()) return {};
+	if (isFolder(list[sel].key))
+	{
+		enter(list[sel].title);
+		return {};
+	}
 	return {list[sel].folder ? Action::OpenFolder : Action::Launch, list[sel].key};
 }
 
 Action Home::key(Key k)
 {
 	if (list.empty()) return {};
+	if (ask >= 0)
+	{
+		if (k == Key::Up) ask = std::max(0, ask - 1);
+		else if (k == Key::Down) ask = std::min((int)choices.size() - 1, ask + 1);
+		else if (k == Key::A) return putInto(choices[ask]);
+		else if (k == Key::B || k == Key::X) ask = -1;
+		return {};
+	}
+	if (k == Key::X) { carry = false; offer(); return {}; }
 	if (k == Key::L || k == Key::R)
 	{
 		int n = std::max(2, std::min(4, nrows + (k == Key::L ? -1 : 1)));
@@ -191,20 +335,21 @@ Action Home::key(Key k)
 	}
 	if (k == Key::Y) { carry = true; from = sel; return {}; }
 	if (k == Key::A) return open();
+	if (k == Key::B) leave();
 	return {};
 }
 
 Action Home::touchDown(float x, float y, double now)
 {
-	down = true; dragged = false;
+	down = true; dragged = false; hover = -1;
 	downX = lastX = fingerX = x; downY = fingerY = y; downAt = now;
-	downTile = hit(x, y);
+	downTile = ask >= 0 ? -1 : hit(x, y);
 	return {};
 }
 
 void Home::tick(double now)
 {
-	if (down && !dragged && !carry && downTile >= 0 && now - downAt >= .45) { sel = downTile; from = sel; carry = true; }
+	if (down && !dragged && !carry && ask < 0 && downTile >= 0 && now - downAt >= .45) { sel = downTile; from = sel; carry = true; }
 }
 
 Action Home::touchMove(float x, float y, double now)
@@ -213,13 +358,16 @@ Action Home::touchMove(float x, float y, double now)
 	tick(now);
 	fingerX = x; fingerY = y;
 	if (std::fabs(x - downX) > 12 || std::fabs(y - downY) > 12) dragged = true;
+	if (ask >= 0) return {};
 	if (carry)
 	{
 		// near an edge the grid slides on, and the tile goes where the finger is
 		if (x < 40) scroll = std::max(0.f, scroll - 12);
 		if (x > W - 40) scroll = std::min(maxScroll(), scroll + 12);
 		int to = hit(x, y);
-		if (to >= 0) moveTo(to);
+		// a game held over a folder goes into it when let go, the folder stays where it is
+		hover = to >= 0 && isFolder(list[to].key) && !list[sel].system.empty() ? to : -1;
+		if (to >= 0 && hover < 0) moveTo(to);
 	}
 	else if (dragged) scroll = std::max(0.f, std::min(maxScroll(), scroll - (x - lastX)));
 	lastX = x;
@@ -231,7 +379,21 @@ Action Home::touchUp(float x, float y, double now)
 	if (!down) return {};
 	tick(now);
 	down = false;
-	if (carry) { carry = false; return {Action::Changed, ""}; }
+	if (ask >= 0)
+	{
+		// a tap on a row does it, one anywhere else puts the card away
+		for (int i = 0; i < (int)choices.size(); i++)
+			if (x >= 120 && x < 520 && y >= 60 + i * 62 && y < 112 + i * 62) return putInto(choices[i]);
+		ask = -1;
+		return {};
+	}
+	if (carry)
+	{
+		if (hover >= 0) return putInto(list[hover].title);
+		carry = false;
+		return {Action::Changed, ""};
+	}
+	if (!inside.empty() && !dragged && x < 110 && y > H - 40) { leave(); return {}; }
 	int i = hit(x, y);
 	if (dragged || i < 0 || i != downTile) return {};
 	// the first tap chooses, the next one starts it
@@ -276,6 +438,17 @@ void Home::drawTop(Canvas& c, const Status& s)
 		p.box(x, y, size, size, 36, 0x22ffffff);
 		sliders(p, x, y, size);
 	}
+	else if (isFolder(it.key))
+	{
+		p.box(x, y, size, size, 36, 0x22ffffff);
+		const std::vector<Item>& g = contents(it.title);
+		for (int i = 0; i < 4 && i < (int)g.size(); i++)
+		{
+			const float mx = x + 18 + (i % 2) * 82, my = y + 18 + (i / 2) * 82;
+			if (!g[i].icon.empty()) p.picture(g[i].icon, mx, my, 74, 14);
+			else p.box(mx, my, 74, 74, 14, 0x40ffffff);
+		}
+	}
 	else if (it.folder)
 	{
 		p.box(x, y, size, size, 36, 0x22ffffff);
@@ -290,7 +463,13 @@ void Home::drawTop(Canvas& c, const Status& s)
 	}
 	art->text(c, art->heavy, it.title, W / 2, 300, 36, INK, 1, W - 60);
 	if (it.key == "@settings") { art->text(c, art->bold, "Brightness, sound, Wi-Fi and more", W / 2, 360, 20, SUB, 1); return; }
-	if (it.folder) { art->text(c, art->bold, "Other games, apps and settings", W / 2, 360, 20, SUB, 1); return; }
+	if (isFolder(it.key))
+	{
+		const size_t n = contents(it.title).size();
+		art->text(c, art->bold, std::to_string(n) + (n == 1 ? " game" : " games"), W / 2, 360, 20, SUB, 1);
+		return;
+	}
+	if (it.folder && it.key != "@files") { art->text(c, art->bold, "Other games, apps and settings", W / 2, 360, 20, SUB, 1); return; }
 	if (it.key == "@files") { art->text(c, art->bold, "Copy, move and delete what is on your card", W / 2, 360, 20, SUB, 1); return; }
 	std::string played = "not played yet";
 	if (it.seconds >= 3600) played = "played " + std::to_string(it.seconds / 3600) + " h " + std::to_string(it.seconds / 60 % 60) + " min";
@@ -309,6 +488,17 @@ void Home::drawBottom(Canvas& c)
 		p.box(x, y, size, size, r, chosen ? 0x44ffd86b : 0x1cffffff, chosen ? 4 : 2, chosen ? ACCENT : 0x26ffffff);
 		float in = size * .09f, a = size - 2 * in;
 		if (it.key == "@settings") sliders(p, x, y, size);
+		else if (isFolder(it.key))
+		{
+			const std::vector<Item>& g = contents(it.title);
+			const float m = size * .36f;
+			for (int k = 0; k < 4 && k < (int)g.size(); k++)
+			{
+				const float mx = x + size * .11f + (k % 2) * (m + size * .06f), my = y + size * .11f + (k / 2) * (m + size * .06f);
+				if (!g[k].icon.empty()) p.picture(g[k].icon, mx, my, m, m * .18f);
+				else p.box(mx, my, m, m, m * .18f, 0x40ffffff);
+			}
+		}
 		else if (it.folder)
 		{
 			p.box(x + size * .2f, y + size * .3f, size * .27f, size * .16f, 4, INK);
@@ -327,7 +517,7 @@ void Home::drawBottom(Canvas& c)
 		tileAt(i, x, y);
 		if (x + cell() < 0 || x > W) continue;
 		if (carry && i == sel) { p.box(x + 7, y + 7, size, size, r, 0x14ffffff, 2, 0x66ffd86b); continue; }
-		tile(i, x + 7, y + 7, i == sel);
+		tile(i, x + 7, y + 7, i == sel || (carry && i == hover));
 	}
 	if (carry && sel < (int)list.size())
 	{
@@ -343,7 +533,24 @@ void Home::drawBottom(Canvas& c)
 		p.box(190, H - 40, 260, 7, 4, 0x30ffffff);
 		p.box(190 + (260 - len) * scroll / maxScroll(), H - 40, len, 7, 4, ACCENT);
 	}
-	art->text(c, art->bold, carry ? "Arrows move     A drop     B back" : "Y move     L / R size     A play", W / 2, H - 26, 15, SUB, 1);
+	art->text(c, art->bold, carry ? "Arrows move     A drop     X folder" : "Y move     X folder     L / R size     A open", W / 2, H - 26, 15, SUB, 1);
+	if (!inside.empty())
+	{
+		art->text(c, art->heavy, inside, W / 2, 6, 18, INK, 1);
+		p.box(10, H - 36, 96, 30, 15, 0x30ffffff);
+		art->text(c, art->bold, "B back", 58, H - 30, 15, INK, 1);
+	}
+	if (ask < 0) return;
+	p.box(0, 0, W, H, 0, 0xfa120c28);
+	p.box(0, H - 40, W, 40, 0, 0xff120c28);	// (the grid's own hint does not show through)
+	art->text(c, art->heavy, "Put " + list[sel].title + " into", W / 2, 20, 22, INK, 1, W - 60);
+	for (int i = 0; i < (int)choices.size(); i++)
+	{
+		const float y = 60 + i * 62.f;
+		p.box(120, y, 400, 52, 18, i == ask ? 0x44ffd86b : 0x1cffffff, i == ask ? 4 : 2, i == ask ? ACCENT : 0x26ffffff);
+		art->text(c, art->heavy, choices[i] == "+" ? "New folder" : choices[i].empty() ? "Home screen" : choices[i], W / 2, y + 12, 22, INK, 1, 370);
+	}
+	art->text(c, art->bold, "A choose     B back", W / 2, H - 26, 15, SUB, 1);
 }
 
 }

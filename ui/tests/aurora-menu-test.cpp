@@ -100,6 +100,33 @@ int main(int argc, char** argv)
 	sys.addPlayed("/g.nds", 40); sys.addPlayed("/g.nds", 30);
 	CHECK(sys.played("/g.nds") == 70);
 
+	// folders of your own: X puts a game in one, it is saved, B comes back, taking the last game out removes it
+	{
+		aurora::Home h(assets);
+		auto make = [](const char* k) { aurora::Item it; it.key = k; it.title = k; it.system = "DS"; return it; };
+		h.setItems({ make("a"), make("b"), make("c") });
+		h.key(Key::X); CHECK(h.choosing());
+		aurora::Action did = h.key(Key::A);	// "New folder"
+		CHECK(did.type == aurora::Action::Changed && h.items().size() == 3 && h.items()[0].key == "dir:Folder 1");
+		h.key(Key::Down); h.key(Key::X); h.key(Key::A);	// b into Folder 1
+		CHECK(h.items().size() == 2 && h.save(out + "folders.txt"));
+		aurora::Home again(assets);
+		again.load(out + "folders.txt");
+		again.setItems({ make("c"), make("b"), make("a") });
+		CHECK(again.items().size() == 2 && again.items()[0].key == "dir:Folder 1" && again.items()[1].key == "c");
+		CHECK(again.key(Key::A).type == aurora::Action::None && again.folder() == "Folder 1" && again.items().size() == 2);
+		again.setItems({ make("a"), make("b"), make("c") });	// (back from a game: the folder stays open)
+		CHECK(again.folder() == "Folder 1" && again.items()[0].key == "a");
+		again.key(Key::X); again.key(Key::A);	// a back to the home screen
+		again.key(Key::X); again.key(Key::A);	// b too: the empty folder goes
+		CHECK(again.folder().empty() && again.items().size() == 3);
+		// dragged onto a folder with a finger
+		h.touchDown(60, 220, 0); h.touchMove(60, 220, 1);
+		CHECK(h.moving());
+		h.touchMove(60, 100, 1.1);
+		CHECK(h.touchUp(60, 100, 1.2).type == aurora::Action::Changed && h.items().size() == 1);
+	}
+
 	double now = 0;
 	{
 		Shell sh(sys, assets, { root + "/data/roms/nds" });

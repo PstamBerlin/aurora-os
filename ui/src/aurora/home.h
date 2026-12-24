@@ -1,6 +1,7 @@
 // Aurora OS's home screen: every DS and 3DS game a tile of its own, the rest behind one folder. The top screen shows
 // the chosen game, the bottom one the grid. It draws into plain pixel buffers, so it runs and is tested on any PC.
 #pragma once
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -17,7 +18,7 @@ struct Canvas
 
 struct Item
 {
-	std::string key;		// "nds/name.nds", or "@more" for the folder
+	std::string key;		// the game file, "@files", "@settings", or "dir:<name>" for a folder of yours
 	std::string title, system;	// system: "DS", "3DS", "" for the folder
 	long seconds = 0;		// played
 	Picture icon;
@@ -25,7 +26,7 @@ struct Item
 	bool folder = false;
 };
 
-enum class Key { Up, Down, Left, Right, A, B, Y, L, R };
+enum class Key { Up, Down, Left, Right, A, B, Y, L, R, X };
 
 struct Action
 {
@@ -65,11 +66,19 @@ public:
 	int selected() const { return sel; }
 	bool moving() const { return carry; }
 	int rows() const { return nrows; }
+	const std::string& folder() const { return inside; }	// the folder that is open, "" on the home screen
+	bool choosing() const { return ask >= 0; }		// the "put into a folder" card is up
 
 private:
 	std::unique_ptr<Art> art;
 	std::vector<Item> list;
-	std::vector<std::string> saved;	// the saved order's keys
+	std::vector<std::string> saved;	// the saved layout, a key a line; a folder's games follow it, a tab in front
+	// your folders. While one is open, list holds its games, outer the home screen and dirs the other folders
+	std::map<std::string, std::vector<Item>> dirs;
+	std::vector<Item> outer;
+	std::string inside;
+	std::vector<std::string> choices;	// the card's rows: folders' names, "" for back to home, "+" for a new one
+	int ask = -1, hover = -1;		// the card's chosen row; the folder a dragged game is over
 	int sel = 0, nrows = 3, from = -1;
 	bool carry = false;
 	float scroll = 0;
@@ -87,6 +96,12 @@ private:
 	void show(int i);
 	void moveTo(int i);
 	Action open();
+	std::vector<std::string> layout() const;
+	void enter(const std::string& name);
+	void leave();
+	void offer();
+	Action putInto(std::string where);
+	const std::vector<Item>& contents(const std::string& name) const;
 };
 
 }

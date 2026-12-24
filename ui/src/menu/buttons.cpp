@@ -26,6 +26,7 @@ static bool map(int code, Key& k)
 	case BTN_EAST: case KEY_ENTER: k = Key::A; return true;
 	case BTN_SOUTH: case KEY_BACKSPACE: case KEY_ESC: k = Key::B; return true;
 	case BTN_WEST: case KEY_Y: k = Key::Y; return true;
+	case BTN_NORTH: case KEY_X: k = Key::X; return true;
 	case BTN_TL: case BTN_TL2: case KEY_PAGEUP: k = Key::L; return true;
 	case BTN_TR: case BTN_TR2: case KEY_PAGEDOWN: k = Key::R; return true;
 	default: return false;

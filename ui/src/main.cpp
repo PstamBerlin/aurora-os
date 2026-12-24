@@ -3086,6 +3086,7 @@ int main(int argc, char** argv)
 			case Key::A: to = aurora::Key::A; break;
 			case Key::B: to = aurora::Key::B; break;
 			case Key::Y: to = aurora::Key::Y; break;
+			case Key::X: to = aurora::Key::X; break;
 			case Key::L: to = aurora::Key::L; break;
 			case Key::R: to = aurora::Key::R; break;
 			default: return std::string();
@@ -3158,6 +3159,7 @@ int main(int argc, char** argv)
 			case Key::A: to = aurora::Key::A; break;
 			case Key::B: to = aurora::Key::B; break;
 			case Key::Y: to = aurora::Key::Y; break;
+			case Key::X: to = aurora::Key::X; break;
 			case Key::L: to = aurora::Key::L; break;
 			case Key::R: to = aurora::Key::R; break;
 			default: return;
