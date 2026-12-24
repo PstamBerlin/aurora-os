@@ -127,6 +127,21 @@ int main(int argc, char** argv)
 		CHECK(h.touchUp(60, 100, 1.2).type == aurora::Action::Changed && h.items().size() == 1);
 	}
 
+	// as many folders as there are games, and the card reaches them all
+	{
+		aurora::Home h(assets);
+		std::vector<aurora::Item> many;
+		for (int i = 0; i < 12; i++) { aurora::Item it; it.key = it.title = "g" + std::to_string(i); it.system = "DS"; many.push_back(it); }
+		h.setItems(many);
+		for (int i = 0; i < 12; i++)
+		{
+			while (h.selected() < i)	// (three rows: down a column, then on to the next)
+				if (h.selected() % 3 != 2) h.key(Key::Down); else { h.key(Key::Up); h.key(Key::Up); h.key(Key::Right); }
+			h.key(Key::X); h.key(Key::Up); h.key(Key::A);	// the card's last row: a new folder
+		}
+		CHECK(h.items().size() == 12 && h.items()[11].system.empty());
+	}
+
 	double now = 0;
 	{
 		Shell sh(sys, assets, { root + "/data/roms/nds" });

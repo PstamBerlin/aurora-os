@@ -71,7 +71,10 @@ Home::Home(const std::string& assets) : art(new Art(assets)) {}
 
 Home::~Home() = default;
 
-static const size_t FOLDERS = 5;	// what the card has rows for
+static const int ROWS_SHOWN = 6;	// what fits on the card; more folders scroll
+
+// the first row in view, keeping the chosen one on the card
+static int firstRow(int chosen) { return std::max(0, chosen - ROWS_SHOWN + 1); }
 
 static bool isFolder(const std::string& key) { return key.rfind("dir:", 0) == 0; }
 
@@ -187,7 +190,7 @@ void Home::offer()
 	if (!inside.empty()) choices.push_back("");
 	for (auto& i : inside.empty() ? list : outer)
 		if (isFolder(i.key) && i.title != inside) choices.push_back(i.title);
-	if (inside.empty() && choices.size() < FOLDERS) choices.push_back("+");
+	if (inside.empty()) choices.push_back("+");
 	ask = 0;
 }
 
@@ -299,8 +302,9 @@ Action Home::key(Key k)
 	if (list.empty()) return {};
 	if (ask >= 0)
 	{
-		if (k == Key::Up) ask = std::max(0, ask - 1);
-		else if (k == Key::Down) ask = std::min((int)choices.size() - 1, ask + 1);
+		// round the ends: up from the first row is the new folder
+		if (k == Key::Up) ask = (ask + (int)choices.size() - 1) % (int)choices.size();
+		else if (k == Key::Down) ask = (ask + 1) % (int)choices.size();
 		else if (k == Key::A) return putInto(choices[ask]);
 		else if (k == Key::B || k == Key::X) ask = -1;
 		return {};
@@ -358,7 +362,12 @@ Action Home::touchMove(float x, float y, double now)
 	tick(now);
 	fingerX = x; fingerY = y;
 	if (std::fabs(x - downX) > 12 || std::fabs(y - downY) > 12) dragged = true;
-	if (ask >= 0) return {};
+	if (ask >= 0)
+	{
+		for (; fingerY - downY <= -50; downY -= 50) ask = std::min((int)choices.size() - 1, ask + 1);
+		for (; fingerY - downY >= 50; downY += 50) ask = std::max(0, ask - 1);
+		return {};
+	}
 	if (carry)
 	{
 		// near an edge the grid slides on, and the tile goes where the finger is
@@ -382,8 +391,10 @@ Action Home::touchUp(float x, float y, double now)
 	if (ask >= 0)
 	{
 		// a tap on a row does it, one anywhere else puts the card away
-		for (int i = 0; i < (int)choices.size(); i++)
-			if (x >= 120 && x < 520 && y >= 60 + i * 62 && y < 112 + i * 62) return putInto(choices[i]);
+		if (dragged) return {};
+		const int first = firstRow(ask);
+		for (int i = first; i < (int)choices.size() && i < first + ROWS_SHOWN; i++)
+			if (x >= 120 && x < 520 && y >= 60 + (i - first) * 62 && y < 112 + (i - first) * 62) return putInto(choices[i]);
 		ask = -1;
 		return {};
 	}
@@ -544,9 +555,10 @@ void Home::drawBottom(Canvas& c)
 	p.box(0, 0, W, H, 0, 0xfa120c28);
 	p.box(0, H - 40, W, 40, 0, 0xff120c28);	// (the grid's own hint does not show through)
 	art->text(c, art->heavy, "Put " + list[sel].title + " into", W / 2, 20, 22, INK, 1, W - 60);
-	for (int i = 0; i < (int)choices.size(); i++)
+	const int first = firstRow(ask);
+	for (int i = first; i < (int)choices.size() && i < first + ROWS_SHOWN; i++)
 	{
-		const float y = 60 + i * 62.f;
+		const float y = 60 + (i - first) * 62.f;
 		p.box(120, y, 400, 52, 18, i == ask ? 0x44ffd86b : 0x1cffffff, i == ask ? 4 : 2, i == ask ? ACCENT : 0x26ffffff);
 		art->text(c, art->heavy, choices[i] == "+" ? "New folder" : choices[i].empty() ? "Home screen" : choices[i], W / 2, y + 12, 22, INK, 1, 370);
 	}
