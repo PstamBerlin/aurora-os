@@ -40,7 +40,7 @@ for f in "$TO/chalkboard-mini" "$TO"/wpe-webkit/WPE*Process "$TO"/wpe-webkit/inj
     ldd "$f" 2>/dev/null | awk '$2 == "=>" && $3 ~ /^\// { print $1, $3 }'
 done | sort -u | while read -r name path; do
     case $name in
-    libc.so.*|libm.so.*|libdl.so.*|libpthread.so.*|librt.so.*|libresolv.so.*|libutil.so.*|ld-linux*) continue ;;
+    libc.so.*|libm.so.*|libmvec.so.*|libdl.so.*|libpthread.so.*|librt.so.*|libresolv.so.*|libutil.so.*|ld-linux*) continue ;;
     esac
     cp -L "$path" "$TO/lib/$name"
 done
