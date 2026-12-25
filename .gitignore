@@ -66,3 +66,5 @@ ui/tests/nds-romfile-test
 /ui/obj/
 /ui/tests/aurora-home-test
 /ui/aurora-cast
+/ui/aurora-mail
+/ui/tests/mail-test

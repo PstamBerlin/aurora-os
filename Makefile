@@ -61,12 +61,15 @@ ui:
 	@if pkg-config --exists libcurl libssh2 libssl libcrypto zlib; then \
 		$(MAKE) $(UI_MAKE_JOBS) -C ui banana-fetch SMB=$$(pkg-config --exists libsmb2 && echo 1 || echo 0); \
 	else echo "banana-fetch not built (libcurl's, libssh2's and OpenSSL's dev packages): Files' servers' tests are skipped"; fi
+	@if pkg-config --exists libcurl libcrypto; then $(MAKE) $(UI_MAKE_JOBS) -C ui aurora-mail tests/mail-test; \
+	else echo "aurora-mail not built (libcurl's and OpenSSL's dev packages): Mail's tests are skipped"; fi
 
 test: ui
 	ui/tests/run.sh
 	@sh store/apps/randomizer/tests/run.sh
 	@if [ -x ui/banana-bshare ]; then sh ui/tests/bshare-test.sh; fi
 	@if [ -x ui/banana-fetch ]; then sh ui/tests/fetch-test.sh; fi
+	@if [ -x ui/aurora-mail ]; then ui/tests/mail-test && sh ui/tests/mail-test.sh ui/aurora-mail; fi
 	sh store/apps/activity/tests/sync-test.sh
 	@python3 -I store/check-catalog.py
 	@if [ -n "$(ROCKNIXDS_STORE)" ]; then python3 store/test-banana.py "$(ROCKNIXDS_STORE)"; else echo "store test skipped (set ROCKNIXDS_STORE to a rocknixds-store checkout)"; fi
