@@ -329,6 +329,75 @@ int main(int argc, char** argv)
 		press(sh, Key::B, 2); CHECK(sh.page() == Shell::Home);
 		CHECK(there("/data/bios/keep.bin"));
 	}
+	{
+		// Mail, with a stand-in for aurora-mail: no tile without the helper; with it the login (the password given on
+		// the helper's input, never as an argument), the inbox, a mail with a picture, a reply, logging out
+		{ Shell none(sys, assets, { root + "/data/roms/nds" }); for (auto& i : none.home().items()) CHECK(i.key != "@mail"); }
+		put("/usr/bin/aurora-mail", "#!/bin/sh\nr=" + root + "\necho \"$*\" >> $r/mail-args\ncase $1 in\n"
+			"status) echo account=$(cat $r/mail-account 2>/dev/null);;\n"
+			"login) read -r a; read -r p; [ \"$p\" = pw1 ] || { echo 'error: The address or the app password was not accepted'; exit 1; }; echo \"$a\" > $r/mail-account; echo ok;;\n"
+			"logout) rm -f $r/mail-account; echo ok;;\n"
+			"list) printf '7\\t0\\t25 Dec 10:00\\tOma\\tFrohe Weihnachten\\n5\\t1\\t24 Dec 18:30\\tshop@example.org\\tAngebot\\n';;\n"
+			"read) mkdir -p $3; cp " + assets + "/bottom.jpg $3/2.jpg; printf 'from: Oma <oma@example.com>\\nto: me@example.com\\nsubject: Frohe Weihnachten\\ndate: Fri, 25 Dec 2026 10:00:00 +0100\\nreply-to: \\nid: <one@example.com>\\nfile: 2\\timage/jpeg\\t100\\tbaum.jpg\\t'$3'/2.jpg\\n\\nLiebe Gruesse von Oma.\\nBis bald!\\n' > $3/mail.txt;;\n"
+			"send) cat > $r/mail-sent; echo ok;;\nesac\n", true);
+		Shell sh(sys, assets, { root + "/data/roms/nds" });
+		double now = 500;
+		const aurora::Item* tile = nullptr;
+		for (auto& i : sh.home().items()) if (i.key == "@mail") tile = &i;
+		CHECK(tile && !tile->icon.empty());
+		// to the tile and into it
+		int where = 0;
+		for (size_t i = 0; i < sh.home().items().size(); i++) if (sh.home().items()[i].key == "@mail") where = (int)i;
+		press(sh, Key::Left, 20); press(sh, Key::Up, 5);
+		press(sh, Key::Right, where / sh.home().rows()); press(sh, Key::Down, where % sh.home().rows());
+		press(sh, Key::A);
+		CHECK(sh.page() == Shell::Post);
+		menu::Mail& m = sh.mail();
+		wait(sh, now);
+		CHECK(m.view() == menu::Mail::Setup);
+		shot(sh, "mail-login");
+		// typing, by touch: the key in a row (rows of 10, 10, 9 and 10 keys, 58 wide and 62 apart)
+		auto type = [&](int row, int col)
+		{
+			const int n = row == 2 ? 9 : 10;
+			const float x = (640 - (n * 62 - 4)) / 2 + col * 62 + 29, y = 130 + row * 62 + 27;
+			sh.touchDown(x, y, now); sh.touchUp(x, y, now);
+		};
+		type(2, 0); type(3, 9); type(2, 0);	// a@a
+		CHECK(m.typed(0) == "a@a");
+		press(sh, Key::R);	// the password's field
+		type(1, 9); type(1, 1); type(0, 1);	// pw2: a wrong one first
+		CHECK(m.typed(1) == "pw2");
+		sh.start(); wait(sh, now);
+		CHECK(m.view() == menu::Mail::Setup && m.notice() == "The address or the app password was not accepted" && m.typed(1).empty());
+		type(1, 9); type(1, 1); type(0, 0);	// pw1
+		sh.start(); wait(sh, now);
+		CHECK(m.view() == menu::Mail::Inbox && m.rows().size() == 2 && !m.rows()[0].seen && m.rows()[1].seen);
+		CHECK(read("/mail-args").find("pw") == std::string::npos);	// the password was never an argument
+		shot(sh, "mail-inbox");
+		// a mail: its text, its picture, and back
+		press(sh, Key::A); wait(sh, now);
+		CHECK(m.view() == menu::Mail::Reading && m.body() == "Liebe Gruesse von Oma.\nBis bald!" && m.pictures() == 1 && m.rows()[0].seen);
+		shot(sh, "mail-reading");
+		press(sh, Key::Y); CHECK(m.view() == menu::Mail::Picture);
+		shot(sh, "mail-picture");
+		press(sh, Key::B); CHECK(m.view() == menu::Mail::Reading);
+		// a reply: to the sender, "Re:", the text typed, sent with what it answers
+		press(sh, Key::X);
+		CHECK(m.view() == menu::Mail::Writing && m.typed(0) == "oma@example.com" && m.typed(1) == "Re: Frohe Weihnachten");
+		type(2, 7); type(1, 7);	// "ki"
+		shot(sh, "mail-writing");
+		sh.start(); wait(sh, now);
+		CHECK(m.notice() == "Sent" && m.view() == menu::Mail::Reading);
+		CHECK(read("/mail-sent") == "to: oma@example.com\nsubject: Re: Frohe Weihnachten\nreply: <one@example.com>\n\nki\n");
+		// back out: the mail's files are gone from memory's folder
+		press(sh, Key::B); CHECK(m.view() == menu::Mail::Inbox && !there("/run/banana/mail/mail.txt"));
+		// logging out takes L twice
+		press(sh, Key::L); CHECK(there("/mail-account"));
+		press(sh, Key::L); wait(sh, now);
+		CHECK(m.view() == menu::Mail::Setup && !there("/mail-account"));
+		press(sh, Key::B); CHECK(sh.page() == Shell::Home);
+	}
 	printf(fails ? "%d checks failed\n" : "all checks passed\n", fails);
 	return fails ? 1 : 0;
 }

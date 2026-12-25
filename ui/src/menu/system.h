@@ -12,7 +12,8 @@ class Job
 {
 public:
 	~Job() { finish(); }
-	bool start(const std::vector<std::string>& argv);
+	// input: what the program reads (a password, a mail to send: never on its command line, which ps shows)
+	bool start(const std::vector<std::string>& argv, const std::string& input = std::string());
 	bool running() const { return pid > 0; }
 	bool poll();			// true once, when it has ended
 	bool ok() const { return status == 0; }

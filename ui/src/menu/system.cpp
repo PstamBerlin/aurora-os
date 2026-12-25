@@ -35,25 +35,43 @@ static int compareVersions(const char* a, const char* b)
 	return 0;
 }
 
-bool Job::start(const std::vector<std::string>& argv)
+bool Job::start(const std::vector<std::string>& argv, const std::string& input)
 {
 	if (running() || argv.empty()) return false;
-	int fd[2];
+	int fd[2], in[2] = { -1, -1 };
 	if (::pipe(fd) != 0) return false;
+	if (!input.empty() && ::pipe(in) != 0) { close(fd[0]); close(fd[1]); return false; }
 	std::vector<char*> a;
 	for (const std::string& s : argv) a.push_back(const_cast<char*>(s.c_str()));
 	a.push_back(nullptr);
 	const pid_t child = fork();
 	if (child == 0)
 	{
-		const int none = open("/dev/null", O_RDONLY);
+		const int none = in[0] >= 0 ? in[0] : open("/dev/null", O_RDONLY);
 		dup2(none, 0);
 		dup2(fd[1], 1);
 		close(fd[0]); close(fd[1]); close(none);
+		if (in[1] >= 0) close(in[1]);
 		execvp(a[0], a.data());
 		_exit(127);
 	}
 	close(fd[1]);
+	if (in[0] >= 0)
+	{
+		// (what is given is small, a pipe holds it: written whole before the program has read a byte)
+		close(in[0]);
+		if (child > 0)
+		{
+			signal(SIGPIPE, SIG_IGN);
+			for (size_t at = 0; at < input.size();)
+			{
+				const ssize_t n = write(in[1], input.data() + at, input.size() - at);
+				if (n <= 0) break;
+				at += (size_t)n;
+			}
+		}
+		close(in[1]);
+	}
 	if (child < 0) { close(fd[0]); return false; }
 	fcntl(fd[0], F_SETFL, O_NONBLOCK);
 	fcntl(fd[0], F_SETFD, FD_CLOEXEC);

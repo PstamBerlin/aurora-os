@@ -131,7 +131,7 @@ void Shell::useZone()
 }
 
 Shell::Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders)
-	: sys(sys), folders(folders), grid(assets), prefs(assets, true), net(sys, assets), card(sys, assets), blue(sys, assets),
+	: sys(sys), folders(folders), grid(assets), prefs(assets, true), net(sys, assets), card(sys, assets), blue(sys, assets), post(sys, assets),
 	  art(new aurora::Art(assets)), order(sys.card() + "/aurora-home.txt")
 {
 	useZone();
@@ -146,9 +146,22 @@ void Shell::reload()
 {
 	std::vector<aurora::Item> list = games(folders, sys);
 	addConsoleGames(sys, list);
-	aurora::Item files, set;
+	aurora::Item files, set, mail;
 	files.key = "@files"; files.title = "Files"; files.folder = true;
 	set.key = "@settings"; set.title = "Settings";
+	// Mail, when this system has its helper (aurora-mail): a tile with an envelope drawn here
+	if (access((sys.root + "/usr/bin/aurora-mail").c_str(), X_OK) == 0)
+	{
+		mail.key = "@mail"; mail.title = "Mail"; mail.system = "Aurora OS";
+		const int n = 96;
+		mail.icon.w = mail.icon.h = n;
+		mail.icon.px.assign(n * n, 0xff3b2a78u);
+		auto dot = [&](int x, int y) { for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (x + dx >= 0 && x + dx < n && y + dy >= 0 && y + dy < n) mail.icon.px[(y + dy) * n + x + dx] = 0xfff3efffu; };
+		for (int x = 16; x <= 80; x++) { dot(x, 28); dot(x, 68); }
+		for (int y = 28; y <= 68; y++) { dot(16, y); dot(80, y); }
+		for (int i = 0; i <= 32; i++) { dot(16 + i, 28 + i * 22 / 32); dot(80 - i, 28 + i * 22 / 32); }
+		list.push_back(std::move(mail));
+	}
 	list.push_back(std::move(files));
 	list.push_back(std::move(set));
 	grid.setItems(std::move(list));
@@ -185,6 +198,7 @@ Do Shell::act(const aurora::Action& a)
 	if (a.type == aurora::Action::OpenFolder) { card.open(); at = Card; }
 	if (a.type != aurora::Action::Launch) return Do::Nothing;
 	if (a.key == "@settings") { openSettings(); return Do::Nothing; }
+	if (a.key == "@mail") { post.open(); at = Post; return Do::Nothing; }
 	chosen = a.key;
 	return Do::Launch;
 }
@@ -274,6 +288,7 @@ Do Shell::start()
 	notice.clear();
 	if (at == Power) { at = before; return Do::Nothing; }
 	if (at == Network && net.typing()) { net.start(); return Do::Nothing; }
+	if (at == Post && post.typing()) { post.start(); return Do::Nothing; }
 	if (at == Settings && prefs.installing()) return Do::Nothing;	// nothing interrupts an update
 	openPower();
 	return Do::Nothing;
@@ -289,6 +304,7 @@ Do Shell::key(Key k)
 	case Network: if (!net.key(k)) openSettings(); break;
 	case Devices: if (!blue.key(k)) openSettings(); break;
 	case Card: if (!card.key(k)) { reload(); at = Home; } break;
+	case Post: if (!post.key(k)) at = Home; break;
 	case Power:
 		if (k == Key::Up) pick = std::max(0, pick - 1);
 		else if (k == Key::Down) pick = std::min(ROWS - 1, pick + 1);
@@ -331,6 +347,7 @@ Do Shell::touchUp(float x, float y, double now)
 	case Network: net.tap(x, y); break;
 	case Devices: blue.tap(x, y); break;
 	case Card: card.tap(x, y); break;
+	case Post: post.tap(x, y); break;
 	case Power:
 		// a tap chooses a row, a tap on the chosen row does it
 		if (rowAt(x, y) == pick && rowAt(fingerX, fingerY) == pick) return choose(pick);
@@ -344,6 +361,7 @@ bool Shell::tick(double now)
 	bool changed = false;
 	if (at == Home) { const bool was = grid.moving(); grid.tick(now); changed = was != grid.moving(); }
 	if (at == Network) changed = net.tick(now);
+	if (at == Post && post.tick()) changed = true;
 	if (card.busy() && card.tick()) changed = true;
 	if (blue.busy() && blue.tick()) changed = true;
 	if (at == Settings && prefs.page() != Prefs::Main && now >= nextInfo)
@@ -404,6 +422,7 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 	if (shown == Home) { grid.drawTop(top, s); grid.drawBottom(bottom); }
 	if (shown == Settings) { prefs.drawTop(top, s); prefs.drawBottom(bottom); }
 	if (shown == Network) net.draw(top, bottom, s);
+	if (shown == Post) post.draw(top, bottom, s);
 	if (shown == Card) card.draw(top, bottom, s);
 	if (shown == Devices) blue.draw(top, bottom, s);
 	if (at != Power) return;
