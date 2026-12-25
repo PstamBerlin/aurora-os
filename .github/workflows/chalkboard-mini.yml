@@ -18,16 +18,34 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Build and draw the test page
+      - name: Build, check and pack
         run: |
           mkdir -p out
           docker run --rm -v "$PWD":/work -w /work debian:trixie-slim sh browser/build.sh /work/out
+      - name: The pack alone, in a Debian without WebKit
+        run: |
+          mkdir -p out/packed
+          docker run --rm -v "$PWD":/work -w /work debian:trixie-slim sh browser/packed-test.sh /work/out/pack /work/out/packed
+      # what went wrong, where it can be read without the log: as the run's annotations
+      - name: What failed
+        if: failure()
+        run: |
+          { grep -h -E 'error|Error' out/build.log 2>/dev/null | head -12
+            grep -h 'FAIL' out/check.txt out/packed/check.txt 2>/dev/null | head -12
+            tail -n 6 out/packed/log.txt 2>/dev/null
+          } | cut -c1-300 | sed 's/^/::error::/'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: chalkboard-mini
+          name: chalkboard-mini-check
           path: |
-            out/page.png
-            out/shot.txt
-            out/build/chalkboard-mini
+            out/shots
+            out/check.txt
+            out/packed/check.txt
+            out/packed/log.txt
+            out/packed/shots
           if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Chalkboard-mini
+          path: out/Chalkboard-mini.zip

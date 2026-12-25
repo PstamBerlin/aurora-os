@@ -1,0 +1,77 @@
+# Chalkboard mini's check: the buttons pressed and the bottom screen touched, as on the handheld.
+# (PAGE is put in by build.sh: the folder of the test pages)
+open file://PAGE/page.html
+wait 4
+expect title Test page
+expect tabs 1
+shot page
+# the pointer on the button, A clicks it
+point 460 150
+key a
+wait 0.6
+expect title clicked
+# a click in the field, Y brings the keyboard, "hi" is typed into the page by touch
+point 300 243
+key a
+key y
+expect mode text
+tap 382 281
+tap 475 219
+wait 0.6
+expect title typed:hi
+shot typing
+key x
+expect mode browse
+# R scrolls the page down
+key r 3
+wait 0.8
+expect title scrolled
+# back up with L, then the link
+hold l 1.2
+wait 0.5
+point 160 150
+key a
+wait 3
+expect title Second page
+expect address page2.html
+# B goes back
+key b
+wait 3
+expect title Test page
+# the scroll strip: a finger pushed up moves the page down
+drag 584 340 584 140
+wait 0.8
+expect title scrolled
+# X: the address is typed, B deletes, B again leaves
+key x
+expect mode address
+tap 74 281
+expect typed a
+shot address
+key b
+key b
+expect mode browse
+# START: the menu. A new tab shows the start page; closing it leaves one
+start
+expect mode menu
+shot menu
+key down
+key a
+wait 3
+expect tabs 2
+expect title Chalkboard mini
+shot start-page
+start
+key down 2
+key a
+wait 1
+expect tabs 1
+expect title scrolled
+# the pad: a tap clicks where the pointer is (the button again, after going back up)
+hold l 1.5
+wait 0.5
+point 460 150
+tap 270 240
+wait 0.6
+expect title clicked
+shot end
