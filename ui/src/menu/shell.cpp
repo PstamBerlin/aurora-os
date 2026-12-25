@@ -1,3 +1,4 @@
+#include <sys/wait.h>
 #include <unistd.h>
 #include "shell.h"
 #include <algorithm>
@@ -222,6 +223,18 @@ Do Shell::change(const Change& c)
 		nextInfo = 0;
 		break;
 	}
+	case Change::Tailscale:
+		// (kept in settings.conf: rcS starts it again after a restart)
+	{
+		// ("up" says 2 when the card has no Tailscale: the page may not have asked how it is yet)
+		const int went = std::system((shellWord(sys.tool("tailscale")) + (c.value ? " up" : " down") + " >/dev/null 2>&1").c_str());
+		const bool missing = c.value && WIFEXITED(went) && WEXITSTATUS(went) == 2;
+		if (missing) say("Tailscale's programs go in banana/tailscale on the card");
+		else if (c.value && went != 0) say("Tailscale didn't start");
+		sys.setSetting("tailscale", c.value && went == 0 ? "on" : "off");
+		nextInfo = 0;
+		break;
+	}
 	case Change::Show:
 		nextInfo = 0;
 		if (prefs.page() == Prefs::Updates) prefs.info.packages = sys.packages();
@@ -358,6 +371,20 @@ bool Shell::tick(double now)
 					}
 					pclose(p);
 				}
+			in.vpn = "off"; in.vpnUrl.clear(); in.vpnIp.clear();
+			if (FILE* p = popen((shellWord(sys.tool("tailscale")) + " status 2>/dev/null").c_str(), "r"))
+			{
+				char line[256];
+				while (fgets(line, sizeof line, p))
+				{
+					std::string l = line;
+					if (!l.empty() && l.back() == '\n') l.pop_back();
+					if (l.compare(0, 6, "state=") == 0) in.vpn = l.substr(6);
+					if (l.compare(0, 4, "url=") == 0) in.vpnUrl = l.substr(4);
+					if (l.compare(0, 3, "ip=") == 0) in.vpnIp = l.substr(3);
+				}
+				pclose(p);
+			}
 		}
 		else
 		{

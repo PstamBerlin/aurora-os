@@ -1,0 +1,63 @@
+#!/bin/sh
+# Tailscale (Settings > Wi-Fi > Tailscale, off by default): the handheld on its owner's own private network, so the
+# Show on TV page, SSH and the share can be reached from the owner's other devices wherever they are. The system
+# has no Tailscale of its own: its two programs, tailscaled and tailscale (the arm64 ones from pkgs.tailscale.com),
+# are on the card in banana/tailscale, and what it remembers (its key for this handheld) in banana/tailscale/state.
+# The kernel has no packet filter, so it runs with --netfilter-mode=off, and the root is read-only, so it leaves
+# resolv.conf alone (--accept-dns=false). The first time it asks for a login: the link is in "status", for the
+# owner to open on a phone or a computer. Nothing is typed here.
+#   tailscale up | down | status
+#   status prints: state=missing|off|starting|login|on, then url=<the login link> or ip=<its address> when known
+B=${BANANA_TAILSCALE:-/data/banana/tailscale}
+R=${BANANA_TAILSCALE_RUN:-/run/banana/tailscale}
+S=$R/tailscaled.sock
+
+# the pid file's tailscaled still running (a pid left by one that died can be another program's by now)
+running() {
+    _p=$(cat "$R/pid" 2>/dev/null)
+    case $_p in ''|*[!0-9]*) return 1 ;; esac
+    [ "$(cat /proc/$_p/comm 2>/dev/null)" = tailscaled ]
+}
+have() { [ -x "$B/tailscaled" ] && [ -x "$B/tailscale" ]; }
+
+case $1 in
+up)
+    have || { echo "tailscale: no programs in $B" >&2; exit 2; }
+    running && exit 0
+    mkdir -p "$R" "$B/state" /data/banana/logs 2>/dev/null
+    # the VPN's network device: the module nothing else loads, and its node when devtmpfs made none
+    modprobe tun 2>/dev/null
+    [ -c /dev/net/tun ] || { mkdir -p /dev/net && mknod /dev/net/tun c 10 200; } 2>/dev/null
+    tun=
+    [ -c /dev/net/tun ] || tun=--tun=userspace-networking    # without it: reachable, but as a proxy only
+    : > "$R/login"
+    # (the log starts again each time: the card is no place for one that only grows)
+    "$B/tailscaled" $tun --statedir="$B/state" --state="$B/state/tailscaled.state" --socket="$S" \
+        > /data/banana/logs/tailscale.log 2>&1 &
+    echo $! > "$R/pid"
+    # "tailscale up" stays until the owner has logged in, the link in what it prints
+    (
+        for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do [ -S "$S" ] && break; sleep 0.5; done
+        "$B/tailscale" --socket="$S" up --netfilter-mode=off --accept-dns=false --hostname=aurora-ds > "$R/login" 2>&1
+    ) &
+    ;;
+down)
+    if running; then
+        "$B/tailscale" --socket="$S" down >/dev/null 2>&1
+        kill "$(cat "$R/pid")" 2>/dev/null
+    fi
+    rm -rf "$R"
+    ;;
+status)
+    have || { echo state=missing; exit 0; }
+    running || { echo state=off; exit 0; }
+    ip=$("$B/tailscale" --socket="$S" ip -4 2>/dev/null | head -n 1)
+    case $ip in
+    [0-9]*.[0-9]*.[0-9]*.[0-9]*) echo state=on; echo "ip=$ip"; exit 0 ;;
+    esac
+    url=$(grep -o 'https://[A-Za-z0-9./_-]*' "$R/login" 2>/dev/null | head -n 1)
+    if [ -n "$url" ]; then echo state=login; echo "url=$url"; else echo state=starting; fi
+    ;;
+*)
+    echo "usage: tailscale up|down|status" >&2; exit 64 ;;
+esac

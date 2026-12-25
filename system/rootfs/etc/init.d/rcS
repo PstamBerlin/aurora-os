@@ -162,6 +162,8 @@ mark "rcS: bananad ready"
     # file sharing, when switched on in the settings
     grep -q '^ *share *= *on' /data/banana/settings.conf 2>/dev/null && /usr/libexec/banana/share up
     grep -q '^ *ssh *= *on' /data/banana/settings.conf 2>/dev/null && /usr/libexec/banana/ssh up
+    # Tailscale, when switched on and its programs are on the card (it waits for Wi-Fi by itself)
+    grep -q '^ *tailscale *= *on' /data/banana/settings.conf 2>/dev/null && /usr/libexec/banana/tailscale up 2>/dev/null
     /usr/libexec/banana/panel-tune
 ) &
 # the boot, to read on a computer (logs/boot.txt, logs/dmesg.txt), once it has settled; rcK writes it again at shutdown

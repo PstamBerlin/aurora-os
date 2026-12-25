@@ -69,6 +69,7 @@ int main(int argc, char** argv)
 	put("/usr/libexec/banana/run-nds", "#!/bin/sh\n", true);
 	put("/usr/libexec/banana/volume", "#!/bin/sh\n[ $1 = get ] && cat " + root + "/vol || echo $2 > " + root + "/vol\n", true);
 	put("/vol", "60\n");
+	put("/usr/libexec/banana/tailscale", "#!/bin/sh\nr=" + root + "\ncase $1 in\nup) [ -e $r/vpn-there ] || exit 2; : > $r/vpn-up;;\ndown) rm -f $r/vpn-up;;\nstatus) [ -e $r/vpn-there ] || { echo state=missing; exit 0; }; if [ -e $r/vpn-up ]; then echo state=login; echo url=https://login.tailscale.com/a/abc123; else echo state=off; fi;;\nesac\n", true);
 	put("/usr/libexec/banana/wifi", "#!/bin/sh\ncase $1 in\nscan) printf 'bssid / frequency / signal level / flags / ssid\\naa\\t2412\\t-50\\t[WPA2-PSK-CCMP]\\tHome\\nbb\\t2412\\t-70\\t[ESS]\\tCafe\\n';;\nstatus) echo wpa_state=DISCONNECTED;;\n*) echo $1 >> " + root + "/wifi-ran;;\nesac\n", true);
 	put("/usr/libexec/banana/bluetooth", "#!/bin/sh\ncase $1 in\ndevices|scan) printf 'AA:BB:CC:DD:EE:01\\t0\\t0\\tgamepad\\tNew pad\\nAA:BB:CC:DD:EE:02\\t1\\t0\\taudio\\tMy buds\\n';;\nup|down) echo $1 >> " + root + "/bt-ran;;\n*) echo \"$1 $2\" >> " + root + "/bt-ran; echo OK;;\nesac\n", true);
 	put("/usr/libexec/banana/update", "#!/bin/sh\ncase $1 in\nlist) printf '" + root + "/data/banana/updates/a.update.tar\\t0.8.1\\trgds-plus\\n';;\napply) echo 'writing 40%' > " + root + "/run/banana/update-status;;\nesac\n", true);
@@ -228,7 +229,19 @@ int main(int argc, char** argv)
 		CHECK(sh.settings().page() == aurora::Prefs::Wireless);
 		press(sh, Key::A); CHECK(!sys.wifiOn()); press(sh, Key::A); CHECK(sys.wifiOn());
 		press(sh, Key::Down, 2); press(sh, Key::A); CHECK(sh.settings().info.tv);
-		press(sh, Key::A); CHECK(!sh.settings().info.tv); press(sh, Key::Up, 2);
+		press(sh, Key::A); CHECK(!sh.settings().info.tv);
+		// Tailscale: nothing on the card says so; with its programs there it is switched on, shows the login link,
+		// and is switched off again
+		press(sh, Key::Down); press(sh, Key::A); wait(sh, now);
+		CHECK(sh.settings().info.vpn == "missing" && sys.setting("tailscale", "") != "on");
+		put("/vpn-there", "x");
+		wait(sh, now); CHECK(sh.settings().info.vpn == "off");
+		press(sh, Key::A); wait(sh, now);
+		CHECK(sys.setting("tailscale", "") == "on" && sh.settings().info.vpn == "login" && sh.settings().info.vpnUrl == "https://login.tailscale.com/a/abc123");
+		shot(sh, "tailscale-login");
+		press(sh, Key::A); wait(sh, now);
+		CHECK(sys.setting("tailscale", "") == "off" && sh.settings().info.vpn == "off");
+		press(sh, Key::Up, 3);
 		press(sh, Key::Down); press(sh, Key::A); CHECK(sh.page() == Shell::Network);
 		wait(sh, now);
 		CHECK(sh.wifi().networks().size() == 2 && sh.wifi().networks()[0].ssid == "Home" && sh.wifi().networks()[0].secured);

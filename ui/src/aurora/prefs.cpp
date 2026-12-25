@@ -102,6 +102,9 @@ std::vector<Prefs::Row> Prefs::rows() const
 		r.push_back({"Join a network", "", Change::Open, 0});
 		// (the address a TV's browser opens; value n: what a press makes it)
 		r.push_back({"Show on TV", !info.tv ? "Off" : info.connected ? info.ip + ":8585" : "No Wi-Fi", Change::Tv, !info.tv});
+		const std::string& v = info.vpn;
+		r.push_back({"Tailscale", v == "off" ? "Off" : v == "missing" ? "Not on the card" : v == "login" ? "Log in" :
+			v == "on" ? info.vpnIp : "Starting", Change::Tailscale, v == "off" || v == "missing"});
 	}
 	else
 	{
@@ -130,7 +133,7 @@ Change Prefs::choose(int which)
 	if (it.type == Change::Close) { at_ = Main; armed = -1; return {}; }
 	if (it.type == Change::Open) return {Change::Open, 0, it.n ? "Updates" : "Network"};
 	if (it.type == Change::Wifi) { info.wifiOn = it.n; info.connected = false; return {Change::Wifi, it.n, ""}; }
-	if (it.type == Change::Tv) return {Change::Tv, it.n, ""};
+	if (it.type == Change::Tv || it.type == Change::Tailscale) return {it.type, it.n, ""};
 	if (it.type == Change::Install)
 	{
 		if (armed != it.n) { armed = it.n; return {}; }	// writing a system takes two presses
@@ -224,6 +227,14 @@ void Prefs::drawTop(Canvas& c, const Status& s)
 		art->text(c, art->heavy, at_ == Wireless ? "Wi-Fi" : "Updates", W / 2, 110, 48, INK, 1);
 		art->text(c, art->heavy, line, W / 2, 206, 28, INK, 1, W - 60);
 		art->text(c, art->bold, more, W / 2, 252, 20, SUB, 1, W - 40);
+		// Tailscale's login: a link for a phone or a computer, nothing is typed here
+		if (at_ == Wireless && info.vpn == "login")
+		{
+			art->text(c, art->bold, "Tailscale: open this link on your phone", W / 2, 300, 18, SUB, 1, W - 40);
+			art->text(c, art->heavy, info.vpnUrl.compare(0, 8, "https://") ? info.vpnUrl : info.vpnUrl.substr(8), W / 2, 328, 22, INK, 1, W - 30);
+		}
+		else if (at_ == Wireless && info.vpn == "on")
+			art->text(c, art->bold, "Tailscale: aurora-ds, " + info.vpnIp, W / 2, 300, 18, SUB, 1, W - 40);
 		art->text(c, art->bold, !s.notice.empty() ? s.notice : installing() ? "" : "A choose     B back", W / 2, 420, 18, SUB, 1, W - 60);
 		return;
 	}

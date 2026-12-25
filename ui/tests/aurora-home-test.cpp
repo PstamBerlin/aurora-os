@@ -140,6 +140,7 @@ int main(int argc, char** argv)
 		Change c = p.key(Key::A); CHECK(c.type == Change::Wifi && c.value == 0 && !p.info.wifiOn);
 		p.key(Key::Down); c = p.key(Key::A); CHECK(c.type == Change::Open && c.section == "Network");
 		p.key(Key::Down); c = p.key(Key::A); CHECK(c.type == Change::Tv && c.value == 1);	// Show on TV: off, so a press is "on"
+		p.key(Key::Down); c = p.key(Key::A); CHECK(c.type == Change::Tailscale && c.value == 1);	// Tailscale: off too
 		p.key(Key::Down); p.key(Key::A); CHECK(p.page() == Prefs::Main);
 		p.key(Key::Right); CHECK(p.selected() == 5);
 		CHECK(p.key(Key::A).type == Change::Show);
