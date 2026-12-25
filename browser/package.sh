@@ -17,6 +17,9 @@ cp "$L"/wpe-webkit-2.0/WPE*Process "$TO/wpe-webkit/"
 cp "$L"/wpe-webkit-2.0/injected-bundle/*.so "$TO/wpe-webkit/injected-bundle/"
 cp "$L"/gio/modules/libgiognutls.so "$TO/gio/"
 cp -r /usr/share/X11/xkb "$TO/xkb"
+# what kind of file a file is (a page opened from the card is a page, not a download)
+mkdir -p "$TO/share/mime"
+for f in mime.cache globs2 magic; do cp "/usr/share/mime/$f" "$TO/share/mime/"; done
 cp /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf /usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf \
     /usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf "$TO/fonts/"
 cat > "$TO/fonts.conf" << 'XML'
@@ -75,7 +78,7 @@ ln -sfn "$D/wpe-webkit" "$R/wpe-webkit-20"
 export __EGL_VENDOR_LIBRARY_FILENAMES="$D/egl.json" LIBGL_ALWAYS_SOFTWARE=1
 export LD_LIBRARY_PATH="$D/lib"
 export GIO_MODULE_DIR="$D/gio" GIO_USE_VFS=local GSETTINGS_BACKEND=memory XKB_CONFIG_ROOT="$D/xkb"
-export FONTCONFIG_FILE="$D/fonts.conf" XDG_RUNTIME_DIR="$R"
+export FONTCONFIG_FILE="$D/fonts.conf" XDG_RUNTIME_DIR="$R" XDG_DATA_DIRS="$D/share:/usr/share"
 # (the system runs everything as root, without the user namespaces WebKit's sandbox is made of)
 export WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1
 export CHALKBOARD_DATA="${CHALKBOARD_DATA:-/data/banana/chalkboard-mini}" CHALKBOARD_CACHE="${CHALKBOARD_CACHE:-$R}"
