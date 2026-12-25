@@ -1184,6 +1184,9 @@ a3() { rm -f "$A3/ran"; sh "$A3/run-3ds" "$A3/game.3ds" >/dev/null 2>&1; echo "$
 check "$(a3)" "0:peel" "the player fails: Peel's runs the game"
 check "$(grep -c -e 'no screens here' -e 'ended with 1' "$A3/data/logs/aurora-3ds.log")" "2" "... what it said and its status are in aurora-3ds.log"
 check "$(PLAY_EXIT=0 a3)" "0:" "the player plays and ends: Peel's isn't started"
+printf '#!/bin/sh\necho "$AZAHAR_GL_RENDER_THREAD$PEEL_GL_FRAMESKIP $mesa_glthread"\n' > "$A3/play"
+a3 >/dev/null
+check "$(cat "$A3/data/logs/aurora-3ds.log")" "11 true" "the player gets Peel's speed switches"
 
 echo "run-store-app: an app that ends with Mali's driver loaded gets Panfrost back for the menu (EasyPSP, 0.6.0)"
 SA=$T/sapp; mkdir -p "$SA/bin" "$SA/mod" "$SA/app"

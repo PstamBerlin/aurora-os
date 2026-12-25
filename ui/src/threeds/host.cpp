@@ -96,8 +96,38 @@ static uint32_t fbOf(gbm_bo* bo)
 	return fb;
 }
 
-// the drawn pictures of both panels onto them
-static void flip()
+// the pictures the last flips put up are on the panels now: the ones before them can be drawn into again
+static void retire()
+{
+	for (Panel& p : panel)
+	{
+		if (!p.next) continue;
+		if (p.shown) gbm_surface_release_buffer(p.surface, p.shown);
+		p.shown = p.next;
+		p.next = nullptr;
+	}
+}
+
+// whether both panels can take a new picture, without waiting for them
+static bool panelsFree()
+{
+	if (pending > 0)
+	{
+		drmEventContext ev = {};
+		ev.version = 2;
+		ev.page_flip_handler = flipped;
+		pollfd f = { card, POLLIN, 0 };
+		while (pending > 0 && poll(&f, 1, 0) > 0) drmHandleEvent(card, &ev);
+	}
+	if (pending > 0) return false;
+	retire();
+	return true;
+}
+
+// the drawn pictures of both panels onto them. wait: until they are up (the pause menu). A game doesn't wait: the
+// time spent waiting for the screen was taken from the game, and a late frame then cost a whole refresh, so a
+// game that was a little slow ran at half speed with its sound running dry
+static void flip(bool wait)
 {
 	for (Panel& p : panel)
 	{
@@ -113,13 +143,9 @@ static void flip()
 			p.set = drmModeSetCrtc(card, p.crtc, fb, 0, 0, &p.connector, 1, &p.mode) == 0;
 		}
 	}
+	if (!wait) return;
 	waitFlips();
-	for (Panel& p : panel)
-	{
-		if (p.shown) gbm_surface_release_buffer(p.surface, p.shown);
-		p.shown = p.next;
-		p.next = nullptr;
-	}
+	retire();
 }
 
 static bool findPanels(const std::string& top)
@@ -260,6 +286,7 @@ static bool optionsChanged = false;
 static retro_hw_render_callback hw = {};
 static GLuint gameFb = 0;
 static int frameW = 400, frameH = 480;
+static bool fresh = false;	// the core has drawn a picture the panels have not shown
 static const char *systemDir = "", *saveDir = "";
 
 static uintptr_t currentFramebuffer() { return gameFb; }
@@ -302,6 +329,7 @@ static bool environment(unsigned cmd, void* data)
 		hw = *cb;
 		return true;
 	}
+	case RETRO_ENVIRONMENT_SET_HW_SHARED_CONTEXT: return true;	// its shader threads have contexts of their own
 	case RETRO_ENVIRONMENT_SHUTDOWN: stop = 1; return true;
 	default: return false;
 	}
@@ -309,7 +337,8 @@ static bool environment(unsigned cmd, void* data)
 
 static void videoRefresh(const void* data, unsigned w, unsigned h, size_t)
 {
-	if (data && w && h) { frameW = w; frameH = h; }
+	// no data: the same picture again, or one the core left out to keep the game at full speed
+	if (data && w && h) { frameW = w; frameH = h; fresh = true; }
 }
 
 // --- sound ----------------------------------------------------------------------------------------------------
@@ -317,12 +346,51 @@ static void videoRefresh(const void* data, unsigned w, unsigned h, size_t)
 static snd_pcm_t* pcm = nullptr;
 static bool muted = false;
 
+static snd_pcm_uframes_t soundBuffer = 0;
+
+// half a buffer of silence ahead of the game's sound: a frame that takes long is heard late, not as a crackle
+static void prime()
+{
+	static const int16_t silence[2 * 512] = {};
+	for (long left = soundBuffer / 2; left > 0; left -= 512)
+		if (snd_pcm_writei(pcm, silence, std::min(left, 512L)) <= 0) break;
+}
+
+static bool soundLow()
+{
+	if (!pcm || !soundBuffer) return false;
+	const snd_pcm_sframes_t space = snd_pcm_avail(pcm);
+	return space >= 0 && soundBuffer - std::min<snd_pcm_uframes_t>(space, soundBuffer) < soundBuffer / 3;
+}
+
+static void openSound(double rate)
+{
+	if (snd_pcm_open(&pcm, "default", SND_PCM_STREAM_PLAYBACK, SND_PCM_NONBLOCK) != 0) { pcm = nullptr; return; }
+	snd_pcm_uframes_t period = 0;
+	if (snd_pcm_set_params(pcm, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 2, (unsigned)(rate + .5), 1, 170000) != 0 ||
+		snd_pcm_get_params(pcm, &soundBuffer, &period) != 0) { snd_pcm_close(pcm); pcm = nullptr; return; }
+	// playing from the first sample: ALSA's own start waits for a full buffer, which a game at just its own speed
+	// never writes
+	snd_pcm_sw_params_t* sw;
+	snd_pcm_sw_params_alloca(&sw);
+	if (snd_pcm_sw_params_current(pcm, sw) == 0)
+	{
+		snd_pcm_sw_params_set_start_threshold(pcm, sw, 1);
+		snd_pcm_sw_params(pcm, sw);
+	}
+	prime();
+}
+
 static size_t audioBatch(const int16_t* data, size_t frames)
 {
 	if (!pcm || muted) return frames;
-	// the screens' flips keep the time; sound that doesn't fit is let go rather than waited for
+	// sound that doesn't fit is let go rather than waited for
 	const snd_pcm_sframes_t n = snd_pcm_writei(pcm, data, frames);
-	if (n < 0 && n != -EAGAIN) snd_pcm_recover(pcm, (int)n, 1);
+	if (n < 0 && n != -EAGAIN && snd_pcm_recover(pcm, (int)n, 1) == 0)
+	{
+		prime();
+		snd_pcm_writei(pcm, data, frames);
+	}
 	return frames;
 }
 static void audioSample(int16_t l, int16_t r) { const int16_t s[2] = { l, r }; audioBatch(s, 1); }
@@ -527,11 +595,14 @@ static void drawGame()
 		glBindFramebuffer(GL_READ_FRAMEBUFFER, gameFb);
 		glBlitFramebuffer(s.x, s.y, s.x + s.w, s.y + s.h, d.x, d.y, d.x + d.w, d.y + d.h, GL_COLOR_BUFFER_BIT, GL_LINEAR);
 	}
-	flip();
+	flip(false);
+	fresh = false;
 }
 
 static void drawMenu(const aurora::Canvas& top, const aurora::Canvas& bottom)
 {
+	waitFlips();
+	retire();
 	static std::vector<uint32_t> rgba;
 	for (int i = 0; i < 2; i++)
 	{
@@ -548,7 +619,7 @@ static void drawMenu(const aurora::Canvas& top, const aurora::Canvas& bottom)
 		glBindFramebuffer(GL_READ_FRAMEBUFFER, menuFb);
 		glBlitFramebuffer(0, 0, c.w, c.h, 0, c.h, c.w, 0, GL_COLOR_BUFFER_BIT, GL_NEAREST);	// (top row first: turned over)
 	}
-	flip();
+	flip(true);
 }
 
 // --- save states, status --------------------------------------------------------------------------------------
@@ -646,11 +717,11 @@ int main(int argc, char** argv)
 	fprintf(stderr, "aurora-3ds: graphics ready, starting\n");
 	retro_system_av_info av = {};
 	core.get_system_av_info(&av);
-	if (snd_pcm_open(&pcm, "default", SND_PCM_STREAM_PLAYBACK, SND_PCM_NONBLOCK) == 0)
-	{
-		if (snd_pcm_set_params(pcm, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 2,
-			(unsigned)(av.timing.sample_rate + .5), 1, 80000) != 0) { snd_pcm_close(pcm); pcm = nullptr; }
-	}
+	openSound(av.timing.sample_rate);
+	// the game's own clock keeps the time, not the screens
+	const long frameNs = (long)(1e9 / (av.timing.fps > 1 ? av.timing.fps : 60));
+	timespec due = {};
+	clock_gettime(CLOCK_MONOTONIC, &due);
 
 	threeds::Pause pause("/usr/share/banana/themes/aurora", settings);
 	aurora::Canvas top(W, H), bottom(W, H);
@@ -658,7 +729,7 @@ int main(int argc, char** argv)
 	int last = -1;
 	while (!stop)
 	{
-		if (woke) { woke = 0; drmSetMaster(card); panel[0].set = panel[1].set = false; dirty = true; }
+		if (woke) { woke = 0; waitFlips(); retire(); drmSetMaster(card); panel[0].set = panel[1].set = false; dirty = true; }
 		presses.clear();
 		tapped = false;
 		readPads();
@@ -678,7 +749,18 @@ int main(int argc, char** argv)
 				muted = i > 0 || settings.fast;
 				core.run();
 			}
-			drawGame();
+			if (fresh && panelsFree()) drawGame();
+			// wait for the next frame's time, unless the sound is running out. Far behind (a long load, the menu):
+			// the clock starts again from now rather than racing to catch up
+			due.tv_nsec += frameNs;
+			if (due.tv_nsec >= 1000000000) { due.tv_nsec -= 1000000000; due.tv_sec++; }
+			timespec now = {};
+			clock_gettime(CLOCK_MONOTONIC, &now);
+			const long long left = (due.tv_sec - now.tv_sec) * 1000000000LL + (due.tv_nsec - now.tv_nsec);
+			if (left < -100000000LL || left > 2LL * frameNs || (left > 0 && soundLow())) due = now;
+			else if (left > 0) clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &due, nullptr);
+			// a picture that found the panels busy goes up now that they have had time
+			if (fresh && panelsFree()) drawGame();
 			continue;
 		}
 		threeds::Do what = threeds::Do::Nothing;
