@@ -722,6 +722,8 @@ int main(int argc, char** argv)
 	const long frameNs = (long)(1e9 / (av.timing.fps > 1 ? av.timing.fps : 60));
 	timespec due = {};
 	clock_gettime(CLOCK_MONOTONIC, &due);
+	timespec since = due;
+	int ran = 0, shown = 0;	// frames of the game and pictures put up, since `since`
 
 	threeds::Pause pause("/usr/share/banana/themes/aurora", settings);
 	aurora::Canvas top(W, H), bottom(W, H);
@@ -738,6 +740,8 @@ int main(int argc, char** argv)
 			menuWanted = false;
 			paused = !paused;
 			if (paused) { pause.open(); dirty = true; }
+			clock_gettime(CLOCK_MONOTONIC, &since);	// time in the menu isn't the game's
+			ran = shown = 0;
 			presses.clear();
 		}
 		if (!paused)
@@ -749,7 +753,8 @@ int main(int argc, char** argv)
 				muted = i > 0 || settings.fast;
 				core.run();
 			}
-			if (fresh && panelsFree()) drawGame();
+			ran += frames;
+			if (fresh && panelsFree()) { drawGame(); shown++; }
 			// wait for the next frame's time, unless the sound is running out. Far behind (a long load, the menu):
 			// the clock starts again from now rather than racing to catch up
 			due.tv_nsec += frameNs;
@@ -760,7 +765,16 @@ int main(int argc, char** argv)
 			if (left < -100000000LL || left > 2LL * frameNs || (left > 0 && soundLow())) due = now;
 			else if (left > 0) clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &due, nullptr);
 			// a picture that found the panels busy goes up now that they have had time
-			if (fresh && panelsFree()) drawGame();
+			if (fresh && panelsFree()) { drawGame(); shown++; }
+			// every ten seconds, how fast the game ran, into aurora-3ds.log: Peel's last.log says the same of its own
+			clock_gettime(CLOCK_MONOTONIC, &now);
+			const double took = (now.tv_sec - since.tv_sec) + (now.tv_nsec - since.tv_nsec) / 1e9;
+			if (took >= 10)
+			{
+				fprintf(stderr, "aurora-3ds: game %.1f of %.1f frames a second, %.1f shown\n", ran / took, 1e9 / frameNs, shown / took);
+				since = now;
+				ran = shown = 0;
+			}
 			continue;
 		}
 		threeds::Do what = threeds::Do::Nothing;
