@@ -30,7 +30,7 @@ jobs:
       - name: What failed
         if: failure()
         run: |
-          { grep -h -E 'error|Error' out/build.log 2>/dev/null | head -12
+          { grep -h -E 'error|Error' out/build.log 2>/dev/null | grep -v 'stb_image' | head -14
             grep -h 'FAIL' out/check.txt out/packed/check.txt 2>/dev/null | head -12
             tail -n 6 out/packed/log.txt 2>/dev/null
           } | cut -c1-300 | sed 's/^/::error::/'

@@ -30,7 +30,6 @@
 #include <wpe/unstable/fdo-shm.h>
 #define STB_IMAGE_IMPLEMENTATION
 #define STB_IMAGE_WRITE_IMPLEMENTATION
-#include "../../ui/third_party/stb_image.h"
 #include "../../ui/third_party/stb_image_write.h"
 #include "../../ui/src/aurora/draw.h"
 #include "../../ui/src/menu/buttons.h"
