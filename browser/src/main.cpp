@@ -78,6 +78,7 @@ struct App
 	explicit App(const std::string& assets) : art(assets) {}
 	aurora::Art art;
 	std::vector<std::unique_ptr<Tab>> tabs;
+	std::vector<std::unique_ptr<Tab>> closed;	// kept until the end: WebKit lets go of a page in its own time
 	int current = 0;
 	float px = PAGE_W / 2, py = PAGE_H / 2;	// the pointer, in the page
 	int held[2] = { 0, 0 }, scrolling = 0;		// the d-pad's direction; L (-1) or R (1) held
@@ -116,6 +117,7 @@ struct App
 void drawn(void* data, wpe_fdo_shm_exported_buffer* buffer)
 {
 	Tab* t = (Tab*)data;
+	if (!t->app) { wpe_view_backend_exportable_fdo_dispatch_release_shm_exported_buffer(t->exportable, buffer); return; }	// (a closed tab's last picture)
 	wl_shm_buffer* shm = wpe_fdo_shm_exported_buffer_get_shm_buffer(buffer);
 	const uint32_t format = wl_shm_buffer_get_format(shm);
 	if (format == WL_SHM_FORMAT_ARGB8888 || format == WL_SHM_FORMAT_XRGB8888)
@@ -197,7 +199,8 @@ void App::open(const std::string& address)
 	t->app = this;
 	t->exportable = wpe_view_backend_exportable_fdo_create(&client, t.get(), PAGE_W, PAGE_H);
 	t->backend = wpe_view_backend_exportable_fdo_get_view_backend(t->exportable);
-	WebKitWebViewBackend* backend = webkit_web_view_backend_new(t->backend, nullptr, nullptr);
+	// (the page's drawing end belongs to the view from here: it is taken down when the view is, not before)
+	WebKitWebViewBackend* backend = webkit_web_view_backend_new(t->backend, (GDestroyNotify)wpe_view_backend_exportable_fdo_destroy, t->exportable);
 	t->view = WEBKIT_WEB_VIEW(g_object_new(WEBKIT_TYPE_WEB_VIEW, "backend", backend, "network-session", session, "settings", settings, nullptr));
 	g_signal_connect(t->view, "notify::title", G_CALLBACK(changed), t.get());
 	g_signal_connect(t->view, "notify::uri", G_CALLBACK(changed), t.get());
@@ -209,7 +212,7 @@ void App::open(const std::string& address)
 	Tab* made = t.get();
 	tabs.push_back(std::move(t));
 	show((int)tabs.size() - 1);
-	if (address.empty()) webkit_web_view_load_html(made->view, START_PAGE, "about:start");
+	if (address.empty()) webkit_web_view_load_html(made->view, START_PAGE, nullptr);
 	else webkit_web_view_load_uri(made->view, address.c_str());
 }
 
@@ -232,8 +235,11 @@ void App::close(int which)
 	if (which < 0 || which >= (int)tabs.size()) return;
 	Tab* t = tabs[which].get();
 	g_signal_handlers_disconnect_by_data(t->view, t);
+	t->app = nullptr;
+	webkit_web_view_try_close(t->view);
 	g_object_unref(t->view);
-	wpe_view_backend_exportable_fdo_destroy(t->exportable);
+	t->view = nullptr;
+	closed.push_back(std::move(tabs[which]));
 	tabs.erase(tabs.begin() + which);
 	if (tabs.empty()) { open(""); return; }
 	show(std::min(which, (int)tabs.size() - 1));
@@ -243,7 +249,7 @@ void App::go(const std::string& typedAddress)
 {
 	const std::string address = toAddress(typedAddress);
 	if (address.empty()) return;
-	if (address == "about:start") webkit_web_view_load_html(tab().view, START_PAGE, "about:start");
+	if (address == "about:start") webkit_web_view_load_html(tab().view, START_PAGE, nullptr);
 	else webkit_web_view_load_uri(tab().view, address.c_str());
 }
 
@@ -585,7 +591,7 @@ void App::draw(aurora::Canvas& top, aurora::Canvas& bottom)
 			p.box(b.x, b.y, b.w, b.h, 14, 0x24ffffff, 1, 0x26ffffff);
 			std::string a = t.address;
 			if (a.compare(0, 8, "https://") == 0) a.erase(0, 8);
-			art.text(bottom, art.bold, a.empty() || a == "about:start" ? "X: type an address" : a, b.x + 14, b.y + 18, 17, INK, 0, b.w - 28);
+			art.text(bottom, art.bold, a.empty() || a == "about:blank" ? "X: type an address" : a, b.x + 14, b.y + 18, 17, INK, 0, b.w - 28);
 		}
 		else button(b, n);
 	}
