@@ -19,7 +19,8 @@ mkdir -p "$OUT/run" "$OUT/data" "$OUT/shots"
 sed "s|PAGE|$PWD/browser/tests|" browser/tests/script.txt > "$OUT/script.txt"
 export XDG_RUNTIME_DIR="$OUT/run" WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1
 export CHALKBOARD_ASSETS="$PWD/system/rootfs/usr/share/banana/themes/aurora" CHALKBOARD_DATA="$OUT/data" CHALKBOARD_CACHE="$OUT/run"
-"$OUT/build/chalkboard-mini" --script "$OUT/script.txt" --out "$OUT/shots/" | tee "$OUT/check.txt"
+"$OUT/build/chalkboard-mini" --script "$OUT/script.txt" --out "$OUT/shots/" > "$OUT/check.txt" 2>&1 || echo "chalkboard-mini ended with $?" >> "$OUT/check.txt"
+cat "$OUT/check.txt"
 grep -q 'all checks passed' "$OUT/check.txt" || { echo "FAIL: Chalkboard mini's check"; exit 1; }
 
 sh browser/package.sh "$OUT/build/chalkboard-mini" "$OUT/pack"

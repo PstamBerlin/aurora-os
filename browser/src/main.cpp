@@ -699,6 +699,7 @@ std::string env(const char* name, const char* otherwise) { const char* v = geten
 
 int main(int argc, char** argv)
 {
+	setvbuf(stdout, nullptr, _IOLBF, 0);	// (what the check says is read while it runs, and after a crash)
 	std::string script, out, first;
 	for (int i = 1; i < argc; i++)
 	{
