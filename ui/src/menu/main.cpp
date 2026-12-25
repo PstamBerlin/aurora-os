@@ -1,8 +1,10 @@
 // Aurora OS's own menu (aurora-menu), written for this handheld: the home screen of DS and 3DS games. It is on trial:
 // banana-ui-session starts it only when the card has an empty file banana/try-aurora, and goes back to the old menu
 // when it ends with anything but 0. Exit codes: 0 the handheld is going down, 10 "Old menu", 1 it couldn't start.
+#include <algorithm>
 #include <cerrno>
 #include <csignal>
+#include <cstring>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
@@ -14,6 +16,8 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <string>
+#include <vector>
 #include "buttons.h"
 #include "screen.h"
 #include "shell.h"
@@ -138,6 +142,22 @@ static const char* env(const char* name, const char* otherwise)
 
 // The start-up animation, once after a boot (not again when the menu comes back from the old one). Any button or a
 // touch skips it.
+// the input devices there are now, by name: a different string when one came or went
+static std::string inputNodes()
+{
+	std::vector<std::string> names;
+	if (DIR* d = opendir("/dev/input"))
+	{
+		while (dirent* e = readdir(d))
+			if (!strncmp(e->d_name, "event", 5)) names.push_back(e->d_name);
+		closedir(d);
+	}
+	std::sort(names.begin(), names.end());
+	std::string out;
+	for (const std::string& n : names) out += n + " ";
+	return out;
+}
+
 static void startUp(menu::Screen& screen, menu::Buttons& buttons, banana::Sound& sound, aurora::Canvas& top, aurora::Canvas& bottom)
 {
 	const char* const shown = "/run/banana/aurora-started";
@@ -206,6 +226,7 @@ int main()
 	bool dirty = true, heard = false, confirmed = false, touching = false;
 	int held = -1, minute = -1;
 	double repeatAt = 0, rescanAt = seconds() + 5;
+	std::string seen = inputNodes();	// what buttons.open last found there
 	menu::Do what = menu::Do::Nothing;
 	while (!ending)
 	{
@@ -259,8 +280,11 @@ int main()
 		if (held >= 0 && now >= repeatAt) { shell.key((aurora::Key)held); repeatAt = now + .09; dirty = true; }
 		// a finger held still picks the tile up; the Wi-Fi page, updates and copies move on by themselves
 		if (shell.tick(now) || touching) dirty = true;
-		// a pad or touchscreen that came late or went away
-		if (gone || (buttons.fds().empty() && now >= rescanAt)) { buttons.open(touch); held = -1; rescanAt = now + 5; }
+		// a pad or touchscreen that came late or went away: a Bluetooth controller connects long after the menu
+		// started, so the list of input devices is looked at every other second (not while a finger is down)
+		bool changed = false;
+		if (now >= rescanAt && !touching) { const std::string nodes = inputNodes(); changed = nodes != seen; seen = nodes; rescanAt = now + 2; }
+		if (gone || changed) { buttons.open(touch); held = -1; }
 		if (what == menu::Do::Launch)
 		{
 			what = menu::Do::Nothing;
