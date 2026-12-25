@@ -7,7 +7,7 @@ OUT=${1:-/tmp/chalkboard-mini}
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends build-essential cmake pkg-config libwpewebkit-2.0-dev libwpebackend-fdo-1.0-dev \
-    libwayland-dev libdrm-dev libfreetype-dev glib-networking xkb-data fonts-dejavu-core ca-certificates zip >/dev/null
+    libwayland-dev libdrm-dev libfreetype-dev libegl1 libgles2 libegl-mesa0 libgl1-mesa-dri glib-networking xkb-data fonts-dejavu-core ca-certificates zip >/dev/null
 cmake -S browser -B "$OUT/build" >/dev/null
 # (what the compiler says is kept: the workflow shows its errors on the run's page)
 cmake --build "$OUT/build" -j"$(nproc)" > "$OUT/build.log" 2>&1 || { cat "$OUT/build.log"; exit 1; }

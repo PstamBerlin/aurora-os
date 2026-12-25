@@ -30,8 +30,13 @@ cat > "$TO/fonts.conf" << 'XML'
   <alias><family>monospace</family><prefer><family>DejaVu Sans Mono</family></prefer></alias>
 </fontconfig>
 XML
+# WebKit draws through EGL, whose libraries are opened by name while it runs, so ldd doesn't list them: the way in
+# (libEGL, libGLESv2), Mesa behind it, and the note that names Mesa
+GL="$L/libEGL.so.1 $L/libGLESv2.so.2 $L/libEGL_mesa.so.0"
+for f in $GL "$L"/libgallium-*.so; do [ -e "$f" ] && cp -L "$f" "$TO/lib/${f##*/}"; done
+printf '{ "file_format_version": "1.0.0", "ICD": { "library_path": "libEGL_mesa.so.0" } }\n' > "$TO/egl.json"
 # every library these load, by the name it is asked for; the C library's own parts stay the system's
-for f in "$TO/chalkboard-mini" "$TO"/wpe-webkit/WPE*Process "$TO"/wpe-webkit/injected-bundle/*.so "$TO"/gio/*.so "$L/libWPEBackend-fdo-1.0.so.1"; do
+for f in "$TO/chalkboard-mini" "$TO"/wpe-webkit/WPE*Process "$TO"/wpe-webkit/injected-bundle/*.so "$TO"/gio/*.so "$L/libWPEBackend-fdo-1.0.so.1" $GL "$L"/libgallium-*.so; do
     ldd "$f" 2>/dev/null | awk '$2 == "=>" && $3 ~ /^\// { print $1, $3 }'
 done | sort -u | while read -r name path; do
     case $name in
@@ -66,6 +71,8 @@ R=/run/banana/chalkboard-mini
 mkdir -p "$R" /data/banana/chalkboard-mini /data/banana/logs 2>/dev/null
 # (where this WebKit looks for its helper programs: package.sh)
 ln -sfn "$D/wpe-webkit" "$R/wpe-webkit-20"
+# (drawn by the processor: the pages come to us in plain memory, which Mesa only does without the graphics chip)
+export __EGL_VENDOR_LIBRARY_FILENAMES="$D/egl.json" LIBGL_ALWAYS_SOFTWARE=1
 export LD_LIBRARY_PATH="$D/lib"
 export GIO_MODULE_DIR="$D/gio" GIO_USE_VFS=local GSETTINGS_BACKEND=memory XKB_CONFIG_ROOT="$D/xkb"
 export FONTCONFIG_FILE="$D/fonts.conf" XDG_RUNTIME_DIR="$R"

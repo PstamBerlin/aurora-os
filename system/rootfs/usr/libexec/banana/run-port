@@ -9,8 +9,9 @@
 # BananaBrowser unpacked in roms/ports, as its README says (Aurora OS's menu starts it from there): it is an app for
 # both panels, and without the Store's launcher it wrote a swap file to the card at every start, which this kernel
 # can't use. So it is started as the Store starts it.
+# Chalkboard mini (browser/) draws on both panels too.
 case ${1##*/} in
-BananaBrowser.sh) exec "${0%/*}/run-store-app" "$@" ;;
+BananaBrowser.sh|"Chalkboard mini.sh") exec "${0%/*}/run-store-app" "$@" ;;
 esac
 P=/data/roms/ports
 # A port on the second SD card (its roms/ports is on the Ports shelf too, as every system's folder there). A port's
