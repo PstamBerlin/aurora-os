@@ -1,7 +1,7 @@
 #!/bin/sh
 # Chalkboard mini as it goes on the card: "Chalkboard mini.sh" and the folder ChalkboardMini beside it, for
 # roms/ports. The system has no WebKit, so the folder brings it: the program, every library it and WebKit's own
-# programs load (all but the C library, which the system has, newer than Debian's), WebKit's helper programs, the
+# programs load (all but the C library, which the system has, newer than Debian's), WebKit's helper programs (and where it looks for them changed, see below), the
 # module that does TLS, the keyboard tables and a font. The card can't hold links, so each library is a file under
 # the name it is asked for by.
 #   sh browser/package.sh <chalkboard-mini> <folder>
@@ -11,10 +11,10 @@ TO=$2/ChalkboardMini
 ARCH=$(dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null || echo aarch64-linux-gnu)
 L=/usr/lib/$ARCH
 rm -rf "$2"
-mkdir -p "$TO/lib" "$TO/wpe-exec" "$TO/injected-bundle" "$TO/gio" "$TO/fonts"
+mkdir -p "$TO/lib" "$TO/wpe-webkit/injected-bundle" "$TO/gio" "$TO/fonts"
 cp "$BIN" "$TO/chalkboard-mini"
-cp "$L"/wpe-webkit-2.0/WPE*Process "$TO/wpe-exec/"
-cp "$L"/wpe-webkit-2.0/injected-bundle/*.so "$TO/injected-bundle/"
+cp "$L"/wpe-webkit-2.0/WPE*Process "$TO/wpe-webkit/"
+cp "$L"/wpe-webkit-2.0/injected-bundle/*.so "$TO/wpe-webkit/injected-bundle/"
 cp "$L"/gio/modules/libgiognutls.so "$TO/gio/"
 cp -r /usr/share/X11/xkb "$TO/xkb"
 cp /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf /usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf \
@@ -31,7 +31,7 @@ cat > "$TO/fonts.conf" << 'XML'
 </fontconfig>
 XML
 # every library these load, by the name it is asked for; the C library's own parts stay the system's
-for f in "$TO/chalkboard-mini" "$TO"/wpe-exec/* "$TO"/injected-bundle/*.so "$TO"/gio/*.so "$L/libWPEBackend-fdo-1.0.so.1"; do
+for f in "$TO/chalkboard-mini" "$TO"/wpe-webkit/WPE*Process "$TO"/wpe-webkit/injected-bundle/*.so "$TO"/gio/*.so "$L/libWPEBackend-fdo-1.0.so.1"; do
     ldd "$f" 2>/dev/null | awk '$2 == "=>" && $3 ~ /^\// { print $1, $3 }'
 done | sort -u | while read -r name path; do
     case $name in
@@ -40,11 +40,23 @@ done | sort -u | while read -r name path; do
     cp -L "$path" "$TO/lib/$name"
 done
 cp -L "$L/libWPEBackend-fdo-1.0.so.1" "$TO/lib/"
+# WebKit starts its helper programs from the folder it was built for, /usr/lib/<arch>/wpe-webkit-2.0, and Debian's
+# build takes no other. The handheld's root can't be written, so in this copy of the library that folder's name is
+# changed for one of the same length under /run, where the launcher puts a link to the folder on the card.
+WAS="/usr/lib/$ARCH/wpe-webkit-2.0"
+NOW="/run/banana/chalkboard-mini/wpe-webkit-20"
+[ ${#WAS} = ${#NOW} ] || { echo "package.sh: $WAS and $NOW aren't the same length (another kind of chip?)"; exit 1; }
+n=$(grep -c -a "$WAS" "$TO/lib/libWPEWebKit-2.0.so.1" || true)
+[ "$n" -ge 1 ] || { echo "package.sh: WebKit's library doesn't name $WAS"; exit 1; }
+LC_ALL=C sed -i "s|$WAS|$NOW|g" "$TO/lib/libWPEWebKit-2.0.so.1"
+! grep -q -a "$WAS" "$TO/lib/libWPEWebKit-2.0.so.1" || { echo "package.sh: $WAS is still named"; exit 1; }
 cp LICENSE "$TO/LICENSE.txt" 2>/dev/null || true
 cat > "$TO/ABOUT.txt" << 'TXT'
 Chalkboard mini: Aurora OS's own browser, by Peter Stam.
 The part that understands web pages is WebKit (WPE WebKit, LGPL 2.1 and BSD), with the libraries it needs, as they
-are in Debian 13: their sources are Debian's packages (https://sources.debian.org). The font is DejaVu.
+are in Debian 13: their sources are Debian's packages (https://sources.debian.org). One thing is changed in
+WebKit's library: the folder it starts its helper programs from is /run/banana/chalkboard-mini/wpe-webkit-20
+(browser/package.sh in Aurora OS's source does it). The font is DejaVu.
 TXT
 cat > "$2/Chalkboard mini.sh" << 'SH'
 #!/bin/sh
@@ -52,7 +64,9 @@ cat > "$2/Chalkboard mini.sh" << 'SH'
 D="$(cd "$(dirname "$0")" && pwd)/ChalkboardMini"
 R=/run/banana/chalkboard-mini
 mkdir -p "$R" /data/banana/chalkboard-mini /data/banana/logs 2>/dev/null
-export LD_LIBRARY_PATH="$D/lib" WEBKIT_EXEC_PATH="$D/wpe-exec" WEBKIT_INJECTED_BUNDLE_PATH="$D/injected-bundle"
+# (where this WebKit looks for its helper programs: package.sh)
+ln -sfn "$D/wpe-webkit" "$R/wpe-webkit-20"
+export LD_LIBRARY_PATH="$D/lib"
 export GIO_MODULE_DIR="$D/gio" GIO_USE_VFS=local GSETTINGS_BACKEND=memory XKB_CONFIG_ROOT="$D/xkb"
 export FONTCONFIG_FILE="$D/fonts.conf" XDG_RUNTIME_DIR="$R"
 # (the system runs everything as root, without the user namespaces WebKit's sandbox is made of)
@@ -60,5 +74,5 @@ export WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1
 export CHALKBOARD_DATA="${CHALKBOARD_DATA:-/data/banana/chalkboard-mini}" CHALKBOARD_CACHE="${CHALKBOARD_CACHE:-$R}"
 exec "$D/chalkboard-mini" "$@" 2> "${CHALKBOARD_LOG:-/data/banana/logs/chalkboard-mini.log}"
 SH
-chmod +x "$2/Chalkboard mini.sh" "$TO/chalkboard-mini" "$TO"/wpe-exec/*
+chmod +x "$2/Chalkboard mini.sh" "$TO/chalkboard-mini" "$TO"/wpe-webkit/WPE*Process
 du -sh "$TO"
