@@ -219,6 +219,8 @@ int main(int argc, char** argv)
 		press(sh, Key::Up, 2); press(sh, Key::A);
 		CHECK(sh.settings().page() == aurora::Prefs::Wireless);
 		press(sh, Key::A); CHECK(!sys.wifiOn()); press(sh, Key::A); CHECK(sys.wifiOn());
+		press(sh, Key::Down, 2); press(sh, Key::A); CHECK(sh.settings().info.tv);
+		press(sh, Key::A); CHECK(!sh.settings().info.tv); press(sh, Key::Up, 2);
 		press(sh, Key::Down); press(sh, Key::A); CHECK(sh.page() == Shell::Network);
 		wait(sh, now);
 		CHECK(sh.wifi().networks().size() == 2 && sh.wifi().networks()[0].ssid == "Home" && sh.wifi().networks()[0].secured);

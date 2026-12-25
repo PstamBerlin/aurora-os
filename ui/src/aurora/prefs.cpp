@@ -100,6 +100,8 @@ std::vector<Prefs::Row> Prefs::rows() const
 	{
 		r.push_back({"Wi-Fi", info.wifiOn ? "On" : "Off", Change::Wifi, !info.wifiOn});
 		r.push_back({"Join a network", "", Change::Open, 0});
+		// (the address a TV's browser opens; value n: what a press makes it)
+		r.push_back({"Show on TV", !info.tv ? "Off" : info.connected ? info.ip + ":8585" : "No Wi-Fi", Change::Tv, !info.tv});
 	}
 	else
 	{
@@ -128,6 +130,7 @@ Change Prefs::choose(int which)
 	if (it.type == Change::Close) { at_ = Main; armed = -1; return {}; }
 	if (it.type == Change::Open) return {Change::Open, 0, it.n ? "Updates" : "Network"};
 	if (it.type == Change::Wifi) { info.wifiOn = it.n; info.connected = false; return {Change::Wifi, it.n, ""}; }
+	if (it.type == Change::Tv) return {Change::Tv, it.n, ""};
 	if (it.type == Change::Install)
 	{
 		if (armed != it.n) { armed = it.n; return {}; }	// writing a system takes two presses

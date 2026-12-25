@@ -126,6 +126,10 @@ libasound_module_pcm_banana_eq.so: src/eq/pcm_banana_eq.c src/eq/eq.h
 host:
 	$(MAKE) ALSA=0 banana-ui
 
+# Aurora OS's "Show on TV": the top screen as a web page (CAST_TEST: a test picture, for a PC without the console)
+aurora-cast: src/cast/main.cpp
+	$(CXX) $(CXXFLAGS) $(shell $(PKG_CONFIG) --cflags libdrm) $(LDFLAGS) -o $@ $< $(shell $(PKG_CONFIG) --libs libdrm egl glesv2 gbm libjpeg)
+
 aurora-menu: $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(AMENU_SRC)) $(OBJ_DIR)/src/sound-a$(ALSA).o
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ $(shell $(PKG_CONFIG) --libs freetype2 libdrm) \
 		$(if $(filter 1,$(ALSA)),$(shell $(PKG_CONFIG) --libs alsa)) -lpthread
@@ -246,6 +250,7 @@ tests/arcade-tile-test: tests/arcade-tile-test.cpp $(LIB_TEST_OBJS) src/library.
 install:
 	install -D -m 755 banana-ui $(DESTDIR)/usr/bin/banana-ui
 	install -D -m 755 aurora-menu $(DESTDIR)/usr/bin/aurora-menu
+	install -D -m 755 aurora-cast $(DESTDIR)/usr/bin/aurora-cast
 	install -D -m 755 banana-leaseshim.so $(DESTDIR)/usr/lib/banana/banana-leaseshim.so
 	install -D -m 755 libasound_module_pcm_banana_eq.so $(DESTDIR)/usr/lib/alsa-lib/libasound_module_pcm_banana_eq.so
 	# (the speaker EQ's profiles measured for a handheld: <board>.txt, /etc/banana/board's name)
@@ -274,7 +279,7 @@ install:
 clean:
 	rm -rf obj rc-obj
 	rm -f tests/kms-retry-test tests/sd2-race-test tests/arcade-tile-test tests/pico8-art-test tests/portmaster-art-test tests/sound-reload-test tests/paths-test tests/vault-test tests/gamesync-test tests/guide-test tests/textfile-test tests/json-test
-	rm -f banana-ui banana-leaseshim.so libasound_module_pcm_banana_eq.so banana-scrape banana-sync banana-bshare banana-fetch tests/pokemon-test tests/gamecomp-test tests/input-test tests/wav-test tests/eq-test tests/lang-raw-test tests/lang-test tests/complink-test tests/nds-pages-test tests/nds-rom-test tests/nds-rom-dump tests/nds-ram-test tests/nds-logic-test tests/nds-romfile-test tests/nds-townmap-test tests/gba-live-test tests/gba-pages-test tests/gba-rom-test tests/gba-items-gen tests/soft-base-test tests/gba-exp-test tests/gba-expitems-gen tests/gba-hidden-items tests/ach-test tests/boxart-pick-test tests/gbarun-test tests/settings-test tests/playtime-test tests/away-test
+	rm -f banana-ui banana-leaseshim.so libasound_module_pcm_banana_eq.so banana-scrape banana-sync banana-bshare banana-fetch aurora-cast tests/pokemon-test tests/gamecomp-test tests/input-test tests/wav-test tests/eq-test tests/lang-raw-test tests/lang-test tests/complink-test tests/nds-pages-test tests/nds-rom-test tests/nds-rom-dump tests/nds-ram-test tests/nds-logic-test tests/nds-romfile-test tests/nds-townmap-test tests/gba-live-test tests/gba-pages-test tests/gba-rom-test tests/gba-items-gen tests/soft-base-test tests/gba-exp-test tests/gba-expitems-gen tests/gba-hidden-items tests/ach-test tests/boxart-pick-test tests/gbarun-test tests/settings-test tests/playtime-test tests/away-test
 	rm -f tests/pbp-test
 	rm -f tests/colors-test
 

@@ -1,3 +1,4 @@
+#include <unistd.h>
 #include "shell.h"
 #include <algorithm>
 #include <cstdlib>
@@ -186,6 +187,18 @@ Do Shell::change(const Change& c)
 		run.start({ "/bin/sh", "-c", shellWord(sys.tool("wifi")) + (c.value ? " up" : " down") + " >/dev/null 2>&1 &" });
 		break;
 	}
+	case Change::Tv:
+	{
+		// aurora-cast (src/cast) until it is turned off or the console restarts: never on by itself
+		const std::string pid = shellWord(sys.root + "/run/banana/cast.pid"), log = shellWord(sys.card() + "/logs/tv.log");
+		// (waited for: both return at once, and the row must not read the file before it is there)
+		const std::string run = c.value ? "mkdir -p " + shellWord(sys.card() + "/logs") + "; aurora-cast >" + log + " 2>&1 </dev/null & echo $! >" + pid
+			: "kill \"$(cat " + pid + ")\" 2>/dev/null; rm -f " + pid;
+		if (std::system(run.c_str()) != 0) say("Show on TV didn't start");
+		prefs.info.tv = c.value;
+		nextInfo = 0;
+		break;
+	}
 	case Change::Show:
 		nextInfo = 0;
 		if (prefs.page() == Prefs::Updates) prefs.info.packages = sys.packages();
@@ -304,6 +317,8 @@ bool Shell::tick(double now)
 		if (prefs.page() == Prefs::Wireless)
 		{
 			in.wifiOn = sys.wifiOn();
+			// (still on from before the menu started again)
+			in.tv = !access((sys.root + "/run/banana/cast.pid").c_str(), F_OK);
 			in.connected = false;
 			in.ssid.clear(); in.ip.clear();
 			if (in.wifiOn)

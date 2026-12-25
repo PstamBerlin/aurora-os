@@ -65,3 +65,4 @@ ui/tests/nds-romfile-test
 /ui/rc-obj/
 /ui/obj/
 /ui/tests/aurora-home-test
+/ui/aurora-cast

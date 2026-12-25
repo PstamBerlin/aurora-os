@@ -33,6 +33,7 @@ template <int N> int choiceOf(const Choice (&all)[N], const std::string& value)
 struct Info	// how Wi-Fi and updates are, for their pages
 {
 	bool wifiOn = true, connected = false;
+	bool tv = false;			// the screen is being served to the network (Show on TV)
 	std::string ssid, ip;
 	std::string version;			// the one running
 	struct Package { std::string path, version; bool old = false; };	// old: not newer than the one running
@@ -43,7 +44,7 @@ struct Info	// how Wi-Fi and updates are, for their pages
 struct Change
 {
 	// Show: one of our pages opened, info wanted. Install: value is the package. Wifi: value 1 on, 0 off
-	enum Type { None, Brightness, Volume, Sleep, Lid, Open, Close, Show, Wifi, Install, Restart, Speed, Zone, Sounds, Look } type = None;
+	enum Type { None, Brightness, Volume, Sleep, Lid, Open, Close, Show, Wifi, Install, Restart, Speed, Zone, Sounds, Look, Tv } type = None;
 	int value = 0;
 	std::string section;			// Open: the menu's group ("*": its grid of groups)
 };
