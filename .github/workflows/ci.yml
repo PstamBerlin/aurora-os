@@ -84,7 +84,7 @@ jobs:
         run: make theme-studio
       - name: banana-ui with ALSA
         run: |
-          make -j"$(nproc)" -C ui banana-ui aurora-menu aurora-3ds-play tests/sound-reload-test
+          make -j"$(nproc)" -C ui banana-ui aurora-menu tests/sound-reload-test
           timeout 15s ui/tests/sound-reload-test
       - name: bananad (native and aarch64)
         run: |
