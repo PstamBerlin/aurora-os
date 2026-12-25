@@ -25,6 +25,12 @@ SRC += src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
 AMENU_SRC = src/menu/main.cpp src/menu/screen.cpp src/menu/buttons.cpp src/menu/shell.cpp src/menu/system.cpp src/menu/wifi.cpp \
 	src/menu/files.cpp src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
 PKGS = freetype2 libdrm zlib
+# zstd, when it is there: the icon of a .zcci game (src/aurora/gameicon.cpp); without it such a game has none
+ZSTD := $(shell $(PKG_CONFIG) --exists libzstd 2>/dev/null && echo 1)
+ifeq ($(ZSTD),1)
+PKGS += libzstd
+CXXFLAGS += -DHAVE_ZSTD
+endif
 UI_COMMON_FLAGS = -Isrc -I$(RC)/include $(shell $(PKG_CONFIG) --cflags $(PKGS) 2>/dev/null)
 UI_LIBS = $(shell $(PKG_CONFIG) --libs $(PKGS))
 ifeq ($(ALSA),1)
@@ -132,6 +138,7 @@ aurora-cast: src/cast/main.cpp
 
 aurora-menu: $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(AMENU_SRC)) $(OBJ_DIR)/src/sound-a$(ALSA).o
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ $(shell $(PKG_CONFIG) --libs freetype2 libdrm) \
+		$(if $(filter 1,$(ZSTD)),$(shell $(PKG_CONFIG) --libs libzstd)) \
 		$(if $(filter 1,$(ALSA)),$(shell $(PKG_CONFIG) --libs alsa)) -lpthread
 
 tests/aurora-menu-test: tests/aurora-menu-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/menu/system.o src/menu/wifi.o src/menu/files.o src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/menu/shell.h src/menu/pages.h src/menu/system.h

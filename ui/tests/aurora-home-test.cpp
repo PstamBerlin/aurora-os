@@ -1,5 +1,10 @@
 // Aurora OS's home screen: the grid's moves, arranging, saving, and the icons read from game files; then both screens
 // drawn to PNG. aurora-home-test <theme assets> <games folder> <out prefix>
+#ifdef HAVE_ZSTD
+#include <zstd.h>
+#endif
+#include <cstring>
+#include <vector>
 #include <cassert>
 #include <cstdio>
 #include <dirent.h>
@@ -157,6 +162,49 @@ int main(int argc, char** argv)
 		p.key(Key::Up); p.key(Key::Up); p.key(Key::Up); CHECK(p.key(Key::A).type == Change::Restart);
 		p.touchDown(100, 120); CHECK(p.touchUp(100, 120).type == Change::None && p.page() == Prefs::Main);
 	}
+#ifdef HAVE_ZSTD
+	{
+		// a .zcci: a card made here (NCSD, its first partition's ExeFS with an "icon"), packed as Peel packs one, in
+		// 64 KB frames with the table of their sizes at the end; the icon lies across two frames
+		std::vector<uint8_t> card(0x50000, 0);
+		auto put32 = [&](size_t at, uint32_t v) { for (int i = 0; i < 4; i++) card[at + i] = v >> (8 * i); };
+		memcpy(&card[0x100], "NCSD", 4); put32(0x120, 0x4000 / 0x200);
+		const size_t part = 0x4000, exefs = part + 0x3be00, smdh = exefs + 0x200;
+		memcpy(&card[part + 0x100], "NCCH", 4); card[part + 0x188 + 7] = 4; put32(part + 0x1a0, 0x3be00 / 0x200);
+		memcpy(&card[exefs], "icon", 4); put32(exefs + 8, 0); put32(exefs + 12, 0x36c0);
+		memcpy(&card[smdh], "SMDH", 4);
+		const char* name = "Test Card";
+		for (size_t i = 0; name[i]; i++) card[smdh + 8 + 0x200 + i * 2] = name[i];
+		for (size_t i = 0; i < 48 * 48 * 2; i++) card[smdh + 0x24c0 + i] = (uint8_t)(i * 7 + 1);
+		std::vector<uint8_t> file(0x20 + 16, 0), table;
+		memcpy(file.data(), "Z3DS", 4); memcpy(&file[4], "NCSD", 4); file[8] = 1; file[10] = 0x20; file[12] = 16;
+		auto add32 = [](std::vector<uint8_t>& to, uint32_t v) { for (int i = 0; i < 4; i++) to.push_back(v >> (8 * i)); };
+		uint32_t frames = 0;
+		for (size_t at = 0; at < card.size(); at += 0x10000, frames++)
+		{
+			std::vector<uint8_t> out(ZSTD_compressBound(0x10000));
+			const size_t n = ZSTD_compress(out.data(), out.size(), &card[at], 0x10000, 3);
+			CHECK(!ZSTD_isError(n));
+			file.insert(file.end(), out.begin(), out.begin() + n);
+			add32(table, (uint32_t)n); add32(table, 0x10000);
+		}
+		add32(file, 0x184D2A5E); add32(file, (uint32_t)table.size() + 9);
+		file.insert(file.end(), table.begin(), table.end());
+		add32(file, frames); file.push_back(0); add32(file, 0x8F92EAB1);
+		const uint64_t packed = file.size() - 0x30;
+		for (int i = 0; i < 8; i++) file[16 + i] = packed >> (8 * i);
+		const std::string path = out + "test.zcci";
+		FILE* f = fopen(path.c_str(), "wb");
+		CHECK(f && fwrite(file.data(), 1, file.size(), f) == file.size());
+		if (f) fclose(f);
+		GameInfo g = readGameInfo(path);
+		CHECK(g.icon.w == 48 && g.icon.h == 48 && g.title == "Test Card");
+		// cut short (a copy that stopped): no icon, and nothing worse
+		if ((f = fopen(path.c_str(), "wb"))) { fwrite(file.data(), 1, file.size() / 2, f); fclose(f); }
+		CHECK(readGameInfo(path).icon.empty());
+		remove(path.c_str());
+	}
+#endif
 	// real game files
 	std::vector<std::string> names;
 	if (DIR* d = opendir(games.c_str())) { while (dirent* e = readdir(d)) if (e->d_name[0] != '.') names.push_back(e->d_name); closedir(d); }

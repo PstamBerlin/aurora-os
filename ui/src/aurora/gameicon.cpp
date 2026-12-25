@@ -1,12 +1,91 @@
 #include "gameicon.h"
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <strings.h>
+#include <vector>
+#ifdef HAVE_ZSTD
+#include <zstd.h>
+#endif
 
 namespace aurora {
 namespace {
 
-bool readAt(FILE* f, uint64_t at, void* to, size_t n) { return fseeko(f, (off_t)at, SEEK_SET) == 0 && fread(to, 1, n, f) == n; }
+uint32_t le32(const uint8_t* p);
+
+// A game file to read from: as it is, or a .zcci (Azahar's and Peel's compressed card: a "Z3DS" header, then the card
+// in zstd's seekable format, many small frames and a table of their sizes at the end), of which only the frames that
+// hold the icon are unpacked. Without zstd in the build a .zcci has no icon, as before.
+struct Src
+{
+	FILE* file = nullptr;
+	bool packed = false;
+	struct Frame { uint64_t at, from; uint32_t size, holds; };	// at: in the file; from: in the card
+	std::vector<Frame> frames;
+	std::vector<uint8_t> open;	// the frame unpacked last
+	size_t which = (size_t)-1;
+};
+
+bool raw(FILE* f, uint64_t at, void* to, size_t n) { return fseeko(f, (off_t)at, SEEK_SET) == 0 && fread(to, 1, n, f) == n; }
+
+// the table at the end of a seekable file: a skippable frame of (packed size, unpacked size[, checksum]) for each
+// frame, then how many, a flag byte and 0x8F92EAB1
+bool openPacked(Src& s)
+{
+	uint8_t h[0x20], foot[9];
+	if (!raw(s.file, 0, h, sizeof h) || memcmp(h, "Z3DS", 4) != 0 || h[8] != 1) return false;
+	const uint64_t start = (uint64_t)(h[10] | h[11] << 8) + le32(h + 12);
+	const uint64_t size = le32(h + 16) | (uint64_t)le32(h + 20) << 32;
+	if (size < 17 || !raw(s.file, start + size - 9, foot, 9) || le32(foot + 5) != 0x8F92EAB1u) return false;
+	const uint32_t count = le32(foot);
+	const size_t each = foot[4] & 0x80 ? 12 : 8;
+	if (!count || count > (1u << 22) || (uint64_t)count * each + 17 > size) return false;
+	std::vector<uint8_t> table(count * each);
+	if (!raw(s.file, start + size - 9 - table.size(), table.data(), table.size())) return false;
+	uint64_t at = start, from = 0;
+	for (uint32_t i = 0; i < count; i++)
+	{
+		const uint32_t packed = le32(&table[i * each]), holds = le32(&table[i * each + 4]);
+		if (packed > (64u << 20) || holds > (64u << 20)) return false;	// (Peel's are 256 KB)
+		s.frames.push_back({at, from, packed, holds});
+		at += packed; from += holds;
+	}
+	s.packed = true;
+	return true;
+}
+
+bool readAt(Src& s, uint64_t at, void* to, size_t n)
+{
+	if (!s.packed) return raw(s.file, at, to, n);
+#ifdef HAVE_ZSTD
+	uint8_t* out = (uint8_t*)to;
+	while (n)
+	{
+		// the frame that holds this place (they are in order: halve the list)
+		size_t lo = 0, hi = s.frames.size();
+		while (lo + 1 < hi) { const size_t mid = (lo + hi) / 2; if (s.frames[mid].from <= at) lo = mid; else hi = mid; }
+		if (lo >= s.frames.size()) return false;
+		const Src::Frame& fr = s.frames[lo];
+		if (at < fr.from || at >= fr.from + fr.holds) return false;
+		if (s.which != lo)
+		{
+			std::vector<uint8_t> in(fr.size);
+			s.open.resize(fr.holds);
+			s.which = (size_t)-1;
+			if (!raw(s.file, fr.at, in.data(), in.size())) return false;
+			if (ZSTD_decompress(s.open.data(), s.open.size(), in.data(), in.size()) != fr.holds) return false;
+			s.which = lo;
+		}
+		const size_t take = std::min<uint64_t>(n, fr.from + fr.holds - at);
+		memcpy(out, &s.open[at - fr.from], take);
+		out += take; at += take; n -= take;
+	}
+	return true;
+#else
+	(void)at; (void)to; (void)n;
+	return false;
+#endif
+}
 uint32_t le32(const uint8_t* p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
 uint16_t le16(const uint8_t* p) { return p[0] | p[1] << 8; }
 
@@ -26,7 +105,7 @@ std::string utf8(const uint8_t* p, int units)
 	return s;
 }
 
-GameInfo nds(FILE* f)
+GameInfo nds(Src& f)
 {
 	GameInfo g;
 	uint8_t at[4], b[0x440];
@@ -52,7 +131,7 @@ GameInfo nds(FILE* f)
 	return g;
 }
 
-GameInfo smdh(FILE* f, uint64_t at)
+GameInfo smdh(Src& f, uint64_t at)
 {
 	GameInfo g;
 	std::vector<uint8_t> b(0x36c0);
@@ -74,7 +153,7 @@ GameInfo smdh(FILE* f, uint64_t at)
 	return g;
 }
 
-GameInfo threedsx(FILE* f)
+GameInfo threedsx(Src& f)
 {
 	uint8_t h[0x2c];
 	// "3DSX", then the header's size: an extended header (0x2c) says where the SMDH is
@@ -82,7 +161,7 @@ GameInfo threedsx(FILE* f)
 	return smdh(f, le32(h + 0x20));
 }
 
-GameInfo ncch(FILE* f, uint64_t base)
+GameInfo ncch(Src& f, uint64_t base)
 {
 	uint8_t h[0x200], e[0x200];
 	if (!readAt(f, base, h, sizeof h) || memcmp(h + 0x100, "NCCH", 4) != 0) return GameInfo();
@@ -94,7 +173,7 @@ GameInfo ncch(FILE* f, uint64_t base)
 	return GameInfo();
 }
 
-GameInfo cci(FILE* f)
+GameInfo cci(Src& f)
 {
 	uint8_t h[0x200];
 	if (!readAt(f, 0, h, sizeof h) || memcmp(h + 0x100, "NCSD", 4) != 0) return GameInfo();
@@ -107,14 +186,17 @@ GameInfo readGameInfo(const std::string& path)
 {
 	size_t dot = path.rfind('.');
 	const char* ext = dot == std::string::npos ? "" : path.c_str() + dot + 1;
-	FILE* f = fopen(path.c_str(), "rb");
-	if (!f) return GameInfo();
+	FILE* file = fopen(path.c_str(), "rb");
+	if (!file) return GameInfo();
+	Src f;
+	f.file = file;
 	GameInfo g;
 	if (!strcasecmp(ext, "nds")) g = nds(f);
 	else if (!strcasecmp(ext, "3dsx")) g = threedsx(f);
 	else if (!strcasecmp(ext, "cci") || !strcasecmp(ext, "3ds")) g = cci(f);
 	else if (!strcasecmp(ext, "cxi")) g = ncch(f, 0);
-	fclose(f);
+	else if (!strcasecmp(ext, "zcci")) { if (openPacked(f)) g = cci(f); }
+	fclose(file);
 	return g;
 }
 
