@@ -1218,6 +1218,13 @@ BANANA_SYS_MODULE="$SA/mod" BANANA_DATA="$NS/data" BANANA_PROC_SWAPS="$NS/no-swa
 check "$?:$([ -e "$UD/.banana_swapfile" ] && echo present || echo gone):$([ -s "$UD/normal.bin" ] && echo ok || echo bad):$([ -s "$UD/foo.banana_swapfile" ] && echo ok || echo bad):$(cat "$UD/settings.ini")" \
     "0:gone:ok:ok:keep=1" "noswap kernel: BananaBrowser stale swapfile cleared, exact .banana_swapfile blocked, trailing-slash PATH safe"
 rm -f "$UD/normal.bin" "$UD/foo.banana_swapfile"
+# 2b) the same script started as a port (unpacked in roms/ports, Aurora OS's menu): run-port hands it to run-store-app
+printf 'stale' > "$UD/.banana_swapfile"
+BANANA_SYS_MODULE="$SA/mod" BANANA_DATA="$NS/data" BANANA_PROC_SWAPS="$NS/no-swaps" BANANA_NOSWAP_BIN="$NSB/" \
+    sh "$L/run-port" "$NS/app/BananaBrowser.sh" >/dev/null 2>&1
+check "$?:$([ -e "$UD/.banana_swapfile" ] && echo present || echo gone):$([ -s "$UD/normal.bin" ] && echo ok || echo bad)" \
+    "0:gone:ok" "run-port: BananaBrowser.sh is started by run-store-app, with its swap file guard"
+rm -f "$UD/normal.bin" "$UD/foo.banana_swapfile"
 # 3) Interrupted BananaBrowser launch leaving a swapfile behind: post-exit cleanup removes only .banana_swapfile
 mkdir -p "$NS/kill"
 cat > "$NS/kill/BananaBrowser.sh" << EOF
