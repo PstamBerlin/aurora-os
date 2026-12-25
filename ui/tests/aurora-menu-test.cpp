@@ -170,6 +170,14 @@ int main(int argc, char** argv)
 		unlink((root + "/data/roms/gba/My own.gba").c_str());
 		sh.reload();
 		CHECK(sh.home().items().size() == 4);
+		// a port or an app unpacked in roms/ports (BananaBrowser.sh): a tile in the folder "Apps", started as a port
+		put("/data/roms/ports/BananaBrowser.sh", "#!/bin/sh\n");
+		put("/data/roms/ports/notes.txt", "x");
+		sh.reload();
+		bool apps = false;
+		for (auto& i : sh.home().items()) if (i.key == "dir:Apps") apps = true;
+		CHECK(apps && sh.home().items().size() == 5);
+		CHECK(sys.launch(root + "/data/roms/ports/BananaBrowser.sh").system == "ports");
 	}
 	put("/etc/banana/systems.conf", "[nds]\nrun = /usr/libexec/banana/run-nds %ROM%\nperf = superdrastic\n[3ds]\nrun = /usr/libexec/banana/run-3ds %ROM%\n[gba]\nrun = no\n");
 

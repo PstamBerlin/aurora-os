@@ -97,6 +97,29 @@ static void addConsoleGames(const System& sys, std::vector<aurora::Item>& out)
 				out.push_back(std::move(it));
 			}
 		}
+	// Ports and the apps unpacked beside them (BananaBrowser): each is a script in roms/ports, shown in "Apps"
+	for (const char* base : { "/data/roms/ports", "/run/sd2/roms/ports" })
+	{
+		const std::string folder = sys.root + base;
+		DIR* d = opendir(folder.c_str());
+		if (!d) continue;
+		std::vector<std::string> names;
+		while (dirent* e = readdir(d)) if (e->d_name[0] != '.') names.push_back(e->d_name);
+		closedir(d);
+		std::sort(names.begin(), names.end());
+		for (const std::string& name : names)
+		{
+			if (name.size() < 4 || name.compare(name.size() - 3, 3, ".sh")) continue;
+			aurora::Item it;
+			it.key = folder + "/" + name;
+			if (!sys.launch(it.key).problem.empty()) continue;	// this image has nothing to run ports with
+			it.title = name.substr(0, name.size() - 3);
+			it.system = it.group = "Apps";
+			it.seconds = sys.played(it.key);
+			aurora::customArt(sys.card(), it.key, it);
+			out.push_back(std::move(it));
+		}
+	}
 }
 
 // the clock follows settings.conf's time zone, when it has one
