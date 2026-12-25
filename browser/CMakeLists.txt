@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.16)
+project(chalkboard-mini LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(WEBKIT REQUIRED wpe-webkit-2.0)
+pkg_check_modules(FDO REQUIRED wpebackend-fdo-1.0)
+pkg_check_modules(WAYLAND REQUIRED wayland-server)
+
+add_executable(chalkboard-mini src/main.cpp)
+target_include_directories(chalkboard-mini PRIVATE ${WEBKIT_INCLUDE_DIRS} ${FDO_INCLUDE_DIRS} ${WAYLAND_INCLUDE_DIRS})
+target_compile_options(chalkboard-mini PRIVATE ${WEBKIT_CFLAGS_OTHER} ${FDO_CFLAGS_OTHER} -Wall -Wextra -Wno-unused-parameter)
+target_link_libraries(chalkboard-mini PRIVATE ${WEBKIT_LIBRARIES} ${FDO_LIBRARIES} ${WAYLAND_LIBRARIES})

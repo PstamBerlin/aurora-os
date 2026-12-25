@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chalkboard mini test page</title>
+<style>
+  body { margin: 0; font: 20px sans-serif; background: #17122e; color: #f3efff; }
+  h1 { margin: 0; padding: 24px; background: linear-gradient(90deg, #6b4fd8, #ffd86b); color: #17122e; }
+  .row { display: flex; gap: 12px; padding: 24px; }
+  .box { flex: 1; height: 120px; border-radius: 16px; }
+  .a { background: #e2504f; } .b { background: #3fb37f; } .c { background: #3d8bfd; }
+  p { padding: 0 24px; }
+</style>
+</head>
+<body>
+<h1>Chalkboard mini</h1>
+<div class="row"><div class="box a"></div><div class="box b"></div><div class="box c"></div></div>
+<p>If you can read this, WebKit drew a page.</p>
+<p id="js">JavaScript has not run.</p>
+<script>document.getElementById("js").textContent = "JavaScript ran: 6 x 7 = " + (6 * 7);</script>
+</body>
+</html>
