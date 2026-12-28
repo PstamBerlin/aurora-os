@@ -10,7 +10,7 @@ using namespace aurora;
 namespace {
 
 const int COLS = 5;
-const float SIZE = 92, LEFT = 30, STEP_X = 122, TOP = 66, STEP_Y = 138, BAR = 52;
+const float SIZE = 98, LEFT = 27, STEP_X = 122, TOP = 76, STEP_Y = 130, BAR = 52;	// (the name stands on the top screen)
 const long MINUTE = 60, HOUR = 3600;
 
 // the console a game is for: its folder in roms/, "" for one that is none (apps, and the games Starlight brings)
@@ -91,8 +91,8 @@ std::vector<Badge> badges(const std::map<std::string, long>& played, const std::
 		{ "short", "Short and sweet", "Stop for the day after 5 to 20 minutes", little, 1, false, "" },
 		{ "air", "Fresh air", "Take a whole day off, then come back", rest >= 2, 1, false, "" },
 		{ "back", "Welcome back", "Come back after two weeks away", rest >= 14, 1, false, "" },
-		{ "buddy", "Hello, you!", "Make your first buddy", buddies, 1, false, "" },
-		{ "gang", "The whole gang", "Make 6 buddies", buddies, 6, false, "" },
+		{ "buddy", "Hello, you!", "Make your first Starfolk", buddies, 1, false, "" },
+		{ "gang", "The whole gang", "Make 6 Starfolks", buddies, 6, false, "" },
 	};
 }
 
@@ -179,7 +179,6 @@ void Medals::draw(Canvas& top, Canvas& bottom, const Status& s)
 			blit(bottom, ring, (int)(x * u) - (ring.w - px) / 2, (int)(y * u) - (ring.h - px) / 2);
 		}
 		blit(bottom, have->second, (int)(x * u), (int)(y * u));
-		art->text(bottom, i == sel ? art->heavy : art->bold, b.name, x + SIZE / 2, y + SIZE + 11, 14, i == sel ? INK : SUB, 1, STEP_X - 6);
 	}
 	Pen p(bottom);
 	p.box(-30, -30, 128, BAR + 30, 26, TAB);

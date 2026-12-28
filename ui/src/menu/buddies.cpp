@@ -298,7 +298,7 @@ void Buddies::done()
 	{
 		// a buddy needs a name: asked for once, at the end
 		at = Typing; field = 0; typed.clear(); row = 1; col = 0; shift = ending = true;
-		message = "What's your buddy's name?";
+		message = "What's your Starfolk's name?";
 		return;
 	}
 	limit(now);
@@ -433,13 +433,13 @@ void Buddies::act(const std::string& what)
 	if (what == "Edit") make(i);
 	if (what == "Main")
 	{
-		if (!i) { message = list[0].name + " is your main buddy"; return; }
+		if (!i) { message = list[0].name + " is your main Starfolk"; return; }
 		Buddy b = list[i];
 		b.favourite = true;
 		list.erase(list.begin() + i);
 		list.insert(list.begin(), b);
 		sel = 1; top = 0;
-		if (save()) message = b.name + " is your main buddy now";
+		if (save()) message = b.name + " is your main Starfolk now";
 	}
 	if (what == "Copy")
 	{
@@ -643,8 +643,7 @@ void Buddies::drawTop(aurora::Canvas& c, const aurora::Status& s)
 {
 	using namespace aurora;
 	Pen p(c);
-	art->background(c, art->topBg);
-	art->status(c, s);
+	art->scene(c, "buddies", s);
 
 	// breathing, a blink every few seconds, a little hop when something changed
 	const float hop = (float)(clock - popped), bob = (float)std::sin(clock * 2.1) * 2.6f - (hop >= 0 && hop < .36f ? 15 * (float)std::sin(hop / .36f * 3.14159f) : 0);
@@ -676,7 +675,7 @@ void Buddies::drawTop(aurora::Canvas& c, const aurora::Status& s)
 			else if (part >= 4 && part < 5.5) m.mood = Mood::Happy;
 		}
 		drawBuddy(c, *who, W / 2 - 160, 42, 320, 334, m);
-		const std::string name = at == Typing && !field ? typed + "_" : who->name.empty() ? "New buddy" : who->name;
+		const std::string name = at == Typing && !field ? typed + "_" : who->name.empty() ? "New Starfolk" : who->name;
 		p.box(W / 2 - 120, 378, 240, 44, 22, faded(CARD, .92f), 2, EDGE);
 		art->text(c, art->heavy, name, W / 2, 387, 24, INK, 1, 220);
 		// the rare move that was their first dance in the media player
@@ -692,23 +691,24 @@ void Buddies::drawTop(aurora::Canvas& c, const aurora::Status& s)
 	else
 	{
 		art->text(c, art->heavy, "Starfolks", W / 2, 150, 46, INK, 1);
-		art->text(c, art->bold, list.empty() ? "Make yourself, your family and your friends" : std::to_string(list.size()) + (list.size() == 1 ? " buddy" : " buddies"), W / 2, 214, 21, SUB, 1);
+		art->text(c, art->bold, list.empty() ? "Make yourself, your family and your friends" : std::to_string(list.size()) + (list.size() == 1 ? " Starfolk" : " Starfolks"), W / 2, 214, 21, SUB, 1);
 		art->text(c, art->bold, "They can play in your 3DS games too", W / 2, 246, 19, SUB, 1);
 	}
-	if (at == List) hint = sel ? "A edit    X new    Y main    R copy    L delete    B back" : "A new buddy    B back";
+	if (at == List) hint = sel ? sel == 1 ? "L Delete     R Copy     A Edit" : "L Delete     R Copy     Y Main     A Edit" : "A Make one";
 	else if (at == Typing)
 	{
 		if (field) { p.box(W / 2 - 190, 60, 380, 50, 25, faded(CARD, .95f), 2, ACCENT); art->text(c, art->heavy, "Made by: " + typed + "_", W / 2, 72, 22, INK, 1, 350); }
-		hint = "A type    B delete    X shift    START done";
+		hint = "X Shift     B Delete     A Type     START Done";
 	}
 	else
 	{
 		p.box(20, 56, art->width(art->heavy, TAB_NAME[tab], (int)(24 * c.w / W)) / (c.w / W) + 36, 44, 22, CARD, 2, EDGE);
 		art->text(c, art->heavy, TAB_NAME[tab], 38, 65, 24, INK);
-		hint = at == Leaving ? "A save    X don't save    B keep going" : "L R part    X random    Y undo    START save    B back";
+		hint = at == Leaving ? "B Keep going     X Don't save     A Save" : "L R Part     Y Undo     X Random     START Save";
 	}
-	if (at == List && sel == 1) { p.box(W / 2 - 62, 56, 124, 32, 16, ACCENT); art->text(c, art->heavy, "Main buddy", W / 2, 62, 17, ON_ACCENT, 1); }
-	art->text(c, art->bold, message.empty() ? s.notice.empty() ? hint : s.notice : message, W / 2, 440, 18, message.empty() ? SUB : ACCENT, 1, W - 30);
+	if (at == List && sel == 1) { p.box(W / 2 - 62, 56, 124, 32, 16, ACCENT); art->text(c, art->heavy, "Main", W / 2, 62, 17, ON_ACCENT, 1); }
+	if (message.empty() && s.notice.empty()) art->hints(c, hint);
+	else art->news(c, message.empty() ? s.notice : message);
 }
 
 // Painting a face takes a few frames' time on the console: a page full of new ones comes in two by two instead of all at
@@ -876,7 +876,7 @@ void Buddies::drawEdit(aurora::Canvas& c)
 	}
 	if (at != Leaving) return;
 	p.box(0, 0, W, H, 0, faded(PAPER, .95f));
-	art->text(c, art->heavy, "Save " + (now.name.empty() ? std::string("your buddy") : now.name) + "?", W / 2, 90, 30, INK, 1, W - 60);
+	art->text(c, art->heavy, "Save " + (now.name.empty() ? std::string("your Starfolk") : now.name) + "?", W / 2, 90, 30, INK, 1, W - 60);
 	const char* const what[] = { "Save", "Don't save", "Keep going" };
 	for (int i = 0; i < 3; i++)
 	{

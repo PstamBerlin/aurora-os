@@ -159,6 +159,8 @@ private:
 	bool live = false;
 	double clock = -1;
 	float hopFor = 9, openFor = 9;	// seconds since a tile was chosen; since the top screen's model came
+	double restSince = -1;	// the same tile has been chosen since then
+	bool rested = false;
 	std::map<std::string, std::pair<float, float>> glide;	// how far a tile still is from its place
 
 	// what is made once and copied: tiles by key, the ring and pictures by name

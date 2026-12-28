@@ -20,8 +20,7 @@ const float LIST_Y = 12, LIST_STEP = 76, LIST_H = 68, KEY_Y = 130, KEY_STEP = 62
 
 void head(aurora::Art& art, aurora::Canvas& c, const aurora::Status& s)
 {
-	art.background(c, art.topBg);
-	art.status(c, s);
+	art.scene(c, "mail", s);
 }
 
 // the last character, whole (a letter with an umlaut is two bytes)
@@ -428,7 +427,9 @@ void Mail::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora::Stat
 	}
 	else
 	{
-		head(*art, upper, s);
+		// (nothing behind words that are to be read)
+		if (at == Reading || at == Picture || typing()) { art->background(upper, art->bottomBg); art->status(upper, s); }
+		else head(*art, upper, s);
 		if (at == Reading || at == Picture)
 		{
 			wrap(upper);
@@ -441,8 +442,8 @@ void Mail::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora::Stat
 			art->text(upper, art->bold, when, W - 24, 82, 15, SUB, 2, 170);
 			for (int i = 0; i < LINES && scroll + i < (int)lines.size(); i++)
 				art->text(upper, art->bold, lines[scroll + i], 24, 116 + i * 24, TEXT_SIZE, INK);
-			const std::string more = (int)lines.size() > scroll + LINES ? "Down for more     " : "";
-			art->text(upper, art->bold, !message.empty() ? message : more + "X reply" + (shots.empty() ? "" : "     Y picture") + "     B back", W / 2, 440, 17, SUB, 1, W - 40);
+			if (!message.empty()) art->news(upper, message);
+			else art->hints(upper, std::string((int)lines.size() > scroll + LINES ? "Down for more     " : "") + (shots.empty() ? "" : "Y Picture     ") + "X Reply");
 		}
 		else if (typing())
 		{
@@ -471,16 +472,19 @@ void Mail::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora::Stat
 			}
 			if (at == Setup && message.empty())
 				art->text(upper, art->bold, "Gmail wants an app password, made in your Google account", W / 2, 250, 17, SUB, 1, W - 40);
-			art->text(upper, art->bold, !message.empty() ? message : std::string("A type     B delete     L R field     START ") + (at == Setup ? "log in" : "send"), W / 2, 440, 17, message.empty() ? SUB : ACCENT, 1, W - 40);
+			if (!message.empty()) art->news(upper, message);
+			else art->hints(upper, std::string("L R Field     B Delete     A Type     START ") + (at == Setup ? "Log in" : "Send"));
 		}
 		else
 		{
-			art->text(upper, art->heavy, "Mail", W / 2, 90, 48, INK, 1);
-			art->text(upper, art->heavy, account, W / 2, 180, 24, INK, 1, W - 60);
+			art->text(upper, art->heavy, "Mail", W / 2, 272, 42, INK, 1);
+			art->show(upper, "mail", W / 2, 158, 210);
+			art->text(upper, art->heavy, account, W / 2, 332, 22, INK, 1, W - 60);
 			int fresh = 0;
 			for (const Row& r : list) if (!r.seen) fresh++;
-			art->text(upper, art->bold, !message.empty() ? message : fresh ? std::to_string(fresh) + " new" : at == Loading ? "" : "Nothing new", W / 2, 236, 20, message.empty() ? SUB : ACCENT, 1, W - 40);
-			if (at == Inbox) art->text(upper, art->bold, "A read     X write     Y look again     L log out     B back", W / 2, 440, 17, SUB, 1, W - 30);
+			art->text(upper, art->bold, fresh ? std::to_string(fresh) + " new" : at == Loading ? "" : "Nothing new", W / 2, 368, 19, fresh ? ACCENT : SUB, 1, W - 40);
+			if (!message.empty()) art->news(upper, message);
+			else if (at == Inbox) art->hints(upper, "L Log out     Y Look again     X Write     A Read");
 		}
 	}
 

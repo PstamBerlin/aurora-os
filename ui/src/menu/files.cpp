@@ -181,19 +181,19 @@ void Files::tap(float x, float y)
 void Files::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora::Status& s)
 {
 	using namespace aurora;
-	art->background(upper, art->topBg);
-	art->status(upper, s);
-	art->text(upper, art->heavy, "Files", W / 2, 80, 44, INK, 1);
+	art->scene(upper, "files", s);
+	const bool inside = !list.empty() && !list[sel].folder;
+	art->show(upper, inside ? "files" : "folder", W / 2, 156, 200);
 	const std::string where = dir == sys.data() ? "Your card" : dir.substr(sys.data().size() + 1);
-	art->text(upper, art->bold, where, W / 2, 150, 20, SUB, 1, W - 40);
+	art->text(upper, art->bold, where, W / 2, 262, 19, SUB, 1, W - 40);
 	if (!list.empty())
 	{
-		art->text(upper, art->heavy, list[sel].name, W / 2, 220, 28, INK, 1, W - 40);
-		art->text(upper, art->bold, list[sel].folder ? "Folder" : bytes(list[sel].size), W / 2, 266, 20, SUB, 1);
+		art->text(upper, art->heavy, list[sel].name, W / 2, 294, 34, INK, 1, W - 40);
+		art->text(upper, art->bold, list[sel].folder ? "Folder" : bytes(list[sel].size), W / 2, 346, 20, SUB, 1);
 	}
-	else art->text(upper, art->heavy, "This folder is empty", W / 2, 220, 28, INK, 1);
-	art->text(upper, art->heavy, message, W / 2, 330, 20, ACCENT, 1, W - 40);
-	art->text(upper, art->bold, "A open     B back     Y copy, move, delete", W / 2, 430, 18, SUB, 1);
+	else art->text(upper, art->heavy, "This folder is empty", W / 2, 294, 30, INK, 1);
+	if (!message.empty()) art->news(upper, message);
+	else art->hints(upper, card ? "A Choose" : list.empty() ? "Y More" : "Y More     A Open");
 
 	Pen p(lower);
 	art->background(lower, art->bottomBg);

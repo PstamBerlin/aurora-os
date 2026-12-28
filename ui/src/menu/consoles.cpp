@@ -9,7 +9,7 @@ using namespace aurora;
 namespace {
 
 const int COLS = 5, ROWS = 3;
-const float SIZE = 92, LEFT = 30, STEP_X = 122, TOP = 66, STEP_Y = 138, BAR = 52;
+const float SIZE = 98, LEFT = 27, STEP_X = 122, TOP = 76, STEP_Y = 130, BAR = 52;	// (the name stands on the top screen)
 
 }
 
@@ -115,7 +115,6 @@ void Consoles::draw(Canvas& top, Canvas& bottom, const Status& s)
 			p.box(x + SIZE - w + 8, y - 7, w, 26, 13, ACCENT);
 			art->text(bottom, art->heavy, n, x + SIZE - w / 2 + 8, y - 4, 16, ON_ACCENT, 1);
 		}
-		art->text(bottom, i == sel ? art->heavy : art->bold, e.name, x + SIZE / 2, y + SIZE + 11, 14, i == sel ? INK : SUB, 1, STEP_X - 8);
 	}
 	p.box(-30, -30, 128, BAR + 30, 26, TAB);
 	const int n = (int)(46 * u);

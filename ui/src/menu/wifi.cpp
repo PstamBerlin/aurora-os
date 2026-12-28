@@ -12,10 +12,10 @@ namespace {
 const int SHOWN = 6;
 const float LIST_Y = 12, LIST_STEP = 70, LIST_H = 62, KEY_Y = 130, KEY_STEP = 62, KEY_H = 54;
 
-void head(aurora::Art& art, aurora::Canvas& c, const aurora::Status& s)
+void head(aurora::Art& art, aurora::Canvas& c, const aurora::Status& s, const char* sign)
 {
-	art.background(c, art.topBg);
-	art.status(c, s);
+	art.scene(c, "settings", s);
+	art.show(c, sign, aurora::W / 2, 146, 130);
 }
 }
 
@@ -193,17 +193,17 @@ void Wifi::tap(float x, float y)
 void Wifi::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora::Status& s)
 {
 	using namespace aurora;
-	head(*art, upper, s);
-	art->text(upper, art->heavy, "Wi-Fi", W / 2, 90, 48, INK, 1);
-	art->text(upper, art->heavy, connected.empty() ? "Not connected" : "Connected to " + connected, W / 2, 180, 26, INK, 1, W - 60);
-	art->text(upper, art->bold, message, W / 2, 240, 20, SUB, 1, W - 40);
+	head(*art, upper, s, "set-wifi");
+	art->text(upper, art->heavy, "Wi-Fi", W / 2, 226, 40, INK, 1);
+	art->text(upper, art->heavy, connected.empty() ? "Not connected" : "Connected to " + connected, W / 2, 284, 22, INK, 1, W - 60);
+	art->text(upper, art->bold, message, W / 2, keyboard ? 312 : 320, 19, SUB, 1, W - 40);
 	if (keyboard)
 	{
-		art->text(upper, art->bold, "Password for " + list[sel].ssid, W / 2, 300, 20, SUB, 1, W - 40);
-		art->text(upper, art->heavy, text.empty() ? "-" : text, W / 2, 336, 28, ACCENT, 1, W - 30);
-		art->text(upper, art->bold, "A type     B delete     Y capitals     START join", W / 2, 430, 18, SUB, 1);
+		art->text(upper, art->bold, "Password for " + list[sel].ssid, W / 2, 342, 19, SUB, 1, W - 40);
+		art->text(upper, art->heavy, text.empty() ? "-" : text, W / 2, 372, 28, ACCENT, 1, W - 30);
+		art->hints(upper, "Y Capitals     B Delete     A Type     START Join");
 	}
-	else art->text(upper, art->bold, "A join     Y look again     B back", W / 2, 430, 18, SUB, 1);
+	else art->hints(upper, list.empty() ? "Y Look again" : "Y Look again     A Join");
 
 	Pen p(lower);
 	art->background(lower, art->bottomBg);
@@ -339,11 +339,12 @@ void Bluetooth::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora:
 {
 	using namespace aurora;
 	const bool on = sys.bluetoothOn();
-	head(*art, upper, s);
-	art->text(upper, art->heavy, "Bluetooth", W / 2, 90, 48, INK, 1);
-	art->text(upper, art->heavy, message, W / 2, 200, 24, INK, 1, W - 50);
-	art->text(upper, art->bold, on ? "Headphones, speakers and controllers" : "Bluetooth is off", W / 2, 260, 20, SUB, 1, W - 40);
-	art->text(upper, art->bold, "A connect     Y search     L forget     B back", W / 2, 430, 18, SUB, 1, W - 30);
+	head(*art, upper, s, "set-bluetooth");
+	art->text(upper, art->heavy, "Bluetooth", W / 2, 226, 40, INK, 1);
+	art->text(upper, art->bold, message, W / 2, 322, 20, ACCENT, 1, W - 50);
+	art->text(upper, art->bold, on ? "Headphones, speakers and controllers" : "Bluetooth is off", W / 2, 284, 20, SUB, 1, W - 40);
+	const bool paired = sel > 0 && sel <= (int)list.size() && list[sel - 1].paired;
+	art->hints(upper, !on ? "A Turn on" : std::string(paired ? "L Forget     " : "") + "Y Search     A " + (sel ? list[sel - 1].connected ? "Disconnect" : "Connect" : "Turn off"));
 
 	Pen p(lower);
 	art->background(lower, art->bottomBg);

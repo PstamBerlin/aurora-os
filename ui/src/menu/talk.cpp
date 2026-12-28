@@ -557,20 +557,20 @@ void Talk::drawChat(aurora::Canvas& c)
 		std::vector<std::string> l = wrapped(*art, art->bold, text + "_", (int)(20 * c.w / W + .5f), 570 * c.w / W);
 		for (size_t i = l.size() > 3 ? l.size() - 3 : 0, k = 0; i < l.size(); i++, k++) art->text(c, art->bold, l[i], 34, 352 + k * 25, 20, INK);
 	}
-	const char* const help = at == Writing ? "A type     B delete     START send" : at == Drawing ? "A send     X undo     Y pen     L R colour     B back" : "A write     X draw     Y call     B back";
+	const char* const help = at == Writing ? "B Delete     A Type     START Send" : at == Drawing ? "L R Colour     Y Pen     X Undo     A Send" : "Y Call     X Draw     A Write";
 	p.box(0, 434, W, 46, 0, PAPER);
-	art->text(c, art->bold, message.empty() ? help : message, W / 2, 444, 17, message.empty() ? SUB : ACCENT, 1, W - 30);
+	if (message.empty()) art->hints(c, help);
+	else art->text(c, art->bold, message, W / 2, 444, 17, ACCENT, 1, W - 30);
 }
 
 void Talk::drawTop(aurora::Canvas& c, const aurora::Status& s)
 {
 	using namespace aurora;
 	Pen p(c);
-	art->background(c, art->topBg);
 	if (!line.empty())
 	{
 		const Pal* who = pal(partner);
-		art->status(c, s);
+		art->scene(c, "friends", s);
 		if (who)
 		{
 			p.box(220, 76, 200, 200, 100, CARD, 4, talking() ? GREEN : ACCENT);
@@ -578,11 +578,11 @@ void Talk::drawTop(aurora::Canvas& c, const aurora::Status& s)
 			art->text(c, art->heavy, who->name, W / 2, 296, 36, INK, 1, W - 60);
 		}
 		art->text(c, art->bold, talking() ? clockOf(seconds) : ringing() ? "is calling you" : "Calling...", W / 2, 346, 24, talking() ? GREEN : ACCENT, 1);
-		art->text(c, art->bold, talking() ? "Headphones sound best     B hang up" : ringing() ? "A answer     B not now" : "B hang up", W / 2, 440, 17, SUB, 1);
+		art->hints(c, talking() ? "Headphones sound best     B Hang up" : ringing() ? "B Not now     A Answer" : "B Hang up");
 		return;
 	}
-	if (at == Chat || at == Writing || at == Drawing) { drawChat(c); return; }
-	art->status(c, s);
+	if (at == Chat || at == Writing || at == Drawing) { art->background(c, art->bottomBg); drawChat(c); return; }
+	art->scene(c, "friends", s);
 	if (at == Far)
 	{
 		art->text(c, art->heavy, far > 0 ? "Far-away messages are on" : "Messages far away?", W / 2, 66, 36, INK, 1, W - 40);
@@ -590,10 +590,10 @@ void Talk::drawTop(aurora::Canvas& c, const aurora::Status& s)
 			"It is deleted once it is there, or after 30 days.", "Your friend has to turn this on, too.", "", "Ask your parents before you turn it on." };
 		float y = 134;
 		for (const char* l : lines) { if (*l) art->text(c, art->bold, l, W / 2, y, 20, y > 320 ? ACCENT : INK, 1, W - 40); y += *l ? 32 : 16; }
-		art->text(c, art->bold, far > 0 ? "A turn off     B back" : "A turn on     B not now", W / 2, 440, 17, SUB, 1);
+		art->hints(c, far > 0 ? "A Turn off" : "B Not now     A Turn on");
 		return;
 	}
-	std::string help = "A open     X add     Y call     L remove     R turn off     B back";
+	std::string help = "L Remove     Y Call     X Add     A Open";
 	if (at == Adding)
 	{
 		const bool compare = stage == "compare" || stage == "waiting";
@@ -613,7 +613,7 @@ void Talk::drawTop(aurora::Canvas& c, const aurora::Status& s)
 			art->text(c, art->bold, "Friends and Add a friend on their console, too.", W / 2, 196, 20, INK, 1);
 			art->text(c, art->bold, !left ? "Nobody can see you any more: A looks again" : seen.empty() ? "Looking...  " + clockOf(left) : "Choose who it is", W / 2, 262, 22, ACCENT, 1);
 		}
-		help = stage == "compare" ? "A yes     B no" : stage.empty() ? "A ask     B back" : stage == "friends" || stage == "failed" ? "A go on" : "B stop";
+		help = stage == "compare" ? "B No     A Yes" : stage.empty() ? "A Ask" : stage == "friends" || stage == "failed" ? "A Go on" : "B Stop";
 	}
 	else
 	{
@@ -627,15 +627,16 @@ void Talk::drawTop(aurora::Canvas& c, const aurora::Status& s)
 		}
 		else
 		{
-			art->text(c, art->heavy, "Friends", W / 2, 90, 48, INK, 1);
-			art->text(c, art->bold, "Write, draw and talk with friends on the same Wi-Fi.", W / 2, 180, 20, INK, 1);
-			art->text(c, art->bold, "Only those you both said yes to can reach you.", W / 2, 208, 20, SUB, 1);
-			help = "A add a friend     R turn off     B back";
+			art->text(c, art->heavy, "Friends", W / 2, 272, 42, INK, 1);
+			art->show(c, "friends", W / 2, 160, 210);
+			art->text(c, art->bold, "Write, draw and talk with your friends", W / 2, 334, 20, INK, 1);
+			help = "R Turn off     A Add a friend";
 		}
 		const std::string state = !running ? "Friends isn't running" : !on ? "Friends is off: R turns it on" : !sys.wifiOn() ? "Wi-Fi is off: friends are found over Wi-Fi" : far == 2 ? "The mailbox for far-away messages doesn't answer" : "";
 		if (!state.empty()) art->text(c, art->bold, state, W / 2, 392, 20, ACCENT, 1, W - 40);
 	}
-	art->text(c, art->bold, message.empty() ? help : message, W / 2, 440, 17, message.empty() ? SUB : ACCENT, 1, W - 30);
+	if (message.empty()) art->hints(c, help);
+	else art->news(c, message);
 }
 
 void Talk::drawBottom(aurora::Canvas& c)

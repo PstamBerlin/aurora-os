@@ -183,25 +183,24 @@ struct Scenery
 		compose(c, 0xffdfe6ff, 0xffb4bdf6, look == "-cozy" ? 1 : .6f);
 		if (look == "-cozy") for (uint32_t& q : c.px) q = mix(q, PAPER, .45f);	// (words are read on it)
 		topBg.w = c.w; topBg.h = c.h; topBg.px = c.px;
-		dots(c);
+		// (the lower screen: plain paper, the tiles are what there is to see. It had small dots.)
+		std::fill(c.px.begin(), c.px.end(), PAPER);
 		bottomBg.w = c.w; bottomBg.h = c.h; bottomBg.px = std::move(c.px);
-	}
-	// the lower screen's paper: small dots that fade out towards the middle
-	static void dots(Canvas& c)
-	{
-		const float s = c.w / W;
-		for (int y = 0; y < c.h; y++)
-			for (int x = 0; x < c.w; x++)
-			{
-				const float u = (x + .5f) / s, v = (y + .5f) / s;
-				const float dx = std::fmod(u, 12.f) - 6, dy = std::fmod(v, 12.f) - 6, o = std::min(1.f, std::max(0.f, (1.9f - std::sqrt(dx * dx + dy * dy)) * s + .5f));
-				const float ex = (u - W / 2) / 453, ey = (v - 182) / 420, far = std::min(1.f, std::max(0.f, (std::sqrt(ex * ex + ey * ey) - .35f) / .5f));
-				c.px[(size_t)y * c.w + x] = o > 0 ? mix(PAPER, DOT, o * far) : PAPER;
-			}
 	}
 };
 // (one for all the pages: they are big)
 inline Scenery& scenery(const std::string& dir) { static Scenery s; if (s.dir != dir && !dir.empty()) { s.dir = dir; s.look = "?"; } return s; }
+
+// the two colours of each of our apps: its tile and its scenery; false for what is none of them
+inline bool appColors(const std::string& app, uint32_t& a, uint32_t& b)
+{
+	struct Two { const char* app; uint32_t a, b; };
+	static const Two OURS[] = {{"files", 0xffe3ecff, 0xff9dbbfa}, {"settings", 0xffffeac9, 0xffffc56f}, {"mail", 0xffffdfe6, 0xffff9fb4},
+		{"buddies", 0xffd3eeff, 0xff86c5fb}, {"media", 0xffffdcf0, 0xffff9ad0}, {"friends", 0xffe0f5d8, 0xff8fdc8c}, {"consoles", 0xfffff0c9, 0xffffcf70},
+		{"apps", 0xffd6f8f1, 0xff7edac9}, {"folder", 0xffefeaff, 0xffb9a9f7}};
+	for (const Two& o : OURS) if (app == o.app) { a = o.a; b = o.b; return true; }
+	return false;
+}
 
 struct Art
 {
@@ -211,6 +210,8 @@ struct Art
 	FT_Library ft = nullptr;
 	FT_Face bold = nullptr, heavy = nullptr;
 	Sprite flame;	// the streak's, made when first shown
+	Picture kept; std::string sceneFor;	// scene()'s last one
+	Sprite shown; std::string shownFor;	// show()'s
 
 	explicit Art(const std::string& assets) : dir(assets), view(scenery(assets)), topBg(view.topBg), bottomBg(view.bottomBg)
 	{
@@ -224,6 +225,98 @@ struct Art
 	Art(const Art&) = delete;
 	// (p: topBg or bottomBg; made again first when the look was changed)
 	void background(Canvas& c, const Picture& p) { view.read(c.w, c.h); Scenery::stretch(c, p); }
+	// The top screen of one of our apps: the scenery in the app's own colours, and what is always along the top. The
+	// last one is kept: a page is drawn again at every press.
+	void scene(Canvas& c, const std::string& app, const Status& s)
+	{
+		const std::string want = app + lookName() + std::to_string(c.w) + "x" + std::to_string(c.h);
+		if (want != sceneFor)
+		{
+			uint32_t a = 0xffdfe4ff, b = 0xffa9b4f0;
+			appColors(app, a, b);
+			Canvas made(c.w, c.h);
+			view.compose(made, a, b);
+			kept.w = c.w; kept.h = c.h; kept.px = std::move(made.px);
+			sceneFor = want;
+		}
+		std::copy(kept.px.begin(), kept.px.end(), c.px.begin());
+		status(c, s);
+	}
+	// a picture of home/, its middle at x and y
+	void show(Canvas& c, const std::string& name, float x, float y, float size)
+	{
+		const float s = c.w / W;
+		const int px = (int)(size * s + .5f);
+		if (shownFor != name || shown.w != px) { shown = resized(image(dir + "/home/" + name + ".png"), px, px); shownFor = name; }
+		if (shown.w > 0) blit(c, shown, (int)(x * s) - shown.w / 2, (int)(y * s) - shown.h / 2);
+	}
+	// Which button does what, small, at the lower right: "A open     Y copy" with the buttons as coloured signs. Two or
+	// more spaces between them. (B goes back everywhere, so no page says it unless it does something else there.)
+	// The x it starts at comes back.
+	float hints(Canvas& c, const std::string& line, float size = 18, float right = W - 20, float least = 20)
+	{
+		struct One { std::vector<std::string> signs; std::string what; float w; };
+		std::vector<One> all;
+		const float s = c.w / W;
+		for (size_t i = 0; i < line.size();)
+		{
+			size_t end = line.find("  ", i);
+			if (end == std::string::npos) end = line.size();
+			std::string part = line.substr(i, end - i);
+			One one;
+			for (;;)
+			{
+				const std::string word = part.substr(0, part.find(' '));
+				if (word != "A" && word != "B" && word != "X" && word != "Y" && word != "L" && word != "R" && word != "START" && word != "<>") break;
+				one.signs.push_back(word);
+				part = word.size() < part.size() ? part.substr(word.size() + 1) : "";
+			}
+			one.what = part;
+			if (!one.signs.empty() || !part.empty()) all.push_back(std::move(one));
+			i = line.find_first_not_of(' ', end);
+			if (i == std::string::npos) break;
+		}
+		Pen p(c);
+		auto sign = [&](const std::string& q) { return q.size() == 1 ? size * 1.4f : width(heavy, q, (int)(size * .72f * s + .5f)) / s + size * .8f; };
+		auto measure = [&]
+		{
+			float sum = 0;
+			for (One& o : all)
+			{
+				o.w = o.what.empty() ? 0 : width(bold, o.what, (int)(size * s + .5f)) / s;
+				for (const std::string& q : o.signs) o.w += sign(q) + size * .3f;
+				sum += o.w + size;
+			}
+			return sum - size;
+		};
+		while (measure() > right - least && size > 12) size -= 1;
+		const float high = size * 1.4f, y = 454 - high / 2;
+		float x = right;
+		for (size_t n = all.size(); n--;)
+		{
+			const One& o = all[n];
+			text(c, bold, o.what, x, y + (high - size * 1.36f) / 2, size, INK, 2);
+			float at = x - o.w;
+			for (const std::string& q : o.signs)
+			{
+				const float w = sign(q);
+				p.box(at, y, w, high, high / 2, q == "A" ? 0xffe2455b : q == "B" ? 0xffc27f00 : q == "X" ? 0xff3f7fe8 : q == "Y" ? 0xff128a6d : 0xff6a6c84);
+				const float letter = q.size() == 1 ? size * .85f : size * .72f;
+				text(c, heavy, q, at + w / 2, y + (high - letter * 1.36f) / 2, letter, 0xffffffff, 1);
+				at += w + size * .3f;
+			}
+			x -= o.w + size;
+		}
+		return x + size;
+	}
+	// what just happened, in the place of the help
+	void news(Canvas& c, const std::string& what)
+	{
+		Pen p(c);
+		const float s = c.w / W, w = std::min(W - 40, width(heavy, what, (int)(20 * s + .5f)) / s + 56);
+		p.box((W - w) / 2, 430, w, 42, 21, CARD, 2, ACCENT);
+		text(c, heavy, what, W / 2, 438, 20, INK, 1, w - 40);
+	}
 	// what is always along the top: the date, Wi-Fi, the battery and the clock
 	void status(Canvas& c, const Status& s)
 	{

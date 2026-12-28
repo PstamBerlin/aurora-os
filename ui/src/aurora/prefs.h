@@ -1,5 +1,5 @@
-// Starlight's own Settings: brightness and volume as sliders, sleep and the lid, and a tile for each of the other
-// groups; Wi-Fi and Updates have pages of ours, the rest open the menu's own until ours do them. It only says
+// Starlight's own Settings: brightness and volume as sliders and four groups, each a short page of its own. (In
+// BananaOS's menu, which has pages for the rest: sleep and the lid, and a tile for each of its groups.) It only says
 // what was chosen: the menu changes it, and tells us how things are (info).
 #pragma once
 #include <memory>
@@ -60,7 +60,7 @@ public:
 	// own: the tiles of aurora-menu, which has no other menu's pages to open
 	explicit Prefs(const std::string& assets, bool own = false);
 	~Prefs();
-	enum Page { Main, Wireless, Updates };
+	enum Page { Main, Wireless, Updates, Looks, Sleeping, System };	// (the last three only in aurora-menu)
 	Values values;
 	Info info;
 	Page page() const { return at_; }
@@ -75,13 +75,18 @@ public:
 	int selected() const { return sel; }	// 0 brightness, 1 volume, then the tiles
 private:
 	std::unique_ptr<Art> art;
+	std::vector<Sprite> signs;	// the groups', at the size they are drawn in
 	int sel = 0, drag = -1, pressed = -1, row = 0, armed = -1;
 	Page at_ = Main;
 	const bool own;
 	struct Tile { const char* name; const char* section; };	// section "": done on this page
 	std::vector<Tile> tiles;
 	int at(float x, float y) const;
-	struct Row { std::string label, value; Change::Type type; int n; };
+	// about: what it is, said on the top screen while it is chosen
+	struct Row { std::string label, value; Change::Type type; int n; std::string about; };
+	void slotOf(int i, float& x, float& y, float& w, float& h) const;
+	void back();
+	Change turn(Change::Type what);
 	std::vector<Row> rows() const;
 	Change choose(int which);
 	int count() const { return 2 + (int)tiles.size(); }

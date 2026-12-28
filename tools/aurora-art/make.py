@@ -3,6 +3,7 @@
 
     python3 tools/aurora-art/make.py            all of them
     python3 tools/aurora-art/make.py files mail only these models
+    python3 tools/aurora-art/make.py sets       only the signs of the settings
 
 Run on a PC with Python's playwright and Pillow, and Chrome; the image build only copies what this wrote. The
 scenery is saved as how much of each colour a pixel has (red: the app's light colour, green: its strong one, blue:
@@ -57,6 +58,13 @@ PAUSE = {  # the menu inside a game (ui/pause): white signs on coloured tiles, i
     "option": tile("G", f'<path d="M6 12h12" {W}/><circle cx="12" cy="12" r="3" fill="#fff"/>'),
 }
 T = W.replace("2.3", "1.7")
+SETS = {  # the four groups of the settings, and Bluetooth
+    "bluetooth": tile("V", f'<path d="M6.300 14.500v-2.200a5.700 5.700 0 0 1 11.400 0v2.200" {W}/><rect x="5" y="12.800" width="3.800" height="5.600" rx="1.700" fill="#fff"/><rect x="15.200" y="12.800" width="3.800" height="5.600" rx="1.700" fill="#fff"/>'),
+    "wifi": tile("B", f'<path d="M5.500 10.200a9.200 9.200 0 0 1 13 0M8.100 13.200a5.500 5.500 0 0 1 7.800 0" {W}/><circle cx="12" cy="16.700" r="1.700" fill="#fff"/>'),
+    "look": tile("P", '<path d="M12 5.200a6.900 6.900 0 1 0 0 13.800c1.500 0 1.900-1 1.500-1.900-.6-1.300.2-2.400 1.600-2.400h1.500a2.700 2.700 0 0 0 2.500-2.900A7 7 0 0 0 12 5.200z" fill="#fff"/>' + "".join(f'<circle cx="{x}" cy="{y}" r="1.200" fill="{c}"/>' for x, y, c in ((8.200, 11.700, "#ff8a3d"), (10.300, 8.400, "#7a57e0"), (14.200, 8.400, "#2fc9b2")))),
+    "sleep": tile("V", '<path d="M16.900 14.300A6.300 6.300 0 0 1 9.700 6.100a.5.5 0 0 0-.7-.6 7 7 0 1 0 8.600 9.300.4.4 0 0 0-.7-.5z" fill="#fff" stroke="#fff" stroke-width=".9" stroke-linejoin="round"/><circle cx="16" cy="8" r="1.200" fill="#ffd54d"/>'),
+    "system": tile("E", '<g fill="#fff">' + "".join(f'<rect x="10.600" y="5" width="2.800" height="4" rx="1" transform="rotate({a} 12 12)"/>' for a in range(0, 360, 45)) + '<circle cx="12" cy="12" r="5.100"/></g><circle cx="12" cy="12" r="2.100" fill="#38b47c"/>'),
+}
 
 
 def medal(g, body):
@@ -140,13 +148,19 @@ def main():
             save(im, f"consoles/{name[2:]}.png" if console else f"{name}.png")
             if name == "files":
                 save(sticker(im, 9, 6).resize((256, 256), Image.LANCZOS), "files-tile.png")
-        if not only:
+        if not only or "sets" in only:
             draw = b.new_page(viewport={"width": 1024, "height": 768}, device_scale_factor=1)
 
             def svg(text, w, h):
                 draw.set_content(f'<body style="margin:0;background:none">{text}</body>')
                 return Image.open(io.BytesIO(draw.screenshot(clip={"x": 0, "y": 0, "width": w, "height": h}, omit_background=True))).convert("RGBA")
 
+            for name, body in SETS.items():
+                im = svg(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-.5 -.5 25 25" width="640" height="640">{GRAD}{body}</svg>', 640, 640)
+                save(im.resize((320, 320), Image.LANCZOS), f"set-{name}.png")
+            if only:
+                b.close()
+                return
             for name, body in TOOLS.items():
                 im = svg(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.500 -1.500 27 27" width="288" height="288">{GRAD}{body}</svg>', 288, 288)
                 save((im if name in PLAIN else sticker(im, 11, 5)).resize((96, 96), Image.LANCZOS), f"tool-{name}.png")

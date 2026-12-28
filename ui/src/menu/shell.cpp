@@ -143,7 +143,8 @@ Shell::Shell(System& sys, const std::string& assets, const std::vector<std::stri
 	useZone();
 	aurora::useLook(sys.setting("aurora_look", ""));
 	// the small buttons over the grid
-	grid.setTools({ { "@consoles", "consoles" }, { "@buddies", "buddies" }, { "@files", "files" }, { "@settings", "settings" }, { "@power", "power" }, { "@widgets", "widgets" } });
+	// (only what is wanted from anywhere: the apps have their tiles below)
+	grid.setTools({ { "@settings", "settings" }, { "@widgets", "widgets" }, { "@power", "power" } });
 	grid.load(order);
 	reload();
 }
@@ -181,7 +182,7 @@ void Shell::reload()
 		live.news(all, sys.playDays(), lookForBadges((int)all.size()));
 		buddies::Buddy ours;
 		ours.hair = 0x46; ours.hairColor = 6; ours.mouth = 0x1b; ours.mouthColor = 2; ours.makeup = 1;
-		it.icon = portraitOf(all.empty() ? ours : all[0], 96);
+		it.icon = portraitOf(all.empty() ? ours : all[0], 256);	// (it stands big on the top screen too)
 		list.push_back(std::move(it));
 	}
 	media.key = "@media"; media.title = "Media player";
@@ -445,8 +446,8 @@ Do Shell::key(Key k)
 	}
 	case Systems: if (!machines.key(k)) at = Home; else if (machines.picked()) openConsole(); break;
 	case Settings: return change(prefs.key(k));
-	case Network: if (!net.key(k)) openSettings(); break;
-	case Devices: if (!blue.key(k)) openSettings(); break;
+	case Network: if (!net.key(k)) { at = Settings; nextInfo = 0; } break;	// (the page it was opened from)
+	case Devices: if (!blue.key(k)) { at = Settings; nextInfo = 0; } break;
 	case Card: if (!card.key(k)) { reload(); at = Home; } break;
 	case Post: if (!post.key(k)) at = Home; break;
 	case Badges: if (!won.key(k)) at = Home; break;
@@ -529,7 +530,7 @@ bool Shell::tick(double now)
 	if (chats.call().empty() && rungIn != Chats) { at = rungIn; rungIn = Chats; changed = true; }
 	if (card.busy() && card.tick()) changed = true;
 	if (blue.busy() && blue.tick()) changed = true;
-	if (at == Settings && prefs.page() != Prefs::Main && now >= nextInfo)
+	if (at == Settings && (prefs.page() == Prefs::Wireless || prefs.page() == Prefs::Updates) && now >= nextInfo)
 	{
 		nextInfo = now + (prefs.installing() ? .5 : 2);
 		aurora::Info& in = prefs.info;
@@ -569,7 +570,7 @@ bool Shell::tick(double now)
 				pclose(p);
 			}
 		}
-		else
+		else if (prefs.page() == Prefs::Updates)
 		{
 			const std::string state = firstLine(sys.root + "/run/banana/update-status");
 			if (!state.empty()) in.install = state;
@@ -610,7 +611,6 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 		p.box(ROW_X, y, ROW_W, ROW_H, 24, i == pick ? aurora::PICK : aurora::CARD, i == pick ? 4 : 2, i == pick ? aurora::ACCENT : aurora::EDGE);
 		art->text(bottom, art->heavy, NAMES[i], aurora::W / 2, y + 18, 28, aurora::INK, 1);
 	}
-	art->text(bottom, art->bold, "A choose     B back", aurora::W / 2, aurora::H - 26, 15, aurora::SUB, 1);
 }
 
 }

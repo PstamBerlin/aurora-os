@@ -155,6 +155,8 @@ int main(int argc, char** argv)
 		h.key(Key::Right); CHECK(h.tick(now += .016)); int n = rest(); CHECK(n > 10 && n < 200);
 		h.key(Key::Y); h.key(Key::Right); h.key(Key::A); n = rest(); CHECK(n > 10 && n < 200);
 		CHECK(!h.tick(now += .5));
+		// after a while on one tile the help comes, once
+		n = 0; for (int i = 0; i < 8; i++) n += h.tick(now += .5); CHECK(n == 1);
 		for (int i = 0; i < 30; i++) h.key(Key::Right);
 		rest();
 		float x, y;

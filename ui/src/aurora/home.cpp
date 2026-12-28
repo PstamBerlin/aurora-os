@@ -625,7 +625,7 @@ void Home::show(int i)
 
 void Home::select(int i)
 {
-	if (i != sel) hopFor = 0;
+	if (i != sel) { hopFor = 0; restSince = -1; rested = false; }
 	sel = i;
 	show(i);
 }
@@ -798,6 +798,11 @@ bool Home::tick(double now)
 		hopFor += dt;
 		if (hopFor > 2) hopFor = 9;
 	}
+	// (long enough on one tile: the help comes)
+	// (by the clock: at rest the menu asks only now and then, and dt stops at a twentieth of a second)
+	if (restSince < 0) restSince = now;
+	const bool rests = now - restSince >= 3;
+	if (rests != rested) { rested = rests; more = true; }
 	if (openFor < 9) { more = true; openFor += dt; if (openFor > .95f) openFor = 9; }
 	return more;
 }
@@ -1055,12 +1060,8 @@ std::string Home::modelOf(const Item& it) const
 
 void Home::colors(const Item& it, uint32_t& a, uint32_t& b)
 {
-	struct Two { const char* model; uint32_t a, b; };
-	static const Two OURS[] = {{"files", 0xffe3ecff, 0xff9dbbfa}, {"settings", 0xffffeac9, 0xffffc56f}, {"mail", 0xffffdfe6, 0xffff9fb4},
-		{"buddies", 0xffd3eeff, 0xff86c5fb}, {"media", 0xffffdcf0, 0xffff9ad0}, {"friends", 0xffe0f5d8, 0xff8fdc8c}, {"consoles", 0xfffff0c9, 0xffffcf70}, {"apps", 0xffd6f8f1, 0xff7edac9}, {"folder", 0xffefeaff, 0xffb9a9f7}};
 	if (it.strong) { a = it.light; b = it.strong; return; }
-	const std::string m = modelOf(it);
-	for (const Two& o : OURS) if (m == o.model) { a = o.a; b = o.b; return; }
+	if (appColors(modelOf(it), a, b)) return;
 	colorsOf(it.icon, it.key, a, b);
 }
 
@@ -1175,6 +1176,7 @@ Sprite Home::toy(const Item& it, int size)
 		return makeTile(inner, a, b, (int)(452 * k), (int)(270 * k), k);
 	}
 	const std::string m = modelOf(it);
+	if (it.key == "@buddies" && !it.icon.empty()) return resized(it.icon, size, size);	// (your own one, as on its tile)
 	if (!m.empty() && !picture(m).empty()) return resized(picture(m), size, size);
 	Sprite card = resized(picture("card"), size, size);
 	uint32_t a, b;
@@ -1223,18 +1225,6 @@ std::string note(const Item& it, int games)
 	return it.system.empty() ? "" : "New";
 }
 
-// a round button's sign and what it does; the x it starts at comes back
-float hint(Art& art, Canvas& c, float right, const char* button, const char* what, uint32_t col)
-{
-	Pen p(c);
-	const float s = c.w / W, w = art.width(art.bold, what, (int)(20 * s + .5f)) / s;
-	art.text(c, art.bold, what, right, 440, 20, INK, 2);
-	const float x = right - w - 8 - 28;
-	p.box(x, 440, 28, 28, 14, col);
-	art.text(c, art.heavy, button, x + 14, 443, 17, 0xffffffff, 1);
-	return x - 16;
-}
-
 }
 
 void Home::drawTop(Canvas& c, const Status& s)
@@ -1244,7 +1234,7 @@ void Home::drawTop(Canvas& c, const Status& s)
 	uint32_t a = 0xffdfe4ff, b = 0xffa9b4f0;
 	if (it) colors(*it, a, b);
 	const std::string want = std::to_string(c.w) + lookName() + "|" + (it ? it->key : "-") + "|" + std::to_string(it ? it->seconds : 0) + "|" + s.date + s.clock + std::to_string(s.battery) +
-		(s.charging ? "+" : "") + std::to_string(s.wifi) + "s" + std::to_string(s.streak) + (carry ? "c" : "") + (ask >= 0 ? "a" : "") + inside + (pick >= 0 ? has(it->key) ? "p-" : "p+" : "") + (it ? it->verb + it->about : "");
+		(s.charging ? "+" : "") + std::to_string(s.wifi) + "s" + std::to_string(s.streak) + (carry ? "c" : "") + (rested ? "r" : "") + (ask >= 0 ? "a" : "") + inside + (pick >= 0 ? has(it->key) ? "p-" : "p+" : "") + (it ? it->verb + it->about : "");
 	if (want != skyFor || !sky)
 	{
 		skyFor = want;
@@ -1272,17 +1262,19 @@ void Home::drawTop(Canvas& c, const Status& s)
 					}
 		}
 		art->status(*sky, s);
-		float right = W - 18;
-		if (ask >= 0) { right = hint(*art, *sky, right, "A", "Choose", 0xffe2455b); right = hint(*art, *sky, right, "B", "Back", 0xffd99a00); }
-		else if (pick >= 0) { right = hint(*art, *sky, right, "A", has(it->key) ? "Take off" : "Put on", 0xffe2455b); right = hint(*art, *sky, right, "<>", "Size", 0xff3f7fe8); right = hint(*art, *sky, right, "B", "Done", 0xffd99a00); }
-		else if (carry) { if (it && it->widget) right = hint(*art, *sky, right, "X", "Size", 0xff3f7fe8); right = hint(*art, *sky, right, "A", "Drop", 0xffe2455b); right = hint(*art, *sky, right, "B", "Cancel", 0xffd99a00); }
+		// (the other buttons only after a while on one tile: going through them, a name and a picture are enough)
+		std::string help;
+		if (ask >= 0) help = "B Back  A Choose";
+		else if (pick >= 0) help = std::string("B Done  <> Size  A ") + (has(it->key) ? "Take off" : "Put on");
+		else if (carry) help = std::string("B Cancel  A Drop") + (it && it->widget ? "  X Size" : "");
 		else if (it)
 		{
-			right = hint(*art, *sky, right, "A", it->verb.empty() ? "Open" : it->verb.c_str(), 0xffe2455b);
-			if (sel >= 0) right = hint(*art, *sky, right, "Y", "Move", 0xff18a184);
-			if (sel >= 0 && !it->system.empty()) right = hint(*art, *sky, right, "X", "Folder", 0xff3f7fe8);
-			else if (it->system.empty() && !kinds.empty() && inside.empty()) right = hint(*art, *sky, right, "X", "Widgets", 0xff3f7fe8);
+			if (rested && it->system.empty() && !kinds.empty() && inside.empty()) help = "X Widgets  ";
+			else if (rested && sel >= 0 && !it->system.empty()) help = "X Folder  ";
+			if (rested && sel >= 0) help += "Y Move  ";
+			help += "A " + (it->verb.empty() ? std::string("Open") : it->verb);
 		}
+		const float right = art->hints(*sky, help, 20) - 16;
 		if (it)
 		{
 			const std::string line = note(*it, isFolder(it->key) ? count(it->title) : 0);
@@ -1345,9 +1337,7 @@ void Home::drawTop(Canvas& c, const Status& s)
 		art->text(c, art->bold, "Put .nds and 3DS files in the roms folder", W / 2, 252, 20, SUB, 1);
 	}
 	if (s.notice.empty()) return;
-	Pen p(c);
-	p.box(40, 424, W - 80, 46, 18, CARD, 2, ACCENT);
-	art->text(c, art->heavy, s.notice, W / 2, 434, 20, INK, 1, W - 120);
+	art->news(c, s.notice);
 }
 
 // the chosen one's name over it: always there with big tiles, for a moment with small ones
@@ -1432,6 +1422,7 @@ void Home::drawBottom(Canvas& c)
 				continue;
 			}
 			const bool there = i < (int)list.size() && !list[i].key.empty();
+			if (!there && !carry) continue;	// (an empty place is only drawn while there is something to put in it)
 			if (!there || (carry && i == sel)) {
 				const int ew = there ? (int)(tileW(i) * s + .5f) : (int)px, eh = there ? (int)(tileH(i) * s + .5f) : (int)px;
 				const std::string name = "@slot" + std::to_string(ew) + "x" + std::to_string(eh);

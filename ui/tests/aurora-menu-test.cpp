@@ -246,7 +246,7 @@ int main(int argc, char** argv)
 		CHECK(sh.home().items().size() == 8);	// two games, Files, Settings, Buddies, Media player, Consoles, Achievements
 		CHECK(sh.home().count("Game Boy Advance") == 1);
 		// the page of consoles, from its small button: DS, 3DS and this one; its games open, B comes back to the page
-		sh.touchDown(166, 28, 0); sh.touchUp(166, 28, .1);
+		CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@consoles"; })); sh.key(Key::A);
 		CHECK(sh.page() == Shell::Systems && sh.consoles().all().size() == 3 && sh.consoles().all()[0].games == 1);
 		shot(sh, "consoles");
 		{
@@ -285,7 +285,7 @@ int main(int argc, char** argv)
 		CHECK(sh.home().items().size() == 8 && sh.home().count("Game Boy Advance") == 1);
 		// an order saved when consoles had a tile of their own still loads
 		CHECK(read("/data/banana/aurora-home.txt").find("dir:Game Boy Advance") != std::string::npos);
-		sh.touchDown(166, 28, 0); sh.touchUp(166, 28, .1);
+		CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@consoles"; })); sh.key(Key::A);
 		while (sh.consoles().chosen()->id != "nds") sh.key(Key::Left);
 		sh.key(Key::A); CHECK(sh.page() == Shell::Home && sh.home().chosen()->system == "DS");
 		// its cover from the card, when there is one
@@ -396,23 +396,33 @@ int main(int argc, char** argv)
 		shot(sh, "settings");
 		press(sh, Key::R); CHECK(read("/sys/class/backlight/backlight1/brightness") == "110\n" && read("/data/banana/backlight") == "550 550\n");
 		press(sh, Key::Down); press(sh, Key::Right); CHECK(read("/vol") == "65\n");
-		press(sh, Key::Down); press(sh, Key::A); CHECK(read("/data/banana/bananad.conf") == "autosleep_minutes = 15\n");
-		press(sh, Key::Right); press(sh, Key::A); CHECK(read("/data/banana/bananad.conf").find("lid_sleep = no") != std::string::npos);
-		press(sh, Key::Down, 2); press(sh, Key::Left); press(sh, Key::A);	// Game speed (the left of the third row)
+		// four groups under the sliders. Sleep and power: the third
+		using aurora::Prefs;
+		press(sh, Key::Down, 2); press(sh, Key::A); CHECK(sh.settings().page() == Prefs::Sleeping);
+		shot(sh, "settings-sleep");
+		press(sh, Key::A); CHECK(read("/data/banana/bananad.conf") == "autosleep_minutes = 15\n");
+		press(sh, Key::Down); press(sh, Key::A); CHECK(read("/data/banana/bananad.conf").find("lid_sleep = no") != std::string::npos);
+		press(sh, Key::Down); press(sh, Key::A);	// Game speed
 		CHECK(sys.fastGames() && read("/data/banana/settings.conf").find("theme = x") != std::string::npos);
 		press(sh, Key::Down); press(sh, Key::A); CHECK(sh.page() == Shell::Power);	// Turn off
-		sh.key(Key::B); CHECK(sh.page() == Shell::Settings);
+		sh.key(Key::B); CHECK(sh.page() == Shell::Settings && sh.settings().page() == Prefs::Sleeping);
+		press(sh, Key::Down); press(sh, Key::A); CHECK(sh.settings().page() == Prefs::Main);	// (the last row goes back)
 		// the clock's time zone, the menu's sounds and the look: each press goes on to the next one, kept in settings.conf
-		press(sh, Key::Right); press(sh, Key::A);	// Time zone
+		press(sh, Key::Right); press(sh, Key::A); CHECK(sh.settings().page() == Prefs::System);
+		shot(sh, "settings-system");
+		press(sh, Key::Down); press(sh, Key::A);	// Time zone
 		CHECK(read("/data/banana/settings.conf").find("timezone = CET-1CEST") != std::string::npos);
+		press(sh, Key::B); CHECK(sh.page() == Shell::Settings && sh.settings().page() == Prefs::Main);
+		press(sh, Key::Up); press(sh, Key::A); CHECK(sh.settings().page() == Prefs::Looks);
+		shot(sh, "settings-look");
 		press(sh, Key::Down);	// Music: round once, back to where it was
 		CHECK(sh.music() == "auto");
 		for (const char* m : { "home", "evening", "bubbles", "moonrise", "weekend", "plaza", "off", "auto" }) { press(sh, Key::A); CHECK(sh.music() == m && sys.setting("music", "") == m); }
-		press(sh, Key::Down); press(sh, Key::Right, 2);	// Look, and the play streak beside it: off until it is switched on
+		press(sh, Key::Down, 2);	// the play streak: off until it is switched on
 		CHECK(!sh.settings().values.streak && sys.setting("play_streak", "").empty());
 		press(sh, Key::A); CHECK(sh.settings().values.streak && sys.setting("play_streak", "") == "on");
 		press(sh, Key::A); CHECK(!sh.settings().values.streak && sys.setting("play_streak", "") == "off");
-		press(sh, Key::Left);
+		press(sh, Key::Up, 3);
 		press(sh, Key::A);
 		CHECK(sys.setting("aurora_look", "") == "-cozy" && aurora::lookName() == "-cozy");
 		shot(sh, "settings-cozy");
@@ -420,14 +430,15 @@ int main(int argc, char** argv)
 		press(sh, Key::A); CHECK(aurora::lookName() == "-clear"); shot(sh, "settings-clear");
 		press(sh, Key::A); CHECK(aurora::lookName().empty());
 		aurora::useLook("-frost"); CHECK(aurora::lookName().empty());	// (one that is no more)
-		press(sh, Key::Up); press(sh, Key::A); CHECK(sys.setting("sounds", "") == "quiet");	// Menu sounds
-		press(sh, Key::Up);	// back on Turn off
+		press(sh, Key::Down, 2); press(sh, Key::A); CHECK(sys.setting("sounds", "") == "quiet");	// Menu sounds
+		press(sh, Key::B);
 
 		// Wi-Fi: off, on, then join a network with a password typed on the keyboard
-		press(sh, Key::Up, 2); press(sh, Key::A);
+		press(sh, Key::Left); press(sh, Key::A);
 		CHECK(sh.settings().page() == aurora::Prefs::Wireless);
+		shot(sh, "settings-wifi");
 		press(sh, Key::A); CHECK(!sys.wifiOn()); press(sh, Key::A); CHECK(sys.wifiOn());
-		press(sh, Key::Down, 2); press(sh, Key::A); CHECK(sh.settings().info.tv);
+		press(sh, Key::Down, 3); press(sh, Key::A); CHECK(sh.settings().info.tv);
 		press(sh, Key::A); CHECK(!sh.settings().info.tv);
 		// Tailscale: nothing on the card says so; with its programs there it is switched on, shows the login link,
 		// and is switched off again
@@ -440,8 +451,7 @@ int main(int argc, char** argv)
 		shot(sh, "tailscale-login");
 		press(sh, Key::A); wait(sh, now);
 		CHECK(sys.setting("tailscale", "") == "off" && sh.settings().info.vpn == "off");
-		press(sh, Key::Up, 3);
-		press(sh, Key::Down); press(sh, Key::A); CHECK(sh.page() == Shell::Network);
+		press(sh, Key::Up, 3); press(sh, Key::A); CHECK(sh.page() == Shell::Network);
 		wait(sh, now);
 		CHECK(sh.wifi().networks().size() == 2 && sh.wifi().networks()[0].ssid == "Home" && sh.wifi().networks()[0].secured);
 		shot(sh, "wifi");
@@ -456,11 +466,11 @@ int main(int argc, char** argv)
 		press(sh, Key::Down); press(sh, Key::A); wait(sh, now);	// the open one
 		CHECK(read("/data/banana/wifi.conf").find("ssid=\"Cafe\"\n\tkey_mgmt=NONE\n\tpriority=2") != std::string::npos);
 		CHECK(sys.prefer("Home") && sys.savedNetworks().size() == 2 && sys.savedNetworks()[0] == "Home");
-		press(sh, Key::B); CHECK(sh.page() == Shell::Settings);
+		press(sh, Key::B); CHECK(sh.page() == Shell::Settings && sh.settings().page() == Prefs::Wireless);	// (back where it was opened)
 
 		// Updates: the file on the card, two presses to install
-		press(sh, Key::Down, 3); press(sh, Key::Up, 9);
-		press(sh, Key::Down, 3); press(sh, Key::Left); press(sh, Key::Right); press(sh, Key::A);
+		press(sh, Key::B); CHECK(sh.settings().page() == Prefs::Main);
+		press(sh, Key::Down); press(sh, Key::Right); press(sh, Key::A); press(sh, Key::A);
 		CHECK(sh.settings().page() == aurora::Prefs::Updates && sh.settings().info.packages.size() == 1);
 		press(sh, Key::A); CHECK(!sh.settings().installing());
 		press(sh, Key::A); CHECK(sh.settings().installing());
@@ -475,7 +485,7 @@ int main(int argc, char** argv)
 		menu::Bluetooth& bt = sh.bluetooth();
 		CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@settings"; })); press(sh, Key::A);
 		CHECK(sh.page() == Shell::Settings);
-		press(sh, Key::Down, 9); press(sh, Key::Up, 3); press(sh, Key::Right); press(sh, Key::A);
+		press(sh, Key::Down, 2); press(sh, Key::A); press(sh, Key::Down, 2); press(sh, Key::A);
 		CHECK(sh.page() == Shell::Devices && bt.devices().empty() && !sys.bluetoothOn());
 		press(sh, Key::A); CHECK(sys.bluetoothOn());
 		wait(sh, now); wait(sh, now);
