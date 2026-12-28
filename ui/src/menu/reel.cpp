@@ -429,6 +429,53 @@ void Recorder::newest(float* to, int n)
 	for (int i = 0; i < n; i++) to[i] = from + i < 0 ? 0 : pcm[(size_t)(from + i)] / 32768.f;
 }
 
+// The handheld's microphone is quiet (a word from arm's length: an RMS of about 2600 of 32767, the room's noise 400),
+// and the press that ends a recording is the loudest thing in it, so the top of the wave says nothing about the voice.
+// Its level is taken from every hundredth of a second instead: a voice comes to LOUD, words said softly come up with it,
+// what is as quiet as the room stays behind, and what is too much is rounded off, not cut.
+void Recorder::raise(std::vector<float>& s)
+{
+	const float LOUD = 9500, MOST = 40, ROUND = 31000;
+	const size_t part = RATE / 100, parts = s.size() / part;
+	if (parts < 5) return;
+	// no hum (below about 120 Hz), and neither the crack as the microphone is switched on nor the press at the end
+	float slow[2] = { s[0], 0 };
+	for (size_t i = 0; i < s.size(); i++)
+	{
+		for (float& k : slow) { k += .0157f * (s[i] - k); s[i] -= k; }
+		s[i] *= std::min(1.f, i / (.12f * RATE)) * std::min(1.f, (s.size() - 1 - i) / (.15f * RATE));
+	}
+	std::vector<float> level(parts);
+	for (size_t p = 0; p < parts; p++)
+	{
+		float all = 0;
+		for (size_t i = p * part; i < (p + 1) * part; i++) all += s[i] * s[i];
+		level[p] = std::sqrt(all / part);
+	}
+	std::vector<float> sorted(level.begin() + 12, level.end() - std::min<size_t>(15, parts / 4));
+	if (parts < 40 || sorted.empty()) sorted = level;
+	std::sort(sorted.begin(), sorted.end());
+	const float room = sorted[sorted.size() / 10], voice = std::max(1.f, sorted[sorted.size() * 9 / 10]);
+	const float gate = std::max(1.f, std::min(room * 2, voice * .4f));
+	float env = 0, now = 0;
+	std::vector<float> gain(parts + 1);
+	for (size_t p = 0; p < parts; p++)
+	{
+		env = std::max(level[p], env * .93f);
+		float to = std::min(MOST, LOUD / std::max(env, voice * .5f));
+		if (env < gate) to *= env / gate * (env / gate);
+		now = p ? now + (to - now) * (to < now ? .7f : .3f) : to;
+		gain[p] = now;
+	}
+	gain[parts] = now;
+	for (size_t i = 0; i < s.size(); i++)
+	{
+		const size_t p = std::min(parts - 1, i / part);
+		const float in = std::min(1.f, (float)(i - p * part) / part);
+		s[i] = ROUND * std::tanh(s[i] * (gain[p] + (gain[p + 1] - gain[p]) * in) / ROUND);
+	}
+}
+
 bool Recorder::stop(const std::string& save)
 {
 	if (!going) return false;
@@ -437,25 +484,15 @@ bool Recorder::stop(const std::string& save)
 	child.reset();
 	going = false;
 	if (save.empty() || pcm.size() < (size_t)RATE / 5) return false;
-	// the handheld's microphone is quiet: loud enough, but no more than eight times as loud. The hum under everything
-	// (below about 60 Hz) goes, and the first moment, where the microphone cracks as it is switched on, comes softly
-	float slow = 0, most = 1;
-	std::vector<float> s(pcm.size());
-	for (size_t i = 0; i < pcm.size(); i++)
-	{
-		if (!i) slow = pcm[i];
-		slow += .008f * (pcm[i] - slow);
-		s[i] = (pcm[i] - slow) * std::min(1.f, i / (.05f * RATE)) * std::min(1.f, (pcm.size() - i) / (.02f * RATE));
-		most = std::max(most, std::fabs(s[i]));
-	}
-	const float loud = std::max(.5f, std::min(8.f, 24000 / most));
+	std::vector<float> s(pcm.begin(), pcm.end());
+	raise(s);
 	FILE* f = fopen(save.c_str(), "wb");
 	if (!f) return false;
 	std::string head;
 	auto n = [&](uint32_t v, int k) { for (int i = 0; i < k; i++) head += (char)(v >> 8 * i); };
 	const uint32_t bytes = (uint32_t)pcm.size() * 2;
 	head += "RIFF"; n(36 + bytes, 4); head += "WAVEfmt "; n(16, 4); n(1, 2); n(1, 2); n(RATE, 4); n(RATE * 2, 4); n(2, 2); n(16, 2); head += "data"; n(bytes, 4);
-	for (float v : s) n((uint16_t)(int16_t)std::lround(std::max(-32767.f, std::min(32767.f, v * loud))), 2);
+	for (float v : s) n((uint16_t)(int16_t)std::lround(std::max(-32767.f, std::min(32767.f, v))), 2);
 	const bool ok = fwrite(head.data(), 1, head.size(), f) == head.size();
 	const bool shut = fclose(f) == 0;
 	if (!ok || !shut) { remove(save.c_str()); return false; }

@@ -243,6 +243,27 @@ int main(int argc, char** argv)
 	shell.key(Key::Down); shell.key(Key::A);
 	CHECK(until([&] { return !m.watching(); }) && m.notice() == "This video can't be played");
 
+	// A quiet voice comes out loud, however loud the press at the end was; the room behind it doesn't, and nothing wraps
+	for (const float voice : { 2600.f, 300.f })
+	{
+		std::vector<float> s(4 * menu::RATE);
+		uint32_t dice = 7;
+		auto speaks = [](size_t i) { return i / (menu::RATE / 2) % 2 == 1; };
+		for (size_t i = 0; i < s.size(); i++)
+		{
+			dice = dice * 1664525u + 1013904223u;
+			s[i] = ((float)(dice >> 16) / 32768 - 1) * voice * .15f * 1.73f + 700;
+			if (speaks(i)) s[i] += voice * (std::sin(i * .026f) + std::sin(i * .092f));
+			if (i > s.size() - 1500 && i < s.size() - 900) s[i] = i % 40 < 20 ? 30000 : -30000;
+		}
+		auto rms = [&](bool said) { double all = 0; size_t n = 0; for (size_t i = menu::RATE / 2; i < s.size() - menu::RATE / 2; i++) if (speaks(i) == said && i % (menu::RATE / 2) > menu::RATE / 4) { all += (double)s[i] * s[i]; n++; } return std::sqrt(all / n); };
+		menu::Recorder::raise(s);
+		const double loud = rms(true), behind = rms(false);
+		if (!(loud > 7000 && behind < loud * .12)) { printf("a voice of %.0f: %.0f, the room %.0f\n", voice, loud, behind); CHECK(!"loud, and the room quiet"); }
+		CHECK(*std::max_element(s.begin(), s.end()) < 32000 && *std::min_element(s.begin(), s.end()) > -32000);
+	}
+	{ std::vector<float> none(menu::RATE, 0.f), tiny(300, 50.f); menu::Recorder::raise(none); menu::Recorder::raise(tiny); CHECK(none[5000] == 0 && tiny.size() == 300); }
+
 	// The microphone: recorded, played in five ways, thrown away only when asked twice
 	shell.key(Key::R); CHECK(m.tab() == Media::Voices && m.files().empty());
 	shell.key(Key::X); CHECK(m.recording());

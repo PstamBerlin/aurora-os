@@ -134,7 +134,8 @@ public:
 	bool over() { return going && ended; }		// a minute is full, or there is no microphone
 	bool heard();					// anything at all
 	void newest(float* to, int n);			// the last n samples, -1 to 1
-	bool stop(const std::string& save);		// as a WAV file, made loud enough; "" throws it away. false: nothing saved
+	bool stop(const std::string& save);		// as a WAV file, made loud; "" throws it away. false: nothing saved
+	static void raise(std::vector<float>& s);	// a voice as loud as music, the room behind it not
 private:
 	std::unique_ptr<Child> child;
 	std::mutex m;
