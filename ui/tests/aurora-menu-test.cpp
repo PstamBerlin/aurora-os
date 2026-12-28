@@ -3,6 +3,7 @@
 // aurora-menu-test <theme assets> <out folder, ending in />
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -157,7 +158,7 @@ int main(int argc, char** argv)
 		Shell sh(sys, assets, { root + "/data/roms/nds" });
 		const aurora::Item* folder = nullptr;
 		for (auto& i : sh.home().items()) if (i.key == "dir:Game Boy Advance") folder = &i;
-		CHECK(folder && sh.home().items().size() == 5);	// two games, the console's folder, Files, Settings
+		CHECK(folder && sh.home().items().size() == 6);	// two games, the console's folder, Files, Settings, Buddies
 		// its cover from the card, when there is one
 		mkdir((root + "/data/roms/gba/media").c_str(), 0755);
 		mkdir((root + "/data/roms/gba/media/box").c_str(), 0755);
@@ -170,14 +171,14 @@ int main(int argc, char** argv)
 		CHECK(!art.icon.empty());
 		unlink((root + "/data/roms/gba/My own.gba").c_str());
 		sh.reload();
-		CHECK(sh.home().items().size() == 4);
+		CHECK(sh.home().items().size() == 5);
 		// a port or an app unpacked in roms/ports (BananaBrowser.sh): a tile in the folder "Apps", started as a port
 		put("/data/roms/ports/BananaBrowser.sh", "#!/bin/sh\n");
 		put("/data/roms/ports/notes.txt", "x");
 		sh.reload();
 		bool apps = false;
 		for (auto& i : sh.home().items()) if (i.key == "dir:Apps") apps = true;
-		CHECK(apps && sh.home().items().size() == 5);
+		CHECK(apps && sh.home().items().size() == 6);
 		CHECK(sys.launch(root + "/data/roms/ports/BananaBrowser.sh").system == "ports");
 	}
 	put("/etc/banana/systems.conf", "[nds]\nrun = /usr/libexec/banana/run-nds %ROM%\nperf = superdrastic\n[3ds]\nrun = /usr/libexec/banana/run-3ds %ROM%\n[gba]\nrun = no\n");
@@ -185,7 +186,7 @@ int main(int argc, char** argv)
 	double now = 0;
 	{
 		Shell sh(sys, assets, { root + "/data/roms/nds" });
-		CHECK(sh.home().items().size() == 4);	// two games, Files, Settings
+		CHECK(sh.home().items().size() == 5);	// two games, Files, Settings, Buddies
 		CHECK(sh.key(Key::A) == Do::Launch && sh.game() == root + "/data/roms/nds/Apple.3dsx");
 		shot(sh, "home");
 		// the power card
@@ -274,7 +275,7 @@ int main(int argc, char** argv)
 		// Bluetooth: on, the devices (paired before new), connect, search, forget with two presses
 		Shell sh(sys, assets, { root + "/data/roms/nds" });
 		menu::Bluetooth& bt = sh.bluetooth();
-		press(sh, Key::Down, 9); press(sh, Key::Right, 9); press(sh, Key::A);	// Settings, the home screen's last
+		press(sh, Key::Down, 9); press(sh, Key::Right, 9); press(sh, Key::Up); press(sh, Key::A);	// Settings, above Buddies
 		CHECK(sh.page() == Shell::Settings);
 		press(sh, Key::Down, 9); press(sh, Key::Up, 2); press(sh, Key::Right); press(sh, Key::A);
 		CHECK(sh.page() == Shell::Devices && bt.devices().empty() && !sys.bluetoothOn());
@@ -397,6 +398,109 @@ int main(int argc, char** argv)
 		press(sh, Key::L); wait(sh, now);
 		CHECK(m.view() == menu::Mail::Setup && !there("/mail-account"));
 		press(sh, Key::B); CHECK(sh.page() == Shell::Home);
+	}
+	// Aurora Buddies: made with buttons and with a finger, saved to our folder and to where the 3DS core looks for them
+	{
+		put("/data/peel/launch", "");
+		Shell sh(sys, assets, { root + "/data/roms/nds" });
+		menu::Buddies& b = sh.buddies();
+		b.seed(20261228);
+		auto tap = [&](float x, float y) { sh.touchDown(x, y, 0); sh.touchUp(x, y, .1); };
+		int where = -1;
+		for (size_t i = 0; i < sh.home().items().size(); i++) if (sh.home().items()[i].key == "@buddies") where = (int)i;
+		CHECK(where >= 0 && !sh.home().items()[where].icon.empty());
+		press(sh, Key::Left, 20); press(sh, Key::Up, 5);
+		press(sh, Key::Right, where / sh.home().rows()); press(sh, Key::Down, where % sh.home().rows());
+		sh.key(Key::A);
+		CHECK(sh.page() == Shell::People && b.all().empty() && b.gamesFile().find("/data/peel/save/Azahar/nand/") != std::string::npos);
+		sh.tick(1); shot(sh, "buddies-empty");
+		// a new one: every tab drawn, a part chosen, turned bigger, taken back
+		press(sh, Key::A);
+		CHECK(b.view() == menu::Buddies::Edit && b.making().name.empty());
+		press(sh, Key::Right);
+		sh.tick(2); shot(sh, "buddies-face");
+		for (const char* n : { "hair", "eyes", "brows", "nose", "mouth", "beard", "glasses", "mole", "body", "about" }) { press(sh, Key::R); sh.tick(3); shot(sh, std::string("buddies-") + n); }
+		press(sh, Key::R);
+		CHECK(b.tabNow() == 0);
+		press(sh, Key::R, 2);
+		const buddies::Buddy was = b.making();
+		tap(425 + 53, 70);	// the second eye colour, then "Bigger"
+		const int size = b.making().eyeSize;
+		CHECK(b.making().eyeColor == 1);
+		tap(530, 176 + 2 * 49.5f + 10);
+		CHECK(b.making().eyeSize == size + 1 || size == 7);
+		press(sh, Key::Y, 2);
+		CHECK(b.making().eyeColor == was.eyeColor && b.making().eyeSize == was.eyeSize);
+		// every button of every tab, every cell: nothing out of range, whatever is pressed
+		buddies::Dice d(7);
+		for (int i = 0; i < 6000; i++)
+		{
+			if (d(3)) tap((float)d(640), (float)d(425)); else sh.key((Key[]){ Key::Up, Key::Down, Key::Left, Key::Right, Key::A, Key::L, Key::R, Key::X, Key::Y }[d(9)]);
+			if (b.view() == menu::Buddies::Typing) { sh.key(Key::B); while (b.view() == menu::Buddies::Typing) sh.key(Key::B); }
+			buddies::Buddy in = b.making(), kept = in;
+			buddies::limit(in);
+			in.name = kept.name;
+			uint8_t x[0x5c], y[0x5c];
+			buddies::pack(in, 0, x); buddies::pack(kept, 0, y);
+			CHECK(b.view() == menu::Buddies::Edit && !std::memcmp(x, y, sizeof x));
+			if (fails) break;
+		}
+		// saving asks for the name first
+		sh.start();
+		CHECK(b.view() == menu::Buddies::Typing || !b.making().name.empty());
+		auto type = [&](int row, int col, int n) { tap(12 + (col + .5f) * 616 / n, 116 + row * 70 + 20); };
+		if (b.view() == menu::Buddies::Typing)
+		{
+			type(1, 9, 11); type(1, 2, 11); type(1, 4, 11);	// "Pet"
+			sh.tick(4); shot(sh, "buddies-name");
+			type(4, 3, 4);
+		}
+		CHECK(b.view() == menu::Buddies::List && b.all().size() == 1 && b.all()[0].name == "Pet" && b.all()[0].favourite && b.notice() == "Saved");
+		const std::string mine = read("/data/banana/buddies/CFL_DB.dat"), user = "/data/peel/save/Azahar/nand/data/00000000000000000000000000000000/extdata/00048000/F000000B/user/";
+		CHECK(mine.size() == 310560 && read(user + "CFL_DB.dat") == mine && read(user + "gamecoin.dat").size() == 20 && there(user + "../boss") && there(user + "../metadata"));
+		CHECK(!there(user + "CFL_DB.dat.before-buddies"));	// (there was none)
+		const std::string title = "/data/peel/save/Azahar/nand/00000000000000000000000000000000/title/0004009b/00010202/content/00000000.app";
+		for (int i = 0; i < 600 && !there(title); i++) usleep(100000);	// (made beside the app)
+		CHECK(read(title).substr(0x100, 4) == "NCCH" && read(title).size() > 500000);
+		{
+			put(title, "from a 3DS");
+			menu::Buddies other(sys, "");
+			other.open();
+		}
+		CHECK(read(title) == "from a 3DS");
+		// more of them, copied; one deleted, only at the second press; the main one changed
+		for (int i = 0; i < 7; i++)
+		{
+			press(sh, Key::X); if (i) press(sh, Key::X, i);
+			sh.start(); type(2, i, 11); type(1, 7, 11); type(4, 3, 4);
+			CHECK(b.view() == menu::Buddies::List && (int)b.all().size() == i + 2);
+		}
+		press(sh, Key::R); CHECK(b.all().size() == 9 && b.all()[8].name == b.all()[7].name && b.all()[8].id != b.all()[7].id);
+		sh.tick(5); shot(sh, "buddies-list");
+		press(sh, Key::L); CHECK(b.all().size() == 9);
+		press(sh, Key::L); CHECK(b.all().size() == 8);
+		const std::string first = b.all()[7].name;
+		press(sh, Key::Y); CHECK(b.all()[0].name == first && b.all().size() == 8);
+		sh.tick(6); shot(sh, "buddies-main");
+		// leaving a changed one asks; X leaves it as it was
+		press(sh, Key::A); press(sh, Key::X); press(sh, Key::B);
+		CHECK(b.view() == menu::Buddies::Leaving);
+		sh.tick(7); shot(sh, "buddies-leaving");
+		press(sh, Key::X); CHECK(b.view() == menu::Buddies::List && b.all()[0].name == first);
+		press(sh, Key::B); CHECK(sh.page() == Shell::Home);
+		shot(sh, "buddies-home");
+		// a games' file that isn't one is kept beside ours, and ours come back
+		put(user + "CFL_DB.dat", "broken");
+		b.open();
+		CHECK(b.all().size() == 8 && read(user + "CFL_DB.dat.unreadable") == "broken" && read(user + "CFL_DB.dat").size() == 310560);
+		// one a game made is there too, and what was before us is kept
+		std::vector<uint8_t> db = buddies::emptyDb();
+		buddies::Buddy g; g.name = "Game"; g.id = 0x90000001;
+		std::vector<buddies::Buddy> one = { g };
+		buddies::writeDb(db, one);
+		put(user + "CFL_DB.dat", std::string(db.begin(), db.end()));
+		b.open();
+		CHECK(b.all().size() == 1 && b.all()[0].name == "Game");
 	}
 	printf(fails ? "%d checks failed\n" : "all checks passed\n", fails);
 	return fails ? 1 : 0;

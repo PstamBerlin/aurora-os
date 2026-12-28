@@ -3,6 +3,9 @@
 /ui/banana-ui
 /ui/aurora-menu
 /ui/tests/aurora-menu-test
+/ui/tests/buddy-test
+/ui/tests/faces-test
+/ui/tests/tune-test
 /ui/banana-bshare
 /ui/banana-fetch
 /ui/banana-scrape

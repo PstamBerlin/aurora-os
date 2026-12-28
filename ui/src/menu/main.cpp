@@ -246,7 +246,7 @@ int main()
 		std::vector<pollfd> p;
 		p.push_back({ screen.fd(), POLLIN, 0 });
 		for (int f : buttons.fds()) p.push_back({ f, POLLIN, 0 });
-		if (poll(p.data(), p.size(), held >= 0 ? 30 : touching ? 100 : 500) < 0 && errno != EINTR) break;
+		if (poll(p.data(), p.size(), held >= 0 ? 30 : shell.lively() ? 40 : touching ? 100 : 500) < 0 && errno != EINTR) break;
 		const double now = seconds();
 		if (woke) { woke = 0; screen.restore(); dirty = true; }
 		if (p[0].revents & POLLIN) screen.events();
@@ -280,6 +280,7 @@ int main()
 		if (held >= 0 && now >= repeatAt) { shell.key((aurora::Key)held); repeatAt = now + .09; dirty = true; }
 		// a finger held still picks the tile up; the Wi-Fi page, updates and copies move on by themselves
 		if (shell.tick(now) || touching) dirty = true;
+		sound.music(shell.singing() ? wavs + "buddies.wav" : "");
 		// a pad or touchscreen that came late or went away: a Bluetooth controller connects long after the menu
 		// started, so the list of input devices is looked at every other second (not while a finger is down)
 		bool changed = false;

@@ -7,7 +7,10 @@
 #include <cctype>
 #include <cstdio>
 #include <dirent.h>
+#include <fstream>
+#include <iterator>
 #include "../aurora/draw.h"
+#include "../buddies/face.h"
 
 namespace menu {
 
@@ -132,6 +135,7 @@ void Shell::useZone()
 
 Shell::Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders)
 	: sys(sys), folders(folders), grid(assets), prefs(assets, true), net(sys, assets), card(sys, assets), blue(sys, assets), post(sys, assets),
+	  people(sys, assets),
 	  art(new aurora::Art(assets)), order(sys.card() + "/aurora-home.txt")
 {
 	useZone();
@@ -164,6 +168,26 @@ void Shell::reload()
 	}
 	list.push_back(std::move(files));
 	list.push_back(std::move(set));
+	// Aurora Buddies: its picture is your main buddy, or one of ours while there is none
+	{
+		aurora::Item it;
+		it.key = "@buddies"; it.title = "Aurora Buddies"; it.system = "Aurora OS";
+		std::vector<buddies::Buddy> all;
+		{
+			std::ifstream f(people.ownFile(), std::ios::binary);
+			const std::vector<uint8_t> db(std::istreambuf_iterator<char>(f), {});
+			if (buddies::dbOk(db)) all = buddies::readDb(db);
+		}
+		buddies::Buddy ours;
+		ours.hair = 0x46; ours.hairColor = 6; ours.mouth = 0x1b; ours.mouthColor = 2; ours.makeup = 1;
+		const int n = 96;
+		aurora::Canvas c(n, n);
+		std::fill(c.px.begin(), c.px.end(), 0xff7a5cf0u);
+		buddies::drawPortrait(c, all.empty() ? ours : all[0], 0, 0, aurora::W);
+		it.icon.w = it.icon.h = n;
+		it.icon.px = c.px;
+		list.push_back(std::move(it));
+	}
 	grid.setItems(std::move(list));
 }
 
@@ -199,6 +223,7 @@ Do Shell::act(const aurora::Action& a)
 	if (a.type != aurora::Action::Launch) return Do::Nothing;
 	if (a.key == "@settings") { openSettings(); return Do::Nothing; }
 	if (a.key == "@mail") { post.open(); at = Post; return Do::Nothing; }
+	if (a.key == "@buddies") { people.open(); at = People; return Do::Nothing; }
 	chosen = a.key;
 	return Do::Launch;
 }
@@ -289,6 +314,7 @@ Do Shell::start()
 	if (at == Power) { at = before; return Do::Nothing; }
 	if (at == Network && net.typing()) { net.start(); return Do::Nothing; }
 	if (at == Post && post.typing()) { post.start(); return Do::Nothing; }
+	if (at == People && people.busy()) { people.start(); return Do::Nothing; }
 	if (at == Settings && prefs.installing()) return Do::Nothing;	// nothing interrupts an update
 	openPower();
 	return Do::Nothing;
@@ -305,6 +331,7 @@ Do Shell::key(Key k)
 	case Devices: if (!blue.key(k)) openSettings(); break;
 	case Card: if (!card.key(k)) { reload(); at = Home; } break;
 	case Post: if (!post.key(k)) at = Home; break;
+	case People: if (!people.key(k)) { reload(); at = Home; } break;
 	case Power:
 		if (k == Key::Up) pick = std::max(0, pick - 1);
 		else if (k == Key::Down) pick = std::min(ROWS - 1, pick + 1);
@@ -348,6 +375,7 @@ Do Shell::touchUp(float x, float y, double now)
 	case Devices: blue.tap(x, y); break;
 	case Card: card.tap(x, y); break;
 	case Post: post.tap(x, y); break;
+	case People: people.tap(x, y); break;
 	case Power:
 		// a tap chooses a row, a tap on the chosen row does it
 		if (rowAt(x, y) == pick && rowAt(fingerX, fingerY) == pick) return choose(pick);
@@ -362,6 +390,7 @@ bool Shell::tick(double now)
 	if (at == Home) { const bool was = grid.moving(); grid.tick(now); changed = was != grid.moving(); }
 	if (at == Network) changed = net.tick(now);
 	if (at == Post && post.tick()) changed = true;
+	if (at == People && people.tick(now)) changed = true;
 	if (card.busy() && card.tick()) changed = true;
 	if (blue.busy() && blue.tick()) changed = true;
 	if (at == Settings && prefs.page() != Prefs::Main && now >= nextInfo)
@@ -422,6 +451,8 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 	if (shown == Home) { grid.drawTop(top, s); grid.drawBottom(bottom); }
 	if (shown == Settings) { prefs.drawTop(top, s); prefs.drawBottom(bottom); }
 	if (shown == Network) net.draw(top, bottom, s);
+	if (at != People) people.stale();
+	if (shown == People) people.draw(top, bottom, s);
 	if (shown == Post) post.draw(top, bottom, s);
 	if (shown == Card) card.draw(top, bottom, s);
 	if (shown == Devices) blue.draw(top, bottom, s);

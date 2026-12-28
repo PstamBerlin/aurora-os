@@ -23,7 +23,7 @@ SRC += src/achievements.cpp src/settings_achievements.cpp
 SRC += src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
 # (Aurora OS's own menu, aurora-menu: its own program, with the home screen's drawing)
 AMENU_SRC = src/menu/main.cpp src/menu/screen.cpp src/menu/buttons.cpp src/menu/shell.cpp src/menu/system.cpp src/menu/wifi.cpp \
-	src/menu/files.cpp src/menu/mail.cpp src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
+	src/menu/files.cpp src/menu/mail.cpp src/menu/buddies.cpp src/buddies/buddy.cpp src/buddies/face.cpp src/buddies/res.cpp src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
 PKGS = freetype2 libdrm zlib
 # zstd, when it is there: the icon of a .zcci game (src/aurora/gameicon.cpp); without it such a game has none
 ZSTD := $(shell $(PKG_CONFIG) --exists libzstd 2>/dev/null && echo 1)
@@ -149,7 +149,15 @@ aurora-menu: $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(AMENU_SRC)) $(OBJ_DIR)/src/sound-
 		$(if $(filter 1,$(ZSTD)),$(shell $(PKG_CONFIG) --libs libzstd)) \
 		$(if $(filter 1,$(ALSA)),$(shell $(PKG_CONFIG) --libs alsa)) -lpthread
 
-tests/aurora-menu-test: tests/aurora-menu-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/menu/system.o src/menu/wifi.o src/menu/files.o src/menu/mail.o src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/menu/shell.h src/menu/pages.h src/menu/system.h
+# Aurora Buddies' file: the records games read, and the order the parts are offered in
+tests/buddy-test: tests/buddy-test.cpp src/buddies/buddy.cpp src/buddies/buddy.h
+	$(CXX) $(CXXFLAGS) -o $@ tests/buddy-test.cpp src/buddies/buddy.cpp
+
+# ... and the file games draw their faces from, read the way the 3DS core and the games read it
+tests/faces-test: tests/faces-test.cpp $(addprefix $(OBJ_DIR)/,src/buddies/res.o src/buddies/face.o src/buddies/buddy.o)
+	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ $^ $(UI_LIBS)
+
+tests/aurora-menu-test: tests/aurora-menu-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/menu/system.o src/menu/wifi.o src/menu/files.o src/menu/mail.o src/menu/buddies.o src/buddies/buddy.o src/buddies/face.o src/buddies/res.o src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/menu/shell.h src/menu/pages.h src/menu/buddies.h src/menu/system.h
 	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/aurora-menu-test.cpp $(filter %.o,$^) $(UI_LIBS)
 
 # the Pokémon companion's decoder on data made from the documented layouts (tests/run.sh runs it)
@@ -218,6 +226,10 @@ tests/json-test: tests/json-test.cpp $(OBJ_DIR)/src/json.o src/json.h
 # the menu's WAV reader on theme sounds (tests/run.sh runs it)
 tests/wav-test: tests/wav-test.cpp src/sound.cpp src/sound.h
 	$(CXX) $(CXXFLAGS) -Isrc -o $@ tests/wav-test.cpp -lpthread
+
+# a tune under the menu's sounds, with a made-up ALSA (tests/run.sh runs it)
+tests/tune-test: tests/tune-test.cpp src/sound.cpp src/sound.h tests/fake-alsa/alsa/asoundlib.h
+	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -DBANANA_ALSA -Itests/fake-alsa -Isrc -o $@ tests/tune-test.cpp -lpthread
 
 # theme sound reload through ALSA's file/null plugins (requires ALSA development files)
 tests/sound-reload-test: tests/sound-reload-test.cpp $(OBJ_DIR)/src/sound-a1.o src/sound.h
@@ -295,7 +307,7 @@ install:
 clean:
 	rm -rf obj rc-obj
 	rm -f tests/kms-retry-test tests/sd2-race-test tests/arcade-tile-test tests/pico8-art-test tests/portmaster-art-test tests/sound-reload-test tests/paths-test tests/vault-test tests/gamesync-test tests/guide-test tests/textfile-test tests/json-test
-	rm -f banana-ui banana-leaseshim.so libasound_module_pcm_banana_eq.so banana-scrape banana-sync banana-bshare banana-fetch aurora-cast aurora-mail tests/mail-test tests/pokemon-test tests/gamecomp-test tests/input-test tests/wav-test tests/eq-test tests/lang-raw-test tests/lang-test tests/complink-test tests/nds-pages-test tests/nds-rom-test tests/nds-rom-dump tests/nds-ram-test tests/nds-logic-test tests/nds-romfile-test tests/nds-townmap-test tests/gba-live-test tests/gba-pages-test tests/gba-rom-test tests/gba-items-gen tests/soft-base-test tests/gba-exp-test tests/gba-expitems-gen tests/gba-hidden-items tests/ach-test tests/boxart-pick-test tests/gbarun-test tests/settings-test tests/playtime-test tests/away-test
+	rm -f banana-ui banana-leaseshim.so libasound_module_pcm_banana_eq.so banana-scrape banana-sync banana-bshare banana-fetch aurora-cast aurora-mail tests/mail-test tests/pokemon-test tests/gamecomp-test tests/input-test tests/wav-test tests/tune-test tests/buddy-test tests/faces-test tests/eq-test tests/lang-raw-test tests/lang-test tests/complink-test tests/nds-pages-test tests/nds-rom-test tests/nds-rom-dump tests/nds-ram-test tests/nds-logic-test tests/nds-romfile-test tests/nds-townmap-test tests/gba-live-test tests/gba-pages-test tests/gba-rom-test tests/gba-items-gen tests/soft-base-test tests/gba-exp-test tests/gba-expitems-gen tests/gba-hidden-items tests/ach-test tests/boxart-pick-test tests/gbarun-test tests/settings-test tests/playtime-test tests/away-test
 	rm -f tests/pbp-test
 	rm -f tests/colors-test
 

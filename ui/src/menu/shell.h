@@ -4,6 +4,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "buddies.h"
 #include "pages.h"
 
 namespace menu {
@@ -16,7 +17,7 @@ std::vector<aurora::Item> games(const std::vector<std::string>& folders, const S
 class Shell
 {
 public:
-	enum Page { Home, Settings, Network, Card, Power, Devices, Post };
+	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People };
 	Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders);
 	~Shell();
 
@@ -38,6 +39,9 @@ public:
 	Files& files() { return card; }
 	Bluetooth& bluetooth() { return blue; }
 	Mail& mail() { return post; }
+	Buddies& buddies() { return people; }
+	bool singing() const { return at == People || (at == Power && before == People); }	// Aurora Buddies has music
+	bool lively() const { return at == People; }	// something moves by itself: draw often
 	aurora::Prefs& settings() { return prefs; }
 
 private:
@@ -49,6 +53,7 @@ private:
 	Files card;
 	Bluetooth blue;
 	Mail post;
+	Buddies people;
 	std::unique_ptr<aurora::Art> art;
 	std::string order, notice, chosen;
 	Page at = Home, before = Home;
