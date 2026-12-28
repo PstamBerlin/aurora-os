@@ -95,9 +95,9 @@ Brush& Brush::smooth(const std::vector<Point>& p, bool closed)
 	return *this;
 }
 
-void Brush::fill(uint32_t color) { paint(parts, color); parts.clear(); }
+void Brush::fill(uint32_t color) { if (!gathering) paint(parts, color); parts.clear(); }
 
-void Brush::stroke(float width, uint32_t color)
+Brush& Brush::thick(float width)
 {
 	// each piece of the line a box, each joint a circle, all wound the same way round: together one shape
 	const float s = std::sqrt(std::fabs(m.a * m.d - m.b * m.c)), r = std::max(.35f, width * s / 2);
@@ -115,12 +115,13 @@ void Brush::stroke(float width, uint32_t color)
 			const float nx = -dy / l * r, ny = dx / l * r;
 			out.push_back({ { p[i - 1].x - nx, p[i - 1].y - ny }, { p[i].x - nx, p[i].y - ny }, { p[i].x + nx, p[i].y + ny }, { p[i - 1].x + nx, p[i - 1].y + ny } });
 		}
-	paint(out, color);
-	parts.clear();
+	parts = std::move(out);
+	return *this;
 }
+void Brush::stroke(float width, uint32_t color) { thick(width).fill(color); }
 
 // filled where the outline goes round at least once; four lines to a pixel, their ends exact
-void Brush::paint(const std::vector<std::vector<Point>>& shape, uint32_t color)
+template <class F> void Brush::raster(const std::vector<std::vector<Point>>& shape, F give)
 {
 	struct Edge { float x, y0, y1, slope; int way; };
 	std::vector<Edge> edges;
@@ -168,18 +169,210 @@ void Brush::paint(const std::vector<std::vector<Point>>& shape, uint32_t color)
 				cover[ib - x0] += (b - ib) / 4;
 			}
 		}
+		give(y, x0, x1, cover);
+	}
+}
+
+void Brush::put(uint32_t& d, uint32_t color, float o) const
+{
+	if (o <= .002f) return;
+	if (!raw) { aurora::blend(d, color, o); return; }
+	// over what is there, which may be see-through
+	const float sa = (color >> 24) / 255.f * o, da = (d >> 24) / 255.f, a = sa + da * (1 - sa);
+	auto ch = [&](int s) { return a <= 0 ? 0u : (uint32_t)std::min(255.f, ((color >> s & 255) * sa + (d >> s & 255) * da * (1 - sa)) / a + .5f) << s; };
+	d = (uint32_t)(a * 255 + .5f) << 24 | ch(16) | ch(8) | ch(0);
+}
+
+void Brush::paint(const std::vector<std::vector<Point>>& shape, uint32_t color)
+{
+	raster(shape, [&](int y, int x0, int x1, const std::vector<float>& cover)
+	{
 		uint32_t* row = &c.px[(size_t)y * c.w];
-		for (int x = x0; x <= x1; x++)
+		for (int x = x0; x <= x1; x++) put(row[x], color, std::min(1.f, cover[x - x0]));
+	});
+}
+
+// how much of each pixel the shape covers, with an empty border round it
+Brush::Mask Brush::mask(int border)
+{
+	Mask k;
+	float top = 1e9f, bottom = -1e9f, left = 1e9f, right = -1e9f;
+	for (const auto& p : parts) for (const Point& q : p) { left = std::min(left, q.x); right = std::max(right, q.x); top = std::min(top, q.y); bottom = std::max(bottom, q.y); }
+	left = std::max(left, 0.f); top = std::max(top, 0.f); right = std::min(right, (float)c.w); bottom = std::min(bottom, (float)c.h);
+	if (left >= right || top >= bottom) return k;
+	k.x = (int)left - border; k.y = (int)top - border; k.w = (int)right + border + 2 - k.x; k.h = (int)bottom + border + 2 - k.y;
+	k.a.assign((size_t)k.w * k.h, 0.f);
+	raster(parts, [&](int y, int x0, int x1, const std::vector<float>& cover)
+	{
+		if (y < k.y || y >= k.y + k.h) return;
+		for (int x = std::max(x0, k.x); x <= std::min(x1, k.x + k.w - 1); x++) k.a[(size_t)(y - k.y) * k.w + x - k.x] = std::min(1.f, cover[x - x0]);
+	});
+	return k;
+}
+
+namespace {
+// each point the mean of the 2 r + 1 beside it, along the rows and along the columns, three times over: nearly a Gauss curve
+void soften(std::vector<float>& a, int w, int h, int r)
+{
+	if (r < 1) return;
+	std::vector<float> line((size_t)std::max(w, h));
+	auto run = [&](float* p, int n, int step)
+	{
+		float sum = 0;
+		for (int i = 0; i < std::min(r, n); i++) sum += p[i * step];
+		for (int i = 0; i < n; i++)
 		{
-			const float o = std::min(1.f, cover[x - x0]);
-			if (o <= .002f) continue;
-			if (!raw) { aurora::blend(row[x], color, o); continue; }
-			// over what is there, which may be see-through
-			const uint32_t d = row[x];
-			const float sa = (color >> 24) / 255.f * o, da = (d >> 24) / 255.f, a = sa + da * (1 - sa);
-			auto ch = [&](int s) { return a <= 0 ? 0u : (uint32_t)std::min(255.f, ((color >> s & 255) * sa + (d >> s & 255) * da * (1 - sa)) / a + .5f) << s; };
-			row[x] = (uint32_t)(a * 255 + .5f) << 24 | ch(16) | ch(8) | ch(0);
+			if (i + r < n) sum += p[(i + r) * step];
+			line[i] = sum / (2 * r + 1);
+			if (i - r >= 0) sum -= p[(i - r) * step];
 		}
+		for (int i = 0; i < n; i++) p[i * step] = line[i];
+	};
+	for (int k = 0; k < 3; k++)
+	{
+		for (int y = 0; y < h; y++) run(&a[(size_t)y * w], w, 1);
+		for (int x = 0; x < w; x++) run(&a[x], h, w);
+	}
+}
+
+// half as wide and half as high, each point the mean of four
+std::vector<float> halved(const std::vector<float>& p, int& w, int& h)
+{
+	const int nw = (w + 1) / 2, nh = (h + 1) / 2;
+	std::vector<float> n((size_t)nw * nh, 0.f);
+	for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) n[(size_t)(y / 2) * nw + x / 2] += p[(size_t)y * w + x] / 4;
+	w = nw; h = nh;
+	return n;
+}
+
+// A shape blown up like a balloon. The height squared, u, bends the same everywhere inside (its four neighbours' mean is
+// a fixed bit less) and is 0 at the edge: for a circle that is exactly a ball. Solved coarse first, then finer from there.
+struct Balloon
+{
+	struct Node { float u, gx, gy; };	// and how steep u is, for each pixel of the picture
+	int w = 0, h = 0, cell = 1;
+	std::vector<Node> n;
+
+	Balloon(std::vector<float> in, int aw, int ah)
+	{
+		// the bigger the shape, the coarser will do: the edge one sees is the mask's
+		int first = 1;
+		for (const int most : { 64, 200 }) if (std::max(aw, ah) * first > most) { in = halved(in, aw, ah); first *= 2; }
+		// a little wider than the shape, so its own edge lies where the slope is already even
+		soften(in, aw, ah, first > 1 ? 1 : 3);
+		for (float& a : in) a = std::min(1.f, a * 14);
+		std::vector<std::vector<float>> level(1, std::move(in));
+		std::vector<std::pair<int, int>> size(1, { aw, ah });
+		while (std::max(aw, ah) > 28) { level.push_back(halved(level.back(), aw, ah)); size.push_back({ aw, ah }); }
+		std::vector<float> u;
+		for (int l = (int)level.size() - 1; l >= 0; l--)
+		{
+			const bool coarsest = l == (int)level.size() - 1;
+			const int nw = size[l].first, nh = size[l].second, step = first << l;
+			std::vector<float> f((size_t)nw * nh, 0.f);
+			if (!coarsest) for (int y = 0; y < nh; y++) for (int x = 0; x < nw; x++)
+			{
+				const float px = std::max(0.f, std::min(w - 1.001f, x / 2.f - .25f)), py = std::max(0.f, std::min(h - 1.001f, y / 2.f - .25f));
+				const int i = (int)px, j = (int)py;
+				const float a = px - i, b = py - j;
+				const float* p = &u[(size_t)j * w + i];
+				f[(size_t)y * nw + x] = (p[0] * (1 - a) + p[1] * a) * (1 - b) + (p[w] * (1 - a) + p[w + 1] * a) * b;
+			}
+			u = std::move(f); w = nw; h = nh; cell = step;
+			std::vector<float>& m = level[l];
+			for (float& a : m) a = std::min(1.f, a * 1.5f);
+			const float bend = 4.f * step * step, haste = coarsest ? 1.6f : 1.2f;
+			for (int k = 0; k < (coarsest ? 60 : l ? 10 : 6); k++)
+				for (int y = 1; y + 1 < h; y++)
+				{
+					const float* in = &m[(size_t)y * w];
+					float* p = &u[(size_t)y * w];
+					for (int x = 1; x + 1 < w; x++) if (in[x] > .03f) p[x] += (std::max(0.f, (p[x - 1] + p[x + 1] + p[x - w] + p[x + w] + bend) / 4) * in[x] - p[x]) * haste;
+				}
+		}
+		n.assign((size_t)w * h, { 0, 0, 0 });
+		for (int y = 1; y + 1 < h; y++) for (int x = 1; x + 1 < w; x++)
+		{
+			const size_t i = (size_t)y * w + x;
+			n[i] = { std::max(0.f, u[i]), (u[i + 1] - u[i - 1]) / (4 * cell), (u[i + w] - u[i - w]) / (4 * cell) };
+		}
+	}
+	Node at(float x, float y) const	// in the picture's pixels
+	{
+		x = std::max(0.f, std::min(w - 1.001f, x / cell - .5f)); y = std::max(0.f, std::min(h - 1.001f, y / cell - .5f));
+		const int i = (int)x, j = (int)y;
+		const float a = x - i, b = y - j, k0 = (1 - a) * (1 - b), k1 = a * (1 - b), k2 = (1 - a) * b, k3 = a * b;
+		const Node* p = &n[(size_t)j * w + i];
+		return { p[0].u * k0 + p[1].u * k1 + p[w].u * k2 + p[w + 1].u * k3, p[0].gx * k0 + p[1].gx * k1 + p[w].gx * k2 + p[w + 1].gx * k3,
+			p[0].gy * k0 + p[1].gy * k1 + p[w].gy * k2 + p[w + 1].gy * k3 };
+	}
+};
+}
+
+void Brush::puff(uint32_t color, float flat, float gloss, float round)
+{
+	Mask k = mask(14);
+	parts.clear();
+	if (k.a.empty()) return;
+	const Balloon all(k.a, k.w, k.h);
+	const float lx = -.38f, ly = -.6f, lz = .7f;	// where the light is
+	const float det = m.a * m.d - m.b * m.c;
+	// from the shade over the colour itself to the light side
+	const uint32_t shade = dark(color, .34f), bright = light(color, .16f);
+	for (int y = 0; y < k.h; y++) for (int x = 0; x < k.w; x++)
+	{
+		const float o = k.a[(size_t)y * k.w + x];
+		const int X = k.x + x, Y = k.y + y;
+		if (o <= .002f || X < 0 || Y < 0 || X >= c.w || Y >= c.h) continue;
+		const Balloon::Node at = all.at(x + .5f, y + .5f);
+		float nx = -at.gx, ny = -at.gy, nz = std::sqrt(at.u) * flat + .3f;
+		float l = 1 / std::sqrt(nx * nx + ny * ny + nz * nz);
+		nx *= l; ny *= l; nz *= l;
+		if (round > 0)
+		{
+			// what lies on the head takes its roundness: an egg round 0,-14 in the drawing's measure
+			const float ex = X + .5f - m.x, ey = Y + .5f - m.y;
+			const float hx = (m.d * ex - m.c * ey) / det, hy = (-m.b * ex + m.a * ey) / det + 14;
+			const float ax = (m.a < 0 ? -hx : hx) / 108, ay = hy * 108 / (124 * 124), az = std::sqrt(std::max(.02f, 1 - hx * hx / (108.f * 108) - hy * hy / (124.f * 124)));
+			l = round / std::sqrt(ax * ax + ay * ay + az * az);
+			nx = nx * (1 - round) + ax * l; ny = ny * (1 - round) + ay * l; nz = nz * (1 - round) + az * l;
+			l = 1 / std::sqrt(nx * nx + ny * ny + nz * nz);
+			nx *= l; ny *= l; nz *= l;
+		}
+		const float t = std::max(0.f, std::min(1.f, (nx * lx + ny * ly + nz * lz + .3f) / 1.3f));	// (soft: it goes round into the shade)
+		uint32_t p = t < .7f ? mix(shade, color, t / .7f) : mix(color, bright, (t - .7f) / .3f);
+		if (gloss > 0)
+		{
+			// the shine, halfway between the light and us: a small bright spot (to the 40th) in a wide faint one (to the 8th)
+			float s = std::max(0.f, nx * -.225f + ny * -.355f + nz * .907f);
+			s *= s; s *= s; s *= s;
+			const float s32 = s * s * s * s;
+			p = mix(p, 0xffffffff, gloss * (.5f * s32 * s + .1f * s));
+		}
+		put(c.px[(size_t)Y * c.w + X], p, o);
+	}
+	under = std::move(k);
+}
+
+void Brush::lay(uint32_t color, float round, float gloss)
+{
+	if (gathering) { for (auto& p : parts) kept.push_back(std::move(p)); parts.clear(); }
+	else if (flat) fill(color);
+	else puff(color, 1.2f, gloss, round);
+}
+
+void Brush::shade(uint32_t color, float blur)
+{
+	const float s = std::sqrt(std::fabs(m.a * m.d - m.b * m.c));
+	const int r = std::max(1, (int)std::lround(blur * s * .5f));
+	Mask k = mask(3 * r + 1);
+	parts.clear();
+	soften(k.a, k.w, k.h, r);
+	for (int y = 0; y < k.h; y++) for (int x = 0; x < k.w; x++)
+	{
+		const int X = k.x + x, Y = k.y + y, ux = X - under.x, uy = Y - under.y;
+		if (X < 0 || Y < 0 || X >= c.w || Y >= c.h || ux < 0 || uy < 0 || ux >= under.w || uy >= under.h) continue;
+		put(c.px[(size_t)Y * c.w + X], color, k.a[(size_t)y * k.w + x] * under.a[(size_t)uy * under.w + ux]);
 	}
 }
 
@@ -202,19 +395,19 @@ void drawEye(Brush& b, int kind, int side, const EyeInk& ink)
 	int page, place;
 	where(EYES, kind, page, place);
 	const Brush::Matrix was = b.place(0, 0, (float)side, 1);
-	const float thick = .13f;
+	const float thick = .17f;
 	// lashes, from points on the eye's edge straight outwards
 	auto lash = [&](float x, float y, float dx, float dy, float len)
 	{
 		const float l = std::hypot(dx, dy);
-		b.move(x, y).bend(x + dx / l * len * .6f, y + dy / l * len * .4f, x + dx / l * len, y + dy / l * len).stroke(.085f, ink.line);
+		b.move(x, y).bend(x + dx / l * len * .6f, y + dy / l * len * .4f, x + dx / l * len, y + dy / l * len).stroke(.11f, ink.line);
 	};
 	auto lashes = [&](float rx, float ry, int n) { for (int i = 0; i < n; i++) { const float a = -.28f - i * .36f; lash(rx * std::cos(a), ry * std::sin(a), std::cos(a), std::sin(a) * .9f, .26f); } };
 	// closed eyes: a line, whichever page
 	if (place == 7 || place == 8 || place == 9)
 	{
 		const float bow = place == 7 ? -.55f : place == 8 ? .55f : 0;
-		const float w = .62f + page * .05f;
+		const float w = .76f + page * .04f;
 		b.move(-w, -bow * .4f).bend(0, bow * 1.3f, w, -bow * .4f).stroke(thick + (page == 4 ? .1f : .03f), ink.line);
 		if (page == 1 || page == 3)
 			for (int i = 0; i < (page == 1 ? 2 : 3); i++)
@@ -228,8 +421,8 @@ void drawEye(Brush& b, int kind, int side, const EyeInk& ink)
 		return;
 	}
 	struct Shape { float rx, ry, tilt, lid, low; };	// lid, low: how far the eyelids come over it
-	static const Shape shapes[12] = { { .5f, .62f, 0, 0, 0 }, { .4f, .72f, 0, 0, 0 }, { .72f, .5f, .06f, 0, 0 }, { .6f, .6f, 0, .42f, 0 }, { .62f, .54f, .26f, .14f, 0 },
-		{ .62f, .54f, -.26f, .14f, 0 }, { .3f, .34f, 0, 0, 0 }, {}, {}, {}, { .74f, .8f, 0, 0, 0 }, { .66f, .56f, .08f, .5f, .12f } };
+	static const Shape shapes[12] = { { .62f, .88f, 0, 0, 0 }, { .5f, .9f, 0, 0, 0 }, { .88f, .66f, .06f, 0, 0 }, { .8f, .8f, 0, .42f, 0 }, { .8f, .72f, .24f, .14f, 0 },
+		{ .8f, .72f, -.24f, .14f, 0 }, { .42f, .5f, 0, 0, 0 }, {}, {}, {}, { .88f, .9f, 0, 0, 0 }, { .86f, .76f, .08f, .5f, .12f } };
 	const Shape& e = shapes[place];
 	b.place(0, 0, 1, 1, e.tilt);
 	const float up = -e.ry + e.ry * 2 * e.lid, down = e.ry - e.ry * 2 * e.low;
@@ -239,9 +432,9 @@ void drawEye(Brush& b, int kind, int side, const EyeInk& ink)
 		if (e.lid > 0) { b.move(-e.rx, up).line(e.rx, up).curve(e.rx, e.ry * 1.25f, -e.rx, e.ry * 1.25f, -e.rx, up).fill(ink.iris); b.move(-e.rx * 1.15f, up).line(e.rx * 1.15f, up).stroke(thick, ink.line); }
 		else b.oval(0, 0, e.rx * .8f, e.ry * .9f).fill(ink.iris);
 		if (place != 6 || page == 3) b.oval(-e.rx * .25f, e.lid > 0 ? up + .24f : -e.ry * .35f, .13f, .16f).fill(ink.shine);
-		if (place == 6 && page == 1) lashes(.26f, .32f, 2);
-		if (place == 6 && page == 2) b.move(-.36f, -.5f).bend(0, -.72f, .36f, -.5f).stroke(.07f, ink.line);
-		if (place == 6 && page == 4) b.oval(0, 0, .5f, .5f).stroke(.08f, ink.line);
+		if (place == 6 && page == 1) lashes(.35f, .45f, 2);
+		if (place == 6 && page == 2) b.move(-.46f, -.66f).bend(0, -.9f, .46f, -.66f).stroke(.07f, ink.line);
+		if (place == 6 && page == 4) b.oval(0, 0, .62f, .62f).stroke(.08f, ink.line);
 		b.m = was;
 		return;
 	}
@@ -252,16 +445,14 @@ void drawEye(Brush& b, int kind, int side, const EyeInk& ink)
 		b.move(-e.rx, up + .06f).bend(0, up - .16f, e.rx, up).curve(e.rx * 1.02f, down * .9f, e.rx * .5f, down * 1.12f, 0, down * 1.1f).curve(-e.rx * .6f, down * 1.12f, -e.rx * 1.02f, down * .8f, -e.rx, up + .06f);
 	};
 	outline(); b.fill(ink.white);
-	const float iris = (page == 3 ? .8f : .6f) * std::min(e.rx, e.ry), iy = e.lid > 0 ? (up + down) / 2 + .02f : .03f;
-	const float ir = std::min(iris, (down - up) / 2 * .98f);
+	const float iris = (page == 3 ? .84f : .68f) * std::min(e.rx, e.ry), iy = e.lid > 0 ? (up + down) / 2 + .04f : -.02f;
+	const float ir = std::min(iris * (e.lid > 0 ? 1.f : 1.25f), (down - up) / 2 * .98f);
 	b.oval(-.05f, iy, iris * .92f, ir).fill(ink.iris);
-	b.oval(-.05f, iy, iris * .5f, ir * .55f).fill(ink.line);
-	b.oval(-.05f - iris * .34f, iy - ir * .4f, iris * .26f, ir * .28f).fill(ink.shine);
-	if (page == 3 || place == 10) b.oval(-.05f + iris * .36f, iy + ir * .42f, iris * .15f, ir * .16f).fill(ink.shine);
+	b.oval(-.05f, iy + ir * .06f, iris * .54f, ir * .6f).fill(ink.line);
+	b.oval(-.05f - iris * .3f, iy - ir * .42f, iris * .27f, ir * .25f).fill(ink.shine);
 	// the upper lid's line is the strong one
 	if (e.lid <= 0) b.move(-e.rx, -.02f).curve(-e.rx * .98f, -e.ry * 1.3f, e.rx * .98f, -e.ry * 1.3f, e.rx, -.02f).stroke(thick, ink.line);
 	else b.move(-e.rx * 1.05f, up + .06f).bend(0, up - .16f, e.rx * 1.08f, up).stroke(thick + .02f, ink.line);
-	if (page != 0 || e.lid > 0) { outline(); b.stroke(.05f, ink.line); }
 	const float cx = e.rx * (e.lid > 0 ? 1.05f : .92f), cy = e.lid > 0 ? up : -e.ry * .42f;
 	if (page == 1) { if (e.lid > 0) for (int i = 0; i < 3; i++) lash(cx - i * .2f, cy - i * .035f, .9f - i * .3f, -.7f, .26f); else lashes(e.rx, e.ry * .98f, 3); }
 	if (page == 2) b.move(-e.rx * .8f, up - .14f).bend(0, up - .42f, e.rx * .95f, up - .1f).stroke(.07f, ink.line);
@@ -448,8 +639,8 @@ void drawGlasses(Brush& b, int kind, uint32_t color, uint32_t lens)
 namespace {
 
 struct Jaw { float brow, cheek, jaw, chinW, chinY; };	// half widths, and how low the chin is
-const Jaw JAWS[FACES] = { { 92, 96, 82, 44, 108 }, { 88, 92, 70, 36, 118 }, { 94, 94, 88, 56, 104 }, { 86, 100, 94, 52, 100 }, { 90, 88, 72, 40, 122 }, { 96, 102, 98, 64, 106 },
-	{ 90, 98, 76, 32, 112 }, { 84, 92, 90, 56, 116 }, { 94, 90, 66, 30, 118 }, { 88, 94, 84, 58, 98 }, { 98, 96, 78, 46, 116 }, { 86, 104, 100, 58, 108 } };
+const Jaw JAWS[FACES] = { { 90, 95, 79, 38, 110 }, { 88, 91, 68, 29, 117 }, { 91, 94, 86, 47, 105 }, { 86, 98, 90, 43, 103 }, { 88, 88, 71, 33, 121 }, { 92, 100, 95, 56, 106 },
+	{ 90, 96, 72, 25, 113 }, { 84, 90, 86, 48, 114 }, { 92, 89, 62, 22, 118 }, { 88, 93, 81, 47, 100 }, { 94, 95, 76, 36, 116 }, { 86, 102, 97, 50, 108 } };
 
 void headShape(Brush& b, const Jaw& j, float grow = 0)
 {
@@ -462,38 +653,38 @@ void headShape(Brush& b, const Jaw& j, float grow = 0)
 // The hair behind the head. page: what is at the back
 void hairBack(Brush& b, int page, const Jaw& j, uint32_t c)
 {
-	const uint32_t shade = dark(c, .28f);
+	const uint32_t shade = dark(c, .12f);
 	const float w = std::max(j.cheek, j.brow);
 	auto curls = [&](float cx, float cy, float rx, float ry, float r, int n, uint32_t col, float from = 0, float to = 2 * PI)
 	{
 		for (int i = 0; i < n; i++) { const float a = from + (to - from) * i / n; b.oval(cx + rx * std::cos(a), cy + ry * std::sin(a), r, r); }
-		b.oval(cx, cy, rx, ry).fill(col);
+		b.oval(cx, cy, rx, ry).lay(col);
 	};
 	switch (page)
 	{
-	case 0: headShape(b, { j.brow + 6, j.brow + 2, 30, 20, 40 }, 6); b.fill(shade); break;			// short
-	case 1: b.move(-w - 18, -20).curve(-w - 26, -150, w + 26, -150, w + 18, -20).curve(w + 24, 50, w + 14, 84, w - 4, 86).line(-w + 4, 86).curve(-w - 14, 84, -w - 24, 50, -w - 18, -20).fill(shade); break;	// to the chin
-	case 2: b.move(-w - 16, -20).curve(-w - 26, -150, w + 26, -150, w + 16, -20).line(w + 24, 170).bend(w * .5f, 186, w * .3f, 160).line(-w * .3f, 160).bend(-w * .5f, 186, -w - 24, 170).fill(shade); break;	// long and straight
+	case 0: headShape(b, { j.brow + 6, j.brow + 2, 30, 20, 40 }, 6); b.lay(shade); break;			// short
+	case 1: b.move(-w - 18, -20).curve(-w - 26, -150, w + 26, -150, w + 18, -20).curve(w + 24, 50, w + 14, 84, w - 4, 86).line(-w + 4, 86).curve(-w - 14, 84, -w - 24, 50, -w - 18, -20).lay(shade); break;	// to the chin
+	case 2: b.move(-w - 16, -20).curve(-w - 26, -150, w + 26, -150, w + 16, -20).line(w + 24, 170).bend(w * .5f, 186, w * .3f, 160).line(-w * .3f, 160).bend(-w * .5f, 186, -w - 24, 170).lay(shade); break;	// long and straight
 	case 3:	// long and wavy
-		b.smooth({ { 0, -132 }, { w * .8f, -100 }, { w + 18, -30 }, { w + 10, 20 }, { w + 32, 60 }, { w + 14, 100 }, { w + 34, 140 }, { w - 4, 176 }, { 0, 150 }, { -w + 4, 176 }, { -w - 34, 140 }, { -w - 14, 100 }, { -w - 32, 60 }, { -w - 10, 20 }, { -w - 18, -30 }, { -w * .8f, -100 } }, true).fill(shade);
+		b.smooth({ { 0, -132 }, { w * .8f, -100 }, { w + 18, -30 }, { w + 10, 20 }, { w + 32, 60 }, { w + 14, 100 }, { w + 34, 140 }, { w - 4, 176 }, { 0, 150 }, { -w + 4, 176 }, { -w - 34, 140 }, { -w - 14, 100 }, { -w - 32, 60 }, { -w - 10, 20 }, { -w - 18, -30 }, { -w * .8f, -100 } }, true).lay(shade);
 		break;
 	case 4:	// a ponytail, high
-		b.smooth({ { 10, -128 }, { 70, -172 }, { 138, -150 }, { 156, -84 }, { 130, -10 }, { 142, 30 }, { 100, -6 }, { 104, -76 }, { 60, -110 } }, true).fill(shade);
-		headShape(b, { j.brow + 6, j.brow, 26, 20, 20 }, 6); b.fill(shade);
-		b.oval(52, -122, 17, 13).fill(0xffef5a8c);
+		b.smooth({ { 10, -128 }, { 70, -172 }, { 138, -150 }, { 156, -84 }, { 130, -10 }, { 142, 30 }, { 100, -6 }, { 104, -76 }, { 60, -110 } }, true).lay(shade);
+		headShape(b, { j.brow + 6, j.brow, 26, 20, 20 }, 6); b.lay(shade);
+		b.oval(52, -122, 17, 13).lay(0xffef5a8c);
 		break;
 	case 5:	// two bunches
 		for (int s = -1; s <= 1; s += 2)
 		{
-			b.smooth({ { s * (w - 6), -60 }, { s * (w + 46), -74 }, { s * (w + 72), -14 }, { s * (w + 52), 60 }, { s * (w + 30), 92 }, { s * (w + 20), 30 }, { s * (w + 6), -8 } }, true).fill(shade);
-			b.oval(s * (w + 8), -46, 13, 15).fill(0xffef5a8c);
+			b.smooth({ { s * (w - 6), -60 }, { s * (w + 46), -74 }, { s * (w + 72), -14 }, { s * (w + 52), 60 }, { s * (w + 30), 92 }, { s * (w + 20), 30 }, { s * (w + 6), -8 } }, true).lay(shade);
+			b.oval(s * (w + 8), -46, 13, 15).lay(0xffef5a8c);
 		}
-		headShape(b, { j.brow + 6, j.brow, 26, 20, 20 }, 6); b.fill(shade);
+		headShape(b, { j.brow + 6, j.brow, 26, 20, 20 }, 6); b.lay(shade);
 		break;
 	case 6:	// a bun
-		b.oval(0, -146, 42, 36).fill(shade);
+		b.oval(0, -146, 42, 36).lay(shade);
 		b.move(-24, -150).bend(0, -172, 24, -150).stroke(5, dark(c, .45f));
-		headShape(b, { j.brow + 6, j.brow, 26, 20, 20 }, 6); b.fill(shade);
+		headShape(b, { j.brow + 6, j.brow, 26, 20, 20 }, 6); b.lay(shade);
 		break;
 	case 7:	// spikes all round
 	{
@@ -503,69 +694,67 @@ void hairBack(Brush& b, int page, const Jaw& j, uint32_t c)
 			const float a = -PI / 2 + (i - 7) * .29f, r = i % 2 ? 1.f : 1.34f;
 			b.line((w + 6) * r * std::cos(a), -18 + 112 * r * std::sin(a));
 		}
-		b.fill(shade);
+		b.lay(shade);
 		break;
 	}
 	case 8: curls(0, -42, w + 14, 96, 34, 14, shade); break;							// a big cloud of curls
 	case 9:	// two plaits
 		for (int s = -1; s <= 1; s += 2)
 		{
-			for (int i = 0; i < 5; i++) b.oval(s * (w + 8 + (i % 2 ? 4 : -2)), 20 + i * 32.f, 20 - i, 21).fill(i % 2 ? shade : dark(c, .16f));
-			b.oval(s * (w + 6), 174, 12, 9).fill(0xffef5a8c);
-			b.oval(s * (w + 6), 190, 10, 15).fill(shade);
+			for (int i = 0; i < 5; i++) b.oval(s * (w + 8 + (i % 2 ? 4 : -2)), 20 + i * 32.f, 20 - i, 21).lay(i % 2 ? shade : dark(c, .06f));
+			b.oval(s * (w + 6), 174, 12, 9).lay(0xffef5a8c);
+			b.oval(s * (w + 6), 190, 10, 15).lay(shade);
 		}
-		headShape(b, { j.brow + 8, j.brow + 6, 40, 20, 40 }, 6); b.fill(shade);
+		headShape(b, { j.brow + 8, j.brow + 6, 40, 20, 40 }, 6); b.lay(shade);
 		break;
 	default:	// all of it over one shoulder
-		b.smooth({ { -w - 4, -20 }, { -w - 30, 30 }, { -w - 20, 90 }, { -w + 6, 150 }, { -w + 40, 176 }, { -w + 36, 110 }, { -w + 34, 30 } }, true).fill(shade);
-		headShape(b, { j.brow + 8, j.brow + 4, 40, 20, 40 }, 8); b.fill(shade);
+		b.smooth({ { -w - 4, -20 }, { -w - 30, 30 }, { -w - 20, 90 }, { -w + 6, 150 }, { -w + 40, 176 }, { -w + 36, 110 }, { -w + 34, 30 } }, true).lay(shade);
+		headShape(b, { j.brow + 8, j.brow + 4, 40, 20, 40 }, 8); b.lay(shade);
 		break;
 	}
 }
 
 // The hair in front: the crown and what falls over the forehead. place: how it is cut
-void hairFront(Brush& b, int page, int place, const Jaw& j, uint32_t c, bool shine)
+void hairFront(Brush& b, int page, int place, const Jaw& j, uint32_t c)
 {
 	const float w = j.brow + 7, side = page == 1 || page == 2 || page == 3 || page == 9 || page == 10 ? 26 : -18;	// how low it goes beside the face
-	const uint32_t deep = dark(c, .2f), lit = light(c, .22f);
+	const uint32_t deep = dark(c, .2f);
 	// from the left temple over the crown to the right one; each cut then brings the line back along the forehead
 	auto crown = [&](float up = 128) { b.move(-w - 2, side).curve(-w - 14, -72, -w * .72f, -up, 0, -up).curve(w * .72f, -up, w + 14, -72, w + 2, side); };
-	auto gleam = [&] { if (shine) b.move(-w * .5f, -94).bend(-4, -118, w * .42f, -98).stroke(7, faint(lit, .75f)); };
 	switch (place)
 	{
-	case 0: crown(); b.bend(w - 6, -44, w * .72f, -66).bend(0, -46, -w * .5f, -84).bend(-w + 6, -50, -w - 2, side).fill(c); gleam(); break;			// swept over
-	case 1: crown(); b.line(w - 12, side).bend(w - 10, -30, w * .84f, -46).bend(0, -34, -w * .84f, -46).bend(-w + 10, -30, -w + 12, side).fill(c); gleam();	// a straight fringe
+	case 0: crown(); b.bend(w - 6, -44, w * .72f, -66).bend(0, -46, -w * .5f, -84).bend(-w + 6, -50, -w - 2, side).lay(c, .72f); break;			// swept over
+	case 1: crown(); b.line(w - 12, side).bend(w - 10, -30, w * .84f, -46).bend(0, -34, -w * .84f, -46).bend(-w + 10, -30, -w + 12, side).lay(c, .72f);	// a straight fringe
 		for (int i = -2; i <= 2; i++) b.move(i * 28.f, -72).line(i * 30.f, -44).stroke(3, faint(deep, .55f));
 		break;
-	case 2: crown(); b.bend(w - 8, -50, w * .66f, -62).bend(26, -78, 0, -112).bend(-26, -78, -w * .66f, -62).bend(-w + 8, -50, -w - 2, side).fill(c);		// parted in the middle
-		b.move(0, -126).line(0, -104).stroke(3, deep); gleam(); break;
+	case 2: crown(); b.bend(w - 8, -50, w * .66f, -62).bend(26, -78, 0, -112).bend(-26, -78, -w * .66f, -62).bend(-w + 8, -50, -w - 2, side).lay(c, .72f);		// parted in the middle
+		b.move(0, -126).line(0, -104).stroke(3, deep); break;
 	case 3:	// up in spikes
 		b.move(-w - 2, side).line(-w - 12, -62).line(-w * .92f, -88);
 		for (int i = 0; i < 5; i++) b.line(-w * .8f + i * w * .4f - 8, i == 2 ? -168.f : i % 2 ? -160.f : -148.f).line(-w * .56f + i * w * .36f, -112);
-		b.line(w + 12, -62).line(w + 2, side).bend(w - 8, -52, w * .7f, -70).bend(0, -88, -w * .7f, -70).bend(-w + 8, -52, -w - 2, side).fill(c);
+		b.line(w + 12, -62).line(w + 2, side).bend(w - 8, -52, w * .7f, -70).bend(0, -88, -w * .7f, -70).bend(-w + 8, -52, -w - 2, side).lay(c, .72f);
 		break;
 	case 4:	// curls over the forehead
-		crown(122); b.bend(w - 8, -50, w * .7f, -70).line(-w * .7f, -70).bend(-w + 8, -50, -w - 2, side).fill(c);
-		for (int i = 0; i < 7; i++) { b.oval(-w * .84f + i * w * .28f, -74 + (i % 2) * 8.f, 19, 18).fill(i % 2 ? c : mix(c, deep, .5f)); }
-		for (int i = 0; i < 6; i++) b.oval(-w * .74f + i * w * .3f, -112 - (i == 2 || i == 3 ? 10.f : 0), 22, 20).fill(c);
+		crown(122); b.bend(w - 8, -50, w * .7f, -70).line(-w * .7f, -70).bend(-w + 8, -50, -w - 2, side).lay(c, .72f);
+		for (int i = 0; i < 7; i++) { b.oval(-w * .84f + i * w * .28f, -74 + (i % 2) * 8.f, 19, 18).lay(i % 2 ? c : mix(c, deep, .3f)); }
+		for (int i = 0; i < 6; i++) b.oval(-w * .74f + i * w * .3f, -112 - (i == 2 || i == 3 ? 10.f : 0), 22, 20).lay(c, .72f);
 		break;
-	case 5: crown(); b.bend(w - 4, -56, w * .8f, -80).bend(w * .5f, -100, w * .3f, -112).bend(-w * .1f, -44, -w * .74f, -30).bend(-w + 2, -26, -w - 2, side).fill(c);	// parted at the side, heavy
-		b.move(w * .3f, -124).line(w * .3f, -108).stroke(3, deep); gleam(); break;
-	case 6: b.move(-w + 4, -30).curve(-w - 4, -84, -w * .7f, -120, 0, -120).curve(w * .7f, -120, w + 4, -84, w - 4, -30).bend(w - 8, -62, w * .74f, -76).bend(0, -88, -w * .74f, -76).bend(-w + 8, -62, -w + 4, -30).fill(mix(c, 0xff808080, .12f)); break;	// very short
-	case 7: for (int s = -1; s <= 1; s += 2) b.move(s * (w + 2), side + 14).curve(s * (w + 12), -40, s * (w + 2), -74, s * (w * .78f), -84).bend(s * (w * .84f), -40, s * (w - 10), side + 14).fill(c); break;	// only at the sides
-	case 8: b.move(-w - 2, side).curve(-w - 18, -80, -w * .9f, -166, 14, -168).curve(w * 1.02f, -166, w + 20, -96, w + 2, side).bend(w - 8, -54, w * .76f, -74).bend(0, -96, -w * .76f, -74).bend(-w + 8, -54, -w - 2, side).fill(c);	// a big wave
-		b.move(-w * .6f, -98).curve(-w * .4f, -146, w * .4f, -150, w * .62f, -108).stroke(6, faint(lit, .7f)); break;
-	case 9: crown(); b.line(w - 10, side); for (int i = 0; i < 7; i++) b.line(w * .84f - i * w * .28f, i % 2 ? -80.f : -40.f - (i % 4) * 4); b.line(-w + 10, side).fill(c); gleam(); break;	// choppy
+	case 5: crown(); b.bend(w - 4, -56, w * .8f, -80).bend(w * .5f, -100, w * .3f, -112).bend(-w * .1f, -44, -w * .74f, -30).bend(-w + 2, -26, -w - 2, side).lay(c, .72f);	// parted at the side, heavy
+		b.move(w * .3f, -124).line(w * .3f, -108).stroke(3, deep); break;
+	case 6: b.move(-w + 4, -30).curve(-w - 4, -84, -w * .7f, -120, 0, -120).curve(w * .7f, -120, w + 4, -84, w - 4, -30).bend(w - 8, -62, w * .74f, -76).bend(0, -88, -w * .74f, -76).bend(-w + 8, -62, -w + 4, -30).lay(mix(c, 0xff808080, .12f), .85f, .2f); break;	// very short
+	case 7: for (int s = -1; s <= 1; s += 2) b.move(s * (w + 2), side + 14).curve(s * (w + 12), -40, s * (w + 2), -74, s * (w * .78f), -84).bend(s * (w * .84f), -40, s * (w - 10), side + 14).lay(c, .72f); break;	// only at the sides
+	case 8: b.move(-w - 2, side).curve(-w - 18, -80, -w * .9f, -166, 14, -168).curve(w * 1.02f, -166, w + 20, -96, w + 2, side).bend(w - 8, -54, w * .76f, -74).bend(0, -96, -w * .76f, -74).bend(-w + 8, -54, -w - 2, side).lay(c, .72f);	// a big wave break;
+	case 9: crown(); b.line(w - 10, side); for (int i = 0; i < 7; i++) b.line(w * .84f - i * w * .28f, i % 2 ? -80.f : -40.f - (i % 4) * 4); b.line(-w + 10, side).lay(c, .72f); break;	// choppy
 	case 10:	// swept, with a bow
-		crown(); b.bend(w - 6, -44, w * .72f, -62).bend(0, -58, -w * .72f, -62).bend(-w + 6, -44, -w - 2, side).fill(c); gleam();
-		for (int s = -1; s <= 1; s += 2) b.move(44, -118).curve(44 + s * 12, -150, 44 + s * 46, -146, 44 + s * 40, -118).curve(44 + s * 46, -90, 44 + s * 12, -88, 44, -118).fill(0xffef5a8c);
-		b.oval(44, -118, 9, 10).fill(0xffc93c70);
+		crown(); b.bend(w - 6, -44, w * .72f, -62).bend(0, -58, -w * .72f, -62).bend(-w + 6, -44, -w - 2, side).lay(c, .72f);
+		for (int s = -1; s <= 1; s += 2) b.move(44, -118).curve(44 + s * 12, -150, 44 + s * 46, -146, 44 + s * 40, -118).curve(44 + s * 46, -90, 44 + s * 12, -88, 44, -118).lay(0xffef5a8c);
+		b.oval(44, -118, 9, 10).lay(0xffc93c70);
 		break;
 	default:	// under a cap
-		b.move(-w - 2, side).curve(-w - 8, -40, -w, -58, -w + 4, -64).line(w - 4, -64).curve(w, -58, w + 8, -40, w + 2, side).bend(w - 10, -40, w - 14, -56).line(-w + 14, -56).bend(-w + 10, -40, -w - 2, side).fill(c);
-		b.move(-w - 6, -62).curve(-w - 8, -160, w + 8, -160, w + 6, -62).bend(0, -88, -w - 6, -62).fill(0xff6b55e0);
-		b.move(-w + 14, -68).curve(-w * .5f, -84, w * .5f, -84, w - 14, -68).curve(w + 4, -46, w * .6f, -40, 0, -46).curve(-w * .6f, -40, -w - 4, -46, -w + 14, -68).fill(0xff4b38b0);
-		b.oval(0, -136, 9, 6).fill(0xff4b38b0);
+		b.move(-w - 2, side).curve(-w - 8, -40, -w, -58, -w + 4, -64).line(w - 4, -64).curve(w, -58, w + 8, -40, w + 2, side).bend(w - 10, -40, w - 14, -56).line(-w + 14, -56).bend(-w + 10, -40, -w - 2, side).lay(c, .72f);
+		b.move(-w - 6, -62).curve(-w - 8, -160, w + 8, -160, w + 6, -62).bend(0, -88, -w - 6, -62).lay(0xff6b55e0, .6f, .3f);
+		b.move(-w + 14, -68).curve(-w * .5f, -84, w * .5f, -84, w - 14, -68).curve(w + 4, -46, w * .6f, -40, 0, -46).curve(-w * .6f, -40, -w - 4, -46, -w + 14, -68).lay(0xff4b38b0);
+		b.oval(0, -136, 9, 6).lay(0xff4b38b0);
 		break;
 	}
 }
@@ -615,13 +804,13 @@ void drawBeard(Brush& b, int kind, const Jaw& j, uint32_t c)
 	const float y = j.chinY;
 	switch (kind)
 	{
-	case 1: b.smooth({ { 0, y - 26 }, { 17, y - 14 }, { 13, y + 10 }, { 0, y + 20 }, { -13, y + 10 }, { -17, y - 14 } }, true).fill(c); break;
-	case 2: b.smooth({ { 0, y - 24 }, { 34, y - 24 }, { 40, y - 4 }, { 18, y + 34 }, { 0, y + 46 }, { -18, y + 34 }, { -40, y - 4 }, { -34, y - 24 } }, true).fill(c); break;
+	case 1: b.smooth({ { 0, y - 26 }, { 17, y - 14 }, { 13, y + 10 }, { 0, y + 20 }, { -13, y + 10 }, { -17, y - 14 } }, true).lay(c, 0, .25f); break;
+	case 2: b.smooth({ { 0, y - 24 }, { 34, y - 24 }, { 40, y - 4 }, { 18, y + 34 }, { 0, y + 46 }, { -18, y + 34 }, { -40, y - 4 }, { -34, y - 24 } }, true).lay(c, 0, .25f); break;
 	case 3:	// from ear to ear
-		b.move(-j.cheek - 2, 6).curve(-j.jaw - 12, 60, -j.chinW - 24, y + 14, 0, y + 16).curve(j.chinW + 24, y + 14, j.jaw + 12, 60, j.cheek + 2, 6).curve(j.jaw - 12, 54, j.chinW + 6, y - 24, 0, y - 24).curve(-j.chinW - 6, y - 24, -j.jaw + 12, 54, -j.cheek - 2, 6).fill(c);
+		b.move(-j.cheek - 2, 6).curve(-j.jaw - 12, 60, -j.chinW - 24, y + 14, 0, y + 16).curve(j.chinW + 24, y + 14, j.jaw + 12, 60, j.cheek + 2, 6).curve(j.jaw - 12, 54, j.chinW + 6, y - 24, 0, y - 24).curve(-j.chinW - 6, y - 24, -j.jaw + 12, 54, -j.cheek - 2, 6).lay(c, 0, .25f);
 		break;
-	case 4: b.move(-j.cheek - 4, 0).curve(-j.jaw - 26, 80, -40, y + 60, 0, y + 64).curve(40, y + 60, j.jaw + 26, 80, j.cheek + 4, 0).curve(j.jaw - 10, 40, 46, y - 32, 0, y - 32).curve(-46, y - 32, -j.jaw + 10, 40, -j.cheek - 4, 0).fill(c); break;	// a big one
-	case 5: for (int s = -1; s <= 1; s += 2) b.move(s * (j.cheek + 1), -14).line(s * (j.jaw + 4), 50).curve(s * (j.jaw - 6), 62, s * (j.jaw - 22), 58, s * (j.jaw - 22), 44).line(s * (j.cheek - 14), -14).fill(c); break;	// at the sides
+	case 4: b.move(-j.cheek - 4, 0).curve(-j.jaw - 26, 80, -40, y + 60, 0, y + 64).curve(40, y + 60, j.jaw + 26, 80, j.cheek + 4, 0).curve(j.jaw - 10, 40, 46, y - 32, 0, y - 32).curve(-46, y - 32, -j.jaw + 10, 40, -j.cheek - 4, 0).lay(c, 0, .25f); break;	// a big one
+	case 5: for (int s = -1; s <= 1; s += 2) b.move(s * (j.cheek + 1), -14).line(s * (j.jaw + 4), 50).curve(s * (j.jaw - 6), 62, s * (j.jaw - 22), 58, s * (j.jaw - 22), 44).line(s * (j.cheek - 14), -14).lay(c, 0, .25f); break;	// at the sides
 	default: break;
 	}
 }
@@ -632,8 +821,8 @@ void drawHair(Brush& b, int hair, bool front, uint32_t color)
 {
 	int page, place;
 	where(HAIRS, hair, page, place);
-	if (front) hairFront(b, page, place, JAWS[0], color, false);
-	else hairBack(b, place == 7 && page != 2 && page != 3 && page != 9 ? 0 : page, JAWS[0], color);
+	if (front) hairFront(b, page, place, JAWS[0], color);
+	else if (place != 7 || page == 2 || page == 3 || page == 9) hairBack(b, page, JAWS[0], color);
 }
 void drawMarks(Brush& b, int wrinkles, int makeup, uint32_t skin)
 {
@@ -649,30 +838,38 @@ std::vector<Point> headOutline(int face, float grow)
 	return b.outline();
 }
 
-void drawHead(Brush& b, const Buddy& in, bool blink)
+namespace {
+
+enum Part { Back = 1, Front = 2, Body = 4 };	// what hangs behind the body, the head itself, what it stands on
+void head(Brush& b, const Buddy& in, bool blink, int what)
 {
 	Buddy w = in;
 	limit(w);
 	const Jaw& j = JAWS[w.face];
-	const uint32_t skin = SKIN[w.skin], hair = HAIR_COLOR[w.hairColor], edge = dark(skin, .3f);
+	const uint32_t skin = SKIN[w.skin], hair = HAIR_COLOR[w.hairColor];
 	int page, place;
 	where(HAIRS, w.hair, page, place);
 	const float turned = w.flip ? -1.f : 1.f;
 	Brush::Matrix was = b.place(0, 0, turned, 1);
-	// under "only at the sides" there is no long hair to show
-	hairBack(b, place == 7 && page != 2 && page != 3 && page != 9 ? 0 : page, j, hair);
+	// ("only at the sides": what would go over the top at the back isn't there)
+	const bool bald = place == 7;
+	if (what & Back && !(bald && page != 2 && page != 3 && page != 9)) hairBack(b, page, j, hair);
 	b.m = was;
-	if (place == 7) { headShape(b, j, 2); b.fill(skin); }
+	if (!(what & Front)) return;
 
 	for (int s = -1; s <= 1; s += 2)
 	{
-		b.oval(s * (j.cheek + 5), 6, 17, 24).fill(mix(skin, edge, .35f));
-		b.oval(s * (j.cheek + 5), 7, 9, 14).fill(mix(skin, edge, .8f));
+		b.oval(s * (j.cheek + 3), 8, 14, 20);
+		b.puff(skin, 1.2f, .1f);
+		b.oval(s * (j.cheek + 5), 9, 7, 11).fill(faint(dark(skin, .3f), .35f));
 	}
-	headShape(b, j);
-	b.fill(skin);
-	// a soft shadow down the side, so it isn't flat
-	b.move(j.cheek - 1, 0).curve(j.jaw + 4, 58, j.chinW + 14, j.chinY - 4, 6, j.chinY - 1).curve(j.chinW, j.chinY - 18, j.jaw - 12, 54, j.cheek - 1, 0).fill(faint(edge, .28f));
+	headShape(b, j, bald ? 2 : 0);
+	b.puff(skin, 1.25f, .22f);
+	// the hair's shadow on the forehead
+	was = b.place(0, 9, turned, 1);
+	b.gather(true); hairFront(b, page, place, j, hair); b.gather(false);
+	b.shade(faint(dark(skin, .55f), .38f), 13);
+	b.m = was;
 	drawMakeup(b, w.makeup, skin);
 	drawWrinkles(b, w.wrinkles, skin);
 
@@ -683,6 +880,7 @@ void drawHead(Brush& b, const Buddy& in, bool blink)
 	{
 		const float size = (1 + .4f * w.noseSize) * 11;
 		was = b.place(0, y64(24.5f, w.noseY) - 4, size, size);
+		b.oval(0, .06f, .4f, .34f).puff(skin, 1, .5f);
 		drawNose(b, w.nose, dark(skin, .42f));
 		b.m = was;
 	}
@@ -718,7 +916,7 @@ void drawHead(Brush& b, const Buddy& in, bool blink)
 	if (w.mole) b.oval((w.moleX * .89f - 14.2f) * U, y64(17.95f, w.moleY), 2.2f + w.moleSize * .7f, 2.2f + w.moleSize * .7f).fill(0xff2a1a22);
 
 	was = b.place(0, 0, turned, 1);
-	hairFront(b, page, place, j, hair, true);
+	hairFront(b, page, place, j, hair);
 	b.m = was;
 	if (w.glasses)
 	{
@@ -729,37 +927,127 @@ void drawHead(Brush& b, const Buddy& in, bool blink)
 	}
 }
 
-void drawBuddy(aurora::Canvas& c, const Buddy& who, float x, float y, float w, float h, bool blink, float bob)
+// Standing: legs, a body like a bell with thin arms at its sides. The feet are at 0,0; returns where the head's middle goes
+float standing(Brush& b, const Buddy& who, bool draw)
 {
-	const float s = c.w / aurora::W;
-	Brush b(c);
-	// the drawing is 400 high: head 0..300 (the tallest hair and all), then the body
-	const float k = std::min(w / 330, h / 470);
-	b.place((x + w / 2) * s, (y + h) * s, k * s, k * s);
 	const uint32_t shirt = SHIRT[who.shirt % SHIRTS], skin = SKIN[who.skin % SKINS];
-	const float tall = 96 + who.height * .62f, wide = 52 + who.width * .5f, neck = -tall;
-	b.oval(0, -3, wide * 1.35f, 11).fill(0x55000000);
-	// arms, legs' trousers are left out of the picture: it ends at the waist
+	const float legs = 40 + who.height * .34f, trunk = 78 + who.height * .42f, wide = 34 + who.width * .38f, top = -legs - trunk;
+	if (!draw) return top - 92;
+	for (int e = -1; e <= 1; e += 2) b.move(e * wide * .46f, -legs - 10).line(e * wide * .5f, -9).thick(wide * .66f).puff(0xff55535f, 1.2f, .12f);
 	for (int e = -1; e <= 1; e += 2)
 	{
-		b.move(e * wide * .72f, neck + 34).curve(e * (wide + 20), neck + 44, e * (wide + 26), -46, e * (wide + 12), -20).stroke(26, dark(shirt, .12f));
-		b.oval(e * (wide + 11), -14, 15, 15).fill(skin);
+		const float hx = e * (wide + 27), hy = top + 24 + trunk * .74f;
+		b.oval(hx, hy + 5, 13, 13).puff(skin, 1, .2f);
+		b.move(e * wide * .56f, top + 24).bend(e * (wide + 14), top + 30, hx, hy - 6).thick(19).puff(dark(shirt, .03f), 1.1f, .2f);
 	}
-	b.move(-wide * .62f, neck + 16).curve(-wide * .98f, neck + 24, -wide * 1.06f, -50, -wide * .98f, 0).line(wide * .98f, 0).curve(wide * 1.06f, -50, wide * .98f, neck + 24, wide * .62f, neck + 16).fill(shirt);
-	b.move(wide * .55f, neck + 20).curve(wide * .9f, neck + 40, wide * .96f, -50, wide * .9f, 0).line(wide * .5f, 0).curve(wide * .66f, -50, wide * .66f, neck + 50, wide * .55f, neck + 20).fill(0x1c000000);
-	b.box(-19, neck - 14, 38, 42, 16).fill(dark(skin, .14f));
-	b.move(-26, neck + 15).bend(0, neck + 42, 26, neck + 15).stroke(7, light(shirt, .3f));
-	const Brush::Matrix was = b.place(0, neck - 96 + bob, 1, 1);
-	drawHead(b, who, blink);
-	b.m = was;
+	b.move(-wide * .5f, top + 6).curve(-wide * .86f, top + 14, -wide * 1.02f, top + trunk * .6f, -wide * 1.1f, -legs - 2).bend(0, -legs + 12, wide * 1.1f, -legs - 2);
+	b.curve(wide * 1.02f, top + trunk * .6f, wide * .86f, top + 14, wide * .5f, top + 6).puff(shirt, 1.2f, .22f);
+	b.oval(0, top - 2, wide * .95f, 24).shade(0x55100820, 12);	// the head's shadow
+	return top - 92;
 }
 
-void drawPortrait(aurora::Canvas& c, const Buddy& who, float x, float y, float size)
+// Painting a round buddy takes longer than a frame may on the console, so each picture is painted once and kept while
+// it is in use. In layers, because the head moves on its body.
+struct Picture
+{
+	Buddy who;
+	int part = 0;
+	bool blink = false;
+	float scale = 0;
+	int x = 0, y = 0;		// its top left from the drawing's 0,0, in pixels
+	aurora::Canvas px = aurora::Canvas(1, 1);
+	unsigned used = 0;
+};
+const Picture* picture(const Buddy& who, int part, bool blink, float scale, bool paint = true)
+{
+	static std::vector<Picture> kept;
+	static unsigned clock = 0;
+	// only what one can see in this layer tells two of them apart
+	Buddy look;
+	if (part == Body) { look.shirt = who.shirt; look.skin = who.skin; look.height = who.height; look.width = who.width; }
+	else { look = who; const Buddy b; look.name = b.name; look.author.clear(); look.girl = look.month = look.day = look.shirt = 0; look.favourite = false; look.height = look.width = 64; look.id = 0; std::fill(look.system, look.system + 8, 0); std::fill(look.mac, look.mac + 6, 0); look.copy = b.copy; look.share = b.share; look.options = b.options; look.origin = b.origin; }
+	blink = blink && part & Front;
+	clock++;
+	for (Picture& p : kept) if (p.part == part && p.blink == blink && p.scale == scale && p.who == look) { p.used = clock; return &p; }
+	if (!paint) return nullptr;
+
+	// room for the widest and the tallest there are, then cut down to what was painted
+	const float left = -200, up = part == Body ? -260 : -215, w = 400, h = part == Body ? 280 : 420;
+	aurora::Canvas c((int)(w * scale) + 2, (int)(h * scale) + 2);
+	std::fill(c.px.begin(), c.px.end(), 0u);
+	Brush b(c);
+	b.raw = true;
+	b.place(-left * scale, -up * scale, scale, scale);
+	if (part == Body) standing(b, look, true); else head(b, look, blink, part);
+	int x0 = c.w, y0 = c.h, x1 = 0, y1 = 0;
+	for (int y = 0; y < c.h; y++) for (int x = 0; x < c.w; x++) if (c.px[(size_t)y * c.w + x] >> 24) { x0 = std::min(x0, x); x1 = std::max(x1, x + 1); y0 = std::min(y0, y); y1 = std::max(y1, y + 1); }
+	if (x0 >= x1) x0 = y0 = 0, x1 = y1 = 1;
+	Picture p;
+	p.who = look; p.part = part; p.blink = blink; p.scale = scale; p.used = clock;
+	p.x = (int)std::floor(left * scale) + x0; p.y = (int)std::floor(up * scale) + y0;
+	p.px = aurora::Canvas(x1 - x0, y1 - y0);
+	for (int y = y0; y < y1; y++) std::copy(&c.px[(size_t)y * c.w + x0], &c.px[(size_t)y * c.w + x0] + (x1 - x0), &p.px.px[(size_t)(y - y0) * p.px.w]);
+
+	// the ones not asked for the longest go first: 3 million pixels are 12 MB
+	size_t all = p.px.px.size();
+	for (const Picture& q : kept) all += q.px.px.size();
+	while (all > 3000000 && !kept.empty())
+	{
+		const auto oldest = std::min_element(kept.begin(), kept.end(), [](const Picture& a, const Picture& b) { return a.used < b.used; });
+		all -= oldest->px.px.size();
+		kept.erase(oldest);
+	}
+	kept.push_back(std::move(p));
+	return &kept.back();
+}
+// at x,y: across on whole pixels, down in between two as well, so slow breathing doesn't jump
+void lay(aurora::Canvas& c, const Picture& p, float x, float y)
+{
+	const int X = (int)std::lround(x) + p.x, Y = (int)std::floor(y);
+	const float f = y - Y;
+	for (int j = 0; j <= p.px.h; j++)
+	{
+		const int cy = Y + p.y + j;
+		if (cy < 0 || cy >= c.h) continue;
+		const uint32_t* here = j < p.px.h ? &p.px.px[(size_t)j * p.px.w] : nullptr;
+		const uint32_t* above = j ? &p.px.px[(size_t)(j - 1) * p.px.w] : nullptr;
+		uint32_t* row = &c.px[(size_t)cy * c.w];
+		for (int i = std::max(0, -X); i < p.px.w && X + i < c.w; i++)
+		{
+			const uint32_t a = here ? here[i] : 0, b = above ? above[i] : 0;
+			if (!((a | b) >> 24)) continue;
+			if (f < .02f || a == b) { if (a >> 24) aurora::blend(row[X + i], a, 1); continue; }
+			const float wa = (a >> 24) * (1 - f), wb = (b >> 24) * f, sum = wa + wb;
+			if (sum < .5f) continue;
+			auto ch = [&](int s) { return (uint32_t)(((a >> s & 255) * wa + (b >> s & 255) * wb) / sum + .5f) << s; };
+			aurora::blend(row[X + i], (uint32_t)(sum + .5f) << 24 | ch(16) | ch(8) | ch(0), 1);
+		}
+	}
+}
+
+}
+
+void drawHead(Brush& b, const Buddy& who, bool blink) { head(b, who, blink, Back | Front); }
+
+void drawBuddy(aurora::Canvas& c, const Buddy& who, float x, float y, float w, float h, bool blink, float bob)
+{
+	// 500 high with the tallest hair on the tallest one
+	const float s = c.w / aurora::W, k = std::min(w / 330, h / 500) * s, fx = (x + w / 2) * s, fy = (y + h) * s - 8 * k;
+	Brush b(c);
+	b.place(fx, fy, k, k);
+	b.oval(0, 0, (34 + who.width * .38f) * 1.5f, 10).fill(0x33000000);
+	const float up = (standing(b, who, false) + bob) * k;
+	lay(c, *picture(who, Back, false, k), fx, fy + up);
+	lay(c, *picture(who, Body, false, k), fx, std::round(fy));
+	lay(c, *picture(who, Front, blink, k), fx, fy + up);
+}
+
+bool drawPortrait(aurora::Canvas& c, const Buddy& who, float x, float y, float size, bool paint)
 {
 	const float s = c.w / aurora::W;
-	Brush b(c);
-	b.place((x + size / 2) * s, (y + size * .53f) * s, size / 330 * s, size / 330 * s);
-	drawHead(b, who);
+	const Picture* p = picture(who, Back | Front, false, size / 325 * s, paint);
+	if (p) lay(c, *p, (x + size / 2) * s, std::round((y + size * .53f) * s));
+	return p;
 }
 
 }

@@ -55,7 +55,7 @@ template <class F> std::vector<uint8_t> drawn(int w, int h, Format format, float
 	Canvas c(w, h);
 	std::fill(c.px.begin(), c.px.end(), 0u);
 	Brush b(c);
-	b.raw = true;
+	b.raw = b.flat = true;
 	b.place(w / 2.f, h / 2.f, w / 2.f / halfW, h / 2.f / halfH);
 	b.place(-midX, -midY, 1, 1);
 	draw(b);
@@ -191,7 +191,7 @@ Shape sheet(int face)
 
 // A flat drawing as a surface: where it is drawn, at the height given for each place. Its edge is found between the
 // points of a coarse grid, so few corners give a smooth outline. dir 1 looks forward, -1 back.
-template <class Z> void surface(Shape& s, const Canvas& c, float cell, int dir, Z z)
+template <class Z> void surface(Shape& s, const Canvas& c, float cell, int dir, Z z, const Round* hug = nullptr)
 {
 	// (the canvas: 1 pixel is 2 of the drawing's units, its middle at 0,MID)
 	auto full = [&](float x, float y)
@@ -209,7 +209,18 @@ template <class Z> void surface(Shape& s, const Canvas& c, float cell, int dir, 
 	std::vector<float> f((size_t)W * H);
 	for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) f[(size_t)j * W + i] = full((i - nx) * cell, (j - ny) * cell + MID);
 	std::vector<int> node((size_t)W * H, -1), right(node), down(node);
-	auto put = [&](float x, float y) { s.v.push_back(at(x, y, z(x, y))); return (int)s.v.size() - 1; };
+	auto put = [&](float x, float y)
+	{
+		float k = 1;
+		if (hug && y > -70)
+		{
+			// beside the face it lies close to the head: from the side it would stand off like a wing
+			const float d = std::hypot(x, y), e = hug->edge(std::atan2(y, x)) * 1.03f;
+			if (d > e) k = 1 + (e / d - 1) * std::min(1.f, (y + 70) / 40);
+		}
+		s.v.push_back(at(x * k, y * k, z(x * k, y * k)));
+		return (int)s.v.size() - 1;
+	};
 	auto corner = [&](int i, int j) { int& k = node[(size_t)j * W + i]; if (k < 0) k = put((i - nx) * cell, (j - ny) * cell + MID); return k; };
 	auto between = [&](std::vector<int>& kept, int i, int j, int i2, int j2)
 	{
@@ -278,14 +289,14 @@ Shape hairShape(int hair)
 	{
 		std::fill(c->px.begin(), c->px.end(), 0u);
 		Brush b(*c);
-		b.raw = true;
+		b.raw = b.flat = true;
 		b.place(c->w / 2.f, c->h / 2.f - MID / 2, .5f, .5f);
 		drawHair(b, hair, true, WHITE);
 		if (c == &all) drawHair(b, hair, false, WHITE);
 	}
 	// what stands out from the head or hangs beside it
 	const Round &in = allHeads(0), &out = allHeads(22);
-	for (int y = 0; y < all.h; y++) for (int x = 0; x < all.w; x++) if (in.dome((x - all.w / 2.f) * 2, (y - all.h / 2.f) * 2 + MID) > .42f) all.px[(size_t)y * all.w + x] = 0;
+	for (int y = 0; y < all.h; y++) for (int x = 0; x < all.w; x++) if (in.dome((x - all.w / 2.f) * 2, (y - all.h / 2.f) * 2 + MID) > .55f) all.px[(size_t)y * all.w + x] = 0;
 	const std::vector<int>& o = order(HAIRS);
 	const bool bald = (std::find(o.begin(), o.end(), hair) - o.begin()) % 12 == 7;
 	// the finest grid whose corners stay few: 264 of these are in the file
@@ -293,7 +304,7 @@ Shape hairShape(int hair)
 	{
 		Shape s;
 		skull(s, bald);
-		surface(s, front, cell, 1, [&](float x, float y) { return (DEEP + 2.6f) * out.dome(x, y) + .6f; });
+		surface(s, front, cell, 1, [&](float x, float y) { return (DEEP + 2.6f) * out.dome(x, y) + .6f; }, &in);
 		const int before = (int)s.v.size();
 		surface(s, all, cell * 1.3f, 1, [&](float x, float y) { return 1.5f + 4 * out.dome(x, y); });
 		const int sheet = (int)s.v.size() - before, faces = (int)s.tri.size();
@@ -316,7 +327,7 @@ Shape beardShape(int beard)
 	Canvas c(WIDE, HIGH);
 	std::fill(c.px.begin(), c.px.end(), 0u);
 	Brush b(c);
-	b.raw = true;
+	b.raw = b.flat = true;
 	b.place(c.w / 2.f, c.h / 2.f - MID / 2, .5f, .5f);
 	drawBeardOf(b, beard, WHITE);
 	Shape s;

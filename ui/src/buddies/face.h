@@ -17,6 +17,7 @@ public:
 	struct Matrix { float a = 1, b = 0, c = 0, d = 1, x = 0, y = 0; };
 	Matrix m;
 	bool raw = false;	// the colours put down as they are, see-through kept (the pictures for games), not blended
+	bool flat = false;		// hair and beards without the light: only their outline is wanted
 
 	Brush& move(float x, float y);
 	Brush& line(float x, float y);
@@ -27,6 +28,14 @@ public:
 	Brush& smooth(const std::vector<Point>& p, bool closed);	// a curve through all of them
 	void fill(uint32_t color);				// and the shape is forgotten
 	void stroke(float width, uint32_t color);
+	Brush& thick(float width);				// the line becomes a shape of its own
+	// The shape as a round body in soft light from the upper left. flat: 1 as thick as it is wide, more is flatter;
+	// gloss: how much it shines, 0..1; round: how much of the head's own roundness it takes, for what lies on it
+	void puff(uint32_t color, float flat, float gloss, float round = 0);
+	void lay(uint32_t color, float round = 0, float gloss = .6f);	// the same for hair, or filled when all is to be flat
+	void shade(uint32_t color, float blur);			// the shape's soft shadow, on what was last puffed only
+	// between gather(true) and gather(false) nothing is painted; what was laid is then one shape, for the shadow of it all
+	void gather(bool on) { gathering = on; if (on) kept.clear(); else parts = std::move(kept); }
 	void clear() { parts.clear(); }
 	const std::vector<Point>& outline() const { return parts.front(); }
 
@@ -36,6 +45,13 @@ private:
 	aurora::Canvas& c;
 	std::vector<std::vector<Point>> parts;
 	void paint(const std::vector<std::vector<Point>>& p, uint32_t color);
+	struct Mask { int x = 0, y = 0, w = 0, h = 0; std::vector<float> a; };	// how much of each pixel is covered, 0..1
+	template <class F> void raster(const std::vector<std::vector<Point>>& p, F give);
+	Mask mask(int border);
+	void put(uint32_t& d, uint32_t color, float o) const;
+	bool gathering = false;
+	std::vector<std::vector<Point>> kept;
+	Mask under;	// what the last puff covered
 };
 
 // the colours to choose from
@@ -63,7 +79,7 @@ std::vector<Point> headOutline(int face, float grow = 0);	// from the chin round
 void drawHead(Brush& b, const Buddy& who, bool blink = false);
 // head and body in a box w x h whose top left is x,y (640x480 units)
 void drawBuddy(aurora::Canvas& c, const Buddy& who, float x, float y, float w, float h, bool blink = false, float bob = 0);
-// only the head, filling a square
-void drawPortrait(aurora::Canvas& c, const Buddy& who, float x, float y, float size);
+// only the head, filling a square. paint false: only if it has been painted before; returns whether it is there
+bool drawPortrait(aurora::Canvas& c, const Buddy& who, float x, float y, float size, bool paint = true);
 
 }

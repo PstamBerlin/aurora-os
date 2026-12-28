@@ -28,6 +28,7 @@ public:
 	bool busy() const { return at != List; }	// START is for this page, not the power card
 	const std::vector<buddies::Buddy>& all() const { return list; }
 	const buddies::Buddy& making() const { return now; }
+	int atOnce = 2;		// how many new faces are painted in one frame, at most
 	const std::string& notice() const { return message; }
 	int tabNow() const { return tab; }
 	int chosen() const { return sel; }
@@ -69,6 +70,9 @@ private:
 	void type(int r, int c);
 	void act(const std::string& what);	// on the chosen one in the list
 	void drawTop(aurora::Canvas& c, const aurora::Status& s);
+	void portrait(aurora::Canvas& c, const buddies::Buddy& who, float x, float y, float size);
+	int painted = 0;
+	bool waiting = false;	// for faces still to be painted
 	void drawList(aurora::Canvas& c);
 	void drawEdit(aurora::Canvas& c);
 	void drawKeys(aurora::Canvas& c);

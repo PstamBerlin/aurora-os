@@ -585,6 +585,7 @@ int main(int argc, char** argv)
 		put("/data/aurora-play/launch", "");
 		Shell sh(sys, assets, { root + "/data/roms/nds" });
 		menu::Buddies& b = sh.buddies();
+		b.atOnce = 1000;	// (pictures of whole pages)
 		b.seed(20261228);
 		auto tap = [&](float x, float y) { sh.touchDown(x, y, 0); sh.touchUp(x, y, .1); };
 		int where = -1;
@@ -663,6 +664,18 @@ int main(int argc, char** argv)
 		const std::string first = b.all()[7].name;
 		press(sh, Key::Y); CHECK(b.all()[0].name == first && b.all().size() == 8);
 		sh.tick(6); shot(sh, "buddies-main");
+		// a page of new faces comes in one by one, and ends up as if painted at once
+		{
+			const aurora::Status s;
+			b.atOnce = 1; press(sh, Key::A);
+			sh.draw(top, bottom, s); const auto one = bottom.px;
+			sh.draw(top, bottom, s); const auto two = bottom.px;
+			for (int i = 0; i < 12; i++) sh.draw(top, bottom, s);
+			const auto all = bottom.px;
+			sh.draw(top, bottom, s); CHECK(one != two && two != all && bottom.px == all);
+			b.atOnce = 1000; b.stale(); sh.draw(top, bottom, s); CHECK(bottom.px == all);
+			press(sh, Key::B); CHECK(b.view() == menu::Buddies::List);
+		}
 		// leaving a changed one asks; X leaves it as it was
 		press(sh, Key::A); press(sh, Key::X); press(sh, Key::B);
 		CHECK(b.view() == menu::Buddies::Leaving);

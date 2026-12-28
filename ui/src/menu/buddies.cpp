@@ -621,11 +621,12 @@ void Buddies::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora::S
 {
 	drawTop(upper, s);
 	if (fresh) return;	// the top one moves; the bottom one only changes when something is pressed
-	fresh = true;
+	painted = 0; waiting = false;
 	art->background(lower, art->bottomBg);
 	if (at == List) drawList(lower);
 	else if (at == Typing) drawKeys(lower);
 	else drawEdit(lower);
+	fresh = !waiting;
 }
 
 void Buddies::drawTop(aurora::Canvas& c, const aurora::Status& s)
@@ -672,6 +673,17 @@ void Buddies::drawTop(aurora::Canvas& c, const aurora::Status& s)
 	art->text(c, art->bold, message.empty() ? s.notice.empty() ? hint : s.notice : message, W / 2, 440, 18, message.empty() ? SUB : ACCENT, 1, W - 30);
 }
 
+// Painting a face takes a few frames' time on the console: a page full of new ones comes in two by two instead of all at
+// once after a wait
+void Buddies::portrait(aurora::Canvas& c, const Buddy& who, float x, float y, float size)
+{
+	if (drawPortrait(c, who, x, y, size, false)) return;
+	if (painted < atOnce) { painted++; drawPortrait(c, who, x, y, size); return; }
+	waiting = true;
+	Pen p(c);
+	p.box(x + size * .2f, y + size * .2f, size * .6f, size * .66f, size * .3f, aurora::faded(aurora::CARD, .5f));
+}
+
 void Buddies::drawList(aurora::Canvas& c)
 {
 	using namespace aurora;
@@ -691,7 +703,7 @@ void Buddies::drawList(aurora::Canvas& c)
 			continue;
 		}
 		const Buddy& w = list[i - 1];
-		drawPortrait(c, w, x + 13, y + 5, 92);
+		portrait(c, w, x + 13, y + 5, 92);
 		if (w.favourite) p.box(x + CELL_W - 24, y + 10, 12, 12, 6, i == 1 ? ACCENT : 0xffef5a8c);
 		art->text(c, art->heavy, w.name, x + CELL_W / 2, y + 100, 17, INK, 1, CELL_W - 12);
 	}
@@ -768,15 +780,15 @@ void Buddies::drawEdit(aurora::Canvas& c)
 			if (none) { art->text(c, art->heavy, "None", mx, my - 12, 19, INK, 1); continue; }
 			switch (tab)
 			{
-			case Face: if (!page) { look.hair = 0x45; look.glasses = 0; } drawPortrait(c, look, x + 2, y + 4, 90); break;
-			case Hair: drawPortrait(c, look, x + 2, y + 4, 90); break;
+			case Face: if (!page) { look.hair = 0x45; look.glasses = 0; } portrait(c, look, x + 2, y + 4, 90); break;
+			case Hair: portrait(c, look, x + 2, y + 4, 90); break;
 			case Eyes: for (int e = -1; e <= 1; e += 2) { Brush b = at2(mx + e * 21, my, 20); EyeInk k; k.iris = EYE_COLOR[now.eyeColor]; drawEye(b, part, e, k); } break;
 			case Brows: for (int e = -1; e <= 1; e += 2) { Brush b = at2(mx + e * 21, my, 18); drawBrow(b, part, e, HAIR_COLOR[now.browColor]); } break;
 			case Nose: { Brush b = at2(mx, my, 29); drawNose(b, part, 0xaa3a1a14); break; }
 			case Mouth: { Brush b = at2(mx, my, 38); drawMouth(b, part, mouthInk(now.mouthColor)); break; }
-			case Beard: drawPortrait(c, look, x + 2, y + 4, 90); break;
+			case Beard: portrait(c, look, x + 2, y + 4, 90); break;
 			case Glasses: { Brush b = at2(mx, my, 40); drawGlasses(b, part, GLASS_COLOR[now.glassColor], 0x30ffffff); break; }
-			case Mole: look.mole = 1; drawPortrait(c, look, x + 2, y + 4, 90); break;
+			case Mole: look.mole = 1; portrait(c, look, x + 2, y + 4, 90); break;
 			default: art->text(c, art->heavy, SHIRT_NAME[part], mx, my - 11, 17, part == 2 || part == 3 || part == 6 || part == 7 || part == 10 ? 0xff2a1c50 : 0xfff3efff, 1); break;
 			}
 		}

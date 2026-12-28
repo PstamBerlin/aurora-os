@@ -244,7 +244,7 @@ void randomFace(Buddy& b, Dice& r)
 	n.makeup = r(4) ? 0 : r(MAKEUPS);
 	n.hair = HAIR[r(HAIRS)]; n.hairColor = r(HAIR_COLORS); n.flip = r(2);
 	n.eye = EYE[r(EYES)]; n.eyeColor = r(EYE_COLORS); n.eyeSize = 3 + r(3); n.eyeTall = 2 + r(3); n.eyeTurn = 3 + r(3); n.eyeApart = 1 + r(3); n.eyeY = 11 + r(3);
-	n.brow = BROW[r(BROWS)]; n.browColor = n.hairColor; n.browSize = 3 + r(3); n.browTurn = 5 + r(3); n.browY = n.eyeY - 2 - r(2);
+	n.brow = BROW[r(BROWS)]; n.browColor = n.hairColor; n.browSize = 3 + r(3); n.browTurn = 5 + r(3); n.browY = n.eyeY - 3 - r(2);
 	n.nose = NOSE[r(NOSES)]; n.noseSize = 3 + r(3); n.noseY = 8 + r(3);
 	n.mouth = MOUTH[r(MOUTHS)]; n.mouthColor = r(MOUTH_COLORS); n.mouthSize = 3 + r(3); n.mouthY = 12 + r(3);
 	n.beardColor = n.hairColor;
