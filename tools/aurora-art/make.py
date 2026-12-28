@@ -3,7 +3,7 @@
 
     python3 tools/aurora-art/make.py            all of them
     python3 tools/aurora-art/make.py files mail only these models
-    python3 tools/aurora-art/make.py sets       only the signs of the settings
+    python3 tools/aurora-art/make.py sets       only the signs of the settings and the small buttons
 
 Run on a PC with Python's playwright and Pillow, and Chrome; the image build only copies what this wrote. The
 scenery is saved as how much of each colour a pixel has (red: the app's light colour, green: its strong one, blue:
@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE.parent.parent / "system/rootfs/usr/share/banana/themes/aurora/home"
 
-HOME = ("files", "settings", "mail", "buddies", "consoles", "folder", "apps", "power", "card", "badges", "media", "friends")
+HOME = ("files", "settings", "mail", "buddies", "consoles", "folder", "apps", "power", "card", "badges", "media", "friends", "plaza", "plaza-tree", "plaza-lamp")
 
 GRAD = """<defs><linearGradient id="gP" x2="1" y2="1"><stop stop-color="#ff8fb4"/><stop offset="1" stop-color="#e2458f"/></linearGradient>
 <linearGradient id="gV" x2="1" y2="1"><stop stop-color="#b98cff"/><stop offset="1" stop-color="#6a3fdc"/></linearGradient>
@@ -33,6 +33,11 @@ TOOLS = {  # (drawn in a square of 24)
     "settings": '<g fill="url(#gG)">' + "".join(f'<rect x="10" y="1.800" width="4" height="6" rx="1.500" transform="rotate({a} 12 12)"/>' for a in range(0, 360, 45)) + '<circle cx="12" cy="12" r="7.600"/></g><circle cx="12" cy="12" r="3.200" fill="#fff"/>',
     "widgets": '<rect x="2.500" y="2.500" width="9" height="9" rx="2.800" fill="url(#gP)"/><rect x="12.800" y="2.500" width="9" height="9" rx="2.800" fill="url(#gB)"/><rect x="2.500" y="12.800" width="9" height="9" rx="2.800" fill="url(#gY)"/><rect x="12.800" y="12.800" width="9" height="9" rx="2.800" fill="url(#gE)"/><path d="M17.300 15v4.600M15 17.300h4.600" stroke="#fff" stroke-width="1.700" stroke-linecap="round"/>',
     "power": '<circle cx="12" cy="12" r="9.500" fill="url(#gR)"/><path d="M8.600 8.700a4.900 4.900 0 1 0 6.800 0M12 6.500v5" stroke="#fff" stroke-width="2.100" fill="none" stroke-linecap="round"/>',
+    "friends": '<rect x="2" y="3" width="15" height="11.500" rx="4.200" fill="url(#gV)"/><path d="M5 12v6l5.500-4z" fill="url(#gV)"/><circle cx="6.300" cy="8.700" r="1.200" fill="#fff"/><circle cx="9.600" cy="8.700" r="1.200" fill="#fff"/><circle cx="12.900" cy="8.700" r="1.200" fill="#fff"/><rect x="11.500" y="11" width="11" height="8.500" rx="3.600" fill="url(#gY)" stroke="#fff" stroke-width="1.400"/><path d="M17 17.600c-3-1.900-2.400-4.100-1-4.100.6 0 1 .5 1 .9 0-.4.4-.9 1-.9 1.400 0 2 2.200-1 4.100z" fill="#e2455b"/>',
+    "plaza": '<path d="M12 7C9.500 3 5.500 5 5 14M12 7c2.500-4 6.500-2 7 7M12 7c-1.500-1.500-3.500 1-3.500 7M12 7c1.500-1.500 3.500 1 3.500 7" stroke="url(#gB)" stroke-width="1.700" fill="none" stroke-linecap="round"/><rect x="10.800" y="7" width="2.400" height="9" rx="1.200" fill="url(#gY)"/><path d="M2 14.500h20c0 4-3 6.500-6 6.500H8c-3 0-6-2.500-6-6.500z" fill="url(#gV)"/><ellipse cx="12" cy="14.700" rx="10" ry="2.300" fill="#7fd4ff"/>',
+    "mail": '<rect x="2" y="4.500" width="20" height="15" rx="4" fill="url(#gV)"/><path d="M4.500 8l7.500 5.500L19.500 8" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+    "media": '<circle cx="12" cy="12" r="10" fill="url(#gP)"/><path d="M10 16V8.200l6-1.400v7.600" stroke="#fff" stroke-width="1.900" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.400" cy="16" r="2" fill="#fff"/><circle cx="14.400" cy="14.500" r="2" fill="#fff"/>',
+    "badges": '<path d="M7 2.500h4l2 7H9zM17 2.500h-4l-2 7h4z" fill="url(#gR)"/><circle cx="12" cy="15" r="7" fill="url(#gY)"/><path d="m12 10.800 1.300 2.600 2.800.4-2 2 .5 2.800-2.600-1.300-2.600 1.300.5-2.800-2-2 2.800-.4z" fill="#fff"/>',
     "bigger": '<rect x="5" y="5" width="14" height="14" rx="3.500" fill="#6a6c84"/>',
     "smaller": "".join(f'<rect x="{x}" y="{y}" width="8" height="8" rx="2.300" fill="#6a6c84"/>' for x in (3, 13) for y in (3, 13)),
 }
@@ -142,7 +147,7 @@ def main():
             if (only and name not in only) or not (console or name in HOME):
                 continue
             size = 384 if console else 512
-            turn = "0,0" if name == "card" else "-.42,.22"
+            turn = "0,0" if name == "card" else "0,.3" if name.startswith("plaza") else "-.42,.22"
             raw = page.evaluate(f"shot({name!r},{size * 2},{turn})").split(",")[1]
             im = Image.open(io.BytesIO(base64.b64decode(raw))).convert("RGBA").resize((size, size), Image.LANCZOS)
             save(im, f"consoles/{name[2:]}.png" if console else f"{name}.png")
@@ -158,12 +163,12 @@ def main():
             for name, body in SETS.items():
                 im = svg(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-.5 -.5 25 25" width="640" height="640">{GRAD}{body}</svg>', 640, 640)
                 save(im.resize((320, 320), Image.LANCZOS), f"set-{name}.png")
-            if only:
-                b.close()
-                return
             for name, body in TOOLS.items():
                 im = svg(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.500 -1.500 27 27" width="288" height="288">{GRAD}{body}</svg>', 288, 288)
                 save((im if name in PLAIN else sticker(im, 11, 5)).resize((96, 96), Image.LANCZOS), f"tool-{name}.png")
+            if only:
+                b.close()
+                return
             (OUT.parent / "pause").mkdir(exist_ok=True)
             for name, body in PAUSE.items():
                 im = svg(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.500 -1.500 27 27" width="512" height="512">{GRAD}{body}</svg>', 512, 512)

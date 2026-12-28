@@ -1,4 +1,4 @@
-// The rare moves. The first time a Starfolk ever dances in the media player, there is one chance in a hundred that
+// The rare moves. The first time a Starfolk ever dances, in the media player or on the Plaza, there is one chance in a hundred that
 // their first move is a rare one: then it is theirs for good. Nobody gets a second try, and a copy is somebody new.
 // Kept on the card by the numbers games tell two buddies apart by: the move's word, or "-" for one who has danced.
 #pragma once

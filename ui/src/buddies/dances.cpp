@@ -235,4 +235,41 @@ Move rareMove(Rare r, float t, float& x)
 	return m;
 }
 
+int soloist(const std::vector<std::string>& words, double beats)
+{
+	const int step = (int)std::floor(beats);
+	int able = 0;
+	for (const std::string& w : words) able += rareOf(w) >= 0;
+	if (!able || step % 16 < 12) return -1;
+	int k = step / 16 % able;
+	for (int i = 0; i < (int)words.size(); i++) if (rareOf(words[(size_t)i]) >= 0 && !k--) return i;
+	return -1;
+}
+
+Move partyMove(const std::vector<int>& deck, int i, int solo, const std::string& word, double beats, float& x)
+{
+	const int step = (int)std::floor(beats), turn = step / 8, rare = rareOf(word);
+	const float f = (float)(beats - step);
+	Move m;
+	if (solo < 0 || rare < 0)
+	{
+		auto what = [&](int t) { return deck[(size_t)((t % 4 == 3 ? t + i * 7 : t) % (int)deck.size())]; };
+		m = danceMove(what(turn), turn ? what(turn - 1) : -1, std::fmod(beats, 8.), x);
+		m.mood = danceFace(what(turn), step / 2 + i);
+	}
+	else if (i == solo)
+	{
+		m = rareMove(RARES[rare].move, (float)(beats - std::floor(beats / 4) * 4), x);
+		m.mood = m.hop > 40 || m.flip ? Mood::Wow : Mood::Happy;
+	}
+	else	// the others clap, and look at them
+	{
+		const Pose clap{ Hand::Clap, Hand::Clap };
+		(step & 1 ? m.pose : m.was) = clap; m.go = std::min(1.f, f * 2.6f);
+		m.hop = 6 * 4 * f * (1 - f); m.yaw = i < solo ? .35f : -.35f; m.look = m.yaw * .6f;
+		m.mood = (step / 2 + i) & 1 ? Mood::Wow : Mood::Laugh;
+	}
+	return m;
+}
+
 }

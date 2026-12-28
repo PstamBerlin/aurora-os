@@ -43,16 +43,20 @@ static std::string read(const std::string& path)
 static bool there(const std::string& path) { return access((root + path).c_str(), F_OK) == 0; }
 
 static aurora::Canvas top(640, 480), bottom(640, 480);
-static void shot(Shell& sh, const std::string& name)
+static void save(const std::string& name)
 {
-	aurora::Status s; s.date = "Wed 23 Dec"; s.clock = "18:30"; s.battery = 80;
-	sh.draw(top, bottom, s);
 	for (auto* c : { &top, &bottom })
 	{
 		std::vector<unsigned char> d(c->px.size() * 4);
 		for (size_t i = 0; i < c->px.size(); i++) { d[i*4] = c->px[i] >> 16; d[i*4+1] = c->px[i] >> 8; d[i*4+2] = c->px[i]; d[i*4+3] = 255; }
 		stbi_write_png((out + name + (c == &top ? "-top" : "-bottom") + ".png").c_str(), c->w, c->h, 4, d.data(), c->w * 4);
 	}
+}
+static void shot(Shell& sh, const std::string& name)
+{
+	aurora::Status s; s.date = "Wed 23 Dec"; s.clock = "18:30"; s.battery = 80;
+	sh.draw(top, bottom, s);
+	save(name);
 }
 
 // let the programs the menu started finish
@@ -243,7 +247,7 @@ int main(int argc, char** argv)
 		CHECK(g.problem.empty() && g.system == "gba" && g.command.find("run-gba gpsp ") != std::string::npos);
 		CHECK(sys.launch("/data/roms/nds/a.nds").system == "nds");
 		Shell sh(sys, assets, { root + "/data/roms/nds" });
-		CHECK(sh.home().items().size() == 8);	// two games, Files, Settings, Buddies, Media player, Consoles, Achievements
+		CHECK(sh.home().items().size() == 9);	// two games, Files, Settings, Buddies, Plaza, Media player, Consoles, Achievements
 		CHECK(sh.home().count("Game Boy Advance") == 1);
 		// the page of consoles, from its small button: DS, 3DS and this one; its games open, B comes back to the page
 		CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@consoles"; })); sh.key(Key::A);
@@ -278,11 +282,11 @@ int main(int argc, char** argv)
 		sh.key(Key::B); CHECK(sh.page() == Shell::Systems);
 		// a game taken out to the home screen, and put back in its console
 		sh.key(Key::A); sh.key(Key::X); sh.key(Key::A);
-		CHECK(sh.home().folder().empty() && sh.home().items().size() == 9 && sh.home().count("Game Boy Advance") == 0);
-		sh.reload(); CHECK(sh.home().items().size() == 9);
+		CHECK(sh.home().folder().empty() && sh.home().items().size() == 10 && sh.home().count("Game Boy Advance") == 0);
+		sh.reload(); CHECK(sh.home().items().size() == 10);
 		CHECK(find(sh, [](const aurora::Item& i) { return i.system == "Game Boy Advance"; }));
 		sh.key(Key::X); sh.key(Key::A);
-		CHECK(sh.home().items().size() == 8 && sh.home().count("Game Boy Advance") == 1);
+		CHECK(sh.home().items().size() == 9 && sh.home().count("Game Boy Advance") == 1);
 		// an order saved when consoles had a tile of their own still loads
 		CHECK(read("/data/banana/aurora-home.txt").find("dir:Game Boy Advance") != std::string::npos);
 		CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@consoles"; })); sh.key(Key::A);
@@ -300,14 +304,14 @@ int main(int argc, char** argv)
 		CHECK(!art.icon.empty());
 		unlink((root + "/data/roms/gba/My own.gba").c_str());
 		sh.reload();
-		CHECK(sh.home().items().size() == 8 && sh.home().count("Game Boy Advance") == 0);
+		CHECK(sh.home().items().size() == 9 && sh.home().count("Game Boy Advance") == 0);
 		// a port or an app unpacked in roms/ports (BananaBrowser.sh): a tile in the folder "Apps", started as a port
 		put("/data/roms/ports/BananaBrowser.sh", "#!/bin/sh\n");
 		put("/data/roms/ports/notes.txt", "x");
 		sh.reload();
 		bool apps = false;
 		for (auto& i : sh.home().items()) if (i.key == "dir:Apps") apps = true;
-		CHECK(apps && sh.home().items().size() == 9);
+		CHECK(apps && sh.home().items().size() == 10);
 		CHECK(sys.launch(root + "/data/roms/ports/BananaBrowser.sh").system == "ports");
 	}
 	put("/etc/banana/systems.conf", "[nds]\nrun = /usr/libexec/banana/run-nds %ROM%\nperf = superdrastic\n[3ds]\nrun = /usr/libexec/banana/run-3ds %ROM%\n[gba]\nrun = no\n");
@@ -374,7 +378,7 @@ int main(int argc, char** argv)
 
 	{
 		Shell sh(sys, assets, { root + "/data/roms/nds" });
-		CHECK(sh.home().items().size() == 8);	// two games, Files, Settings, Buddies, Media player, Consoles, Achievements
+		CHECK(sh.home().items().size() == 9);	// two games, Files, Settings, Buddies, Media player, Consoles, Achievements
 		CHECK(sh.key(Key::A) == Do::Launch && sh.game() == root + "/data/roms/nds/Apple.3dsx");
 		shot(sh, "home");
 		// the power card
@@ -418,11 +422,46 @@ int main(int argc, char** argv)
 		press(sh, Key::Down);	// Music: round once, back to where it was
 		CHECK(sh.music() == "auto");
 		for (const char* m : { "home", "evening", "bubbles", "moonrise", "weekend", "plaza", "off", "auto" }) { press(sh, Key::A); CHECK(sh.music() == m && sys.setting("music", "") == m); }
-		press(sh, Key::Down, 2);	// the play streak: off until it is switched on
+		{
+			// the top buttons: the usual five (no Friends on this one), then others in their places; kept on the card
+			using menu::Bar;
+			press(sh, Key::Down, 2); press(sh, Key::A);
+			Bar& b = sh.topBar();
+			auto now = [&] { std::string l; for (const auto& p : b.places()) l += p; return l; };
+			CHECK(sh.page() == Shell::TopBar && now() == "@consoles@buddies@friends@settings@plaza" && menu::songFor(sh, "home", "", 0) == "settings");
+			shot(sh, "top-buttons");
+			press(sh, Key::Right, 2); press(sh, Key::A); CHECK(b.place() == 2 && b.choice() == 0);
+			while (b.choice() >= 0 && b.choice() < 5) sh.key(Key::Right);
+			shot(sh, "top-buttons-choose");
+			sh.key(Key::A);
+			CHECK(b.choice() == -1 && now() != "@consoles@buddies@friends@settings@plaza" && sys.setting("top_buttons", "").rfind("consoles,buddies,", 0) == 0);
+			// one that is up there already: the two change places; touched
+			const std::string first = b.places()[0], last = b.places()[4];
+			sh.touchDown(60, 50, 1); sh.touchUp(60, 50, 1); CHECK(b.place() == 0);
+			for (float x = 80; x < 640; x += 155) for (float y = 180; y < 480; y += 114) if (b.places()[0] != last) { sh.touchDown(60, 50, 1); sh.touchUp(60, 50, 1); sh.touchDown(x, y, 1); sh.touchUp(x, y, 1); }
+			CHECK(b.places()[0] == last && std::set<std::string>(b.places().begin(), b.places().end()).size() == 5);
+			sh.key(Key::Y); CHECK(now() == "@consoles@buddies@friends@settings@plaza");
+			sh.key(Key::B); CHECK(sh.page() == Shell::Settings && sh.settings().page() == Prefs::Looks);
+			// held down on the home screen: its place; a short touch opens the app
+			sh.key(Key::B); sh.key(Key::B); CHECK(sh.page() == Shell::Home);
+			const auto shown = b.buttons({ "@consoles", "@buddies", "@settings", "@plaza" });
+			CHECK(shown.size() == 4 && shown[2].first == "@settings");
+			auto touch = [&](float x, double t) { sh.touchDown(x, 28, 5); sh.touchUp(x, 28, 5 + t); };
+			float x = 100;
+			for (; x < 530; x += 10) { touch(x, .1); if (sh.page() == Shell::Square) break; if (sh.page() != Shell::Home) sh.key(Key::B); }
+			CHECK(sh.page() == Shell::Square); sh.key(Key::B);
+			touch(x + 8, .9); CHECK(sh.page() == Shell::TopBar && b.place() == 4);
+			sh.key(Key::B); CHECK(sh.page() == Shell::Home);
+			CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@settings"; })); sh.key(Key::A);
+			for (int i = 0; i < 9 && sh.settings().selected() != 3; i++) sh.key(i < 4 ? Key::Down : i == 4 ? Key::Up : Key::Right);
+			sh.key(Key::A); CHECK(sh.settings().page() == Prefs::Looks);
+			press(sh, Key::Up, 9); sh.key(Key::Down);
+		}
+		press(sh, Key::Down, 3);	// the play streak: off until it is switched on
 		CHECK(!sh.settings().values.streak && sys.setting("play_streak", "").empty());
 		press(sh, Key::A); CHECK(sh.settings().values.streak && sys.setting("play_streak", "") == "on");
 		press(sh, Key::A); CHECK(!sh.settings().values.streak && sys.setting("play_streak", "") == "off");
-		press(sh, Key::Up, 3);
+		press(sh, Key::Up, 4);
 		press(sh, Key::A);
 		CHECK(sys.setting("aurora_look", "") == "-cozy" && aurora::lookName() == "-cozy");
 		shot(sh, "settings-cozy");
@@ -780,7 +819,7 @@ int main(int argc, char** argv)
 		put("/usr/bin/aurora-near", "#!/bin/sh\n", true);
 		menu::System own(root);
 		std::set<std::string> songs;
-		for (const char* app : { "@settings", "@files", "@mail", "@buddies", "@consoles", "@badges", "@media", "@friends" })
+		for (const char* app : { "@settings", "@files", "@mail", "@buddies", "@consoles", "@badges", "@media", "@friends", "@plaza" })
 		{
 			Shell sh(own, assets, { root + "/data/roms/nds" });
 			CHECK(menu::songFor(sh, "weekend", "", 0) == "weekend");
@@ -793,7 +832,7 @@ int main(int argc, char** argv)
 			if (sh.page() == Shell::Power) CHECK(menu::songFor(sh, "auto", "", 0) == song);
 			songs.insert(song);
 		}
-		CHECK(songs.size() == 8);
+		CHECK(songs.size() == 9);
 		root = was;
 	}
 	// Friends, with a stand-in for aurora-near: what the page asks of it, and what it makes of the answers
@@ -864,6 +903,67 @@ int main(int argc, char** argv)
 		later();
 		CHECK(t.waiting() == 2 && t.bell() == "note" && t.bell().empty() && sh.page() == Shell::Home);
 		shot(sh, "friends-home");
+		// the Plaza: both friends take a walk there, with one of ours while there are so few
+		{
+			using menu::Plaza;
+			CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@plaza"; }));
+			shot(sh, "plaza-tile");
+			sh.key(Key::A);
+			Plaza& p = sh.plaza();
+			const auto& w = p.walkers();
+			CHECK(sh.page() == Shell::Square && menu::songFor(sh, "home", "", 0) == "plaza" && w.size() == 3 && w[0].from == Plaza::From::Friend && w[0].who.name == "Ben");
+			CHECK(w[0].here && !w[1].here && w[2].from == Plaza::From::Starlight);
+			auto pass = [&](double s) { for (int i = 0; i < s * 25; i++) CHECK(sh.tick(now += .04)); };
+			pass(4);
+			CHECK(w[0].with == -3 && std::fabs(w[0].x - 320) < 3 && w[0].speed == 0);	// (the first comes to the front and waves)
+			shot(sh, "plaza-hello");
+			// for minutes: nobody leaves the square or jumps, all of them go somewhere, and now and then two wave at each other
+			double far[3] = {}; int waved = 0; bool good = true;
+			for (int i = 0; i < 25 * 240; i++)
+			{
+				const std::vector<Plaza::Walker> was = w;
+				sh.tick(now += .04);
+				for (size_t k = 0; k < 3; k++)
+				{
+					const double step = std::hypot(w[k].x - was[k].x, w[k].y - was[k].y);
+					far[k] += step;
+					good &= step < 7 && w[k].x > 60 && w[k].x < 580 && w[k].y > 340 && w[k].y < 435;
+					if (w[k].with >= 0 && was[k].with < 0) { if (!waved) { pass(.9); shot(sh, "plaza-meet"); } waved++; good &= w[(size_t)w[k].with].with == (int)k; }
+				}
+			}
+			CHECK(good && waved >= 2 && far[0] > 900 && far[1] > 900 && far[2] > 900);
+			shot(sh, "plaza-walk");
+			for (const char* look : { "-night", "-cozy", "-clear" }) { aurora::useLook(look); p.stale(); shot(sh, std::string("plaza") + look); }
+			aurora::useLook(""); p.stale();
+			// touched: a card, and the dance button
+			sh.touchDown(320, 90, now); sh.touchUp(320, 90, now); CHECK(p.selected() == 1);
+			sh.touchDown(480, 420, now); sh.touchUp(480, 420, now); CHECK(p.dancing());
+			pass(5); shot(sh, "plaza-dance");
+			sh.key(Key::Y); CHECK(!p.dancing());
+			sh.key(Key::B); CHECK(sh.page() == Shell::Home);
+		}
+		{
+			// many of yours: the main one is always there, never more than six; a first dance here is their one chance
+			menu::Plaza p(own, assets);
+			std::vector<buddies::Buddy> many;
+			buddies::Dice d(7);
+			for (int i = 0; i < 9; i++) { buddies::Buddy b; buddies::randomFace(b, d); b.id = 900 + (uint32_t)i; b.name = std::string("No ") + (char)('1' + i); b.shirt = i; b.height = 20 + i * 11; many.push_back(b); }
+			p.open(many, t.friends());
+			CHECK(p.walkers().size() == 6 && p.walkers()[0].who.name == "No 1" && p.walkers()[4].from == menu::Plaza::From::Friend);
+			p.luck = 100;
+			double at = 50;
+			p.tick(at); p.key(Key::Y);
+			for (int i = 0; i < 25 * 6; i++) p.tick(at += .04);
+			aurora::Status s; s.date = "Wed 23 Dec"; s.clock = "18:30"; s.battery = 80;
+			for (int i = 0; i < 9; i++) p.draw(top, bottom, s);
+			save("plaza-many");
+			const auto kept = own.rares();
+			for (int i = 0; i < 4; i++) CHECK(buddies::rareOf(p.walkers()[(size_t)i].move) >= 0 && kept.at(buddies::rareKey(p.walkers()[(size_t)i].who)) == p.walkers()[(size_t)i].move);
+			const std::string mine = p.walkers()[0].move;
+			p.open(many, {}); CHECK(p.walkers().size() == 6 && p.walkers()[0].move == mine);
+			p.open({}, {}); CHECK(p.walkers().size() == 3);
+		}
+		press(sh, Key::Left, 20); press(sh, Key::Up, 2);
 		CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@friends"; }));
 		sh.key(Key::A);
 		CHECK(sh.page() == Shell::Chats && t.view() == menu::Talk::List && menu::songFor(sh, "home", "", 0) == "friends");
@@ -999,6 +1099,7 @@ int main(int argc, char** argv)
 		mkdir(root.c_str(), 0755);
 		put("/data/roms/nds/Apple.nds", "x"); put("/data/roms/nds/Moon.nds", "x"); put("/data/banana/x", "");
 		menu::System own(root);
+		own.setSetting("top_buttons", "consoles,widgets,settings");
 		std::string sets[2];
 		{
 			Shell sh(own, assets, { root + "/data/roms/nds" });

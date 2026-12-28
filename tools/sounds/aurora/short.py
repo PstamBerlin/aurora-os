@@ -86,6 +86,9 @@ APPS = {
     'media': (Bit(1.3).play('harp', 'F4 A4 C5 F5 A5', 0, .05, .8, 0, 1.), Bit(1.8).play('harp', 'F3 C4 F4 A4 C5 D5 F5 A5 C6 F6', 0, .038, .8, 0, 1.2, .5, 1.).play('vibes', 'F5', .4, .1, .6)),
     # one says hello, the other says it back
     'friends': (Bit(1.2).play('kalimba', 'C5 F5', 0, .12, .8, -.4).play('ocarina', 'F5 A5', .28, .12, .55, .4, .1, .15), Bit(1.5).play('kalimba', 'C5 F5 A5', 0, .09, .85, -.5).play('ocarina', 'A5 C6', .34, .12, .6, .5, .12, .2).play('vibes', 'F5 A5', .6, .01, .5, 0, .8)),
+    # water that falls from bowl to bowl, and somebody waves from the other side
+    'plaza': (Bit(1.3).play('harp', 'C6 A5 F5 C5', 0, .06, .7, 0, .9).play('ocarina', 'F5 A5', .34, .12, .5, 0, .1, .2),
+        Bit(1.7).play('harp', 'F6 D6 C6 A5 G5 F5 C5', 0, .05, .75, 0, 1.1, .4, .8).play('ocarina', 'F5 A5 C6', .42, .12, .6, -.2, .1, .2).play('glock', 'F6 C7', .8, .08, .4)),
     # won!
     'badges': (Bit(1.3).play('glock', 'C6 F6 A6', 0, .1, .7), Bit(1.7).play('glock', 'C6 F6 A6 C7', 0, .085, .75).play('chimes', 'F5 A5 C6', .27, .02, .7, 0, 1.).hit(TRI, .27, .25, 1500, 1.2)),
     # a call goes out, farther and farther

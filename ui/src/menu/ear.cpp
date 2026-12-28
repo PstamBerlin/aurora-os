@@ -9,7 +9,7 @@ namespace menu {
 std::string tuneFor(const std::string& key)
 {
 	if (key.empty()) return "";
-	for (const char* own : { "files", "settings", "mail", "buddies", "consoles", "badges", "media", "friends", "power", "widgets" }) if (key.compare(0, 1, "@") == 0 && key.substr(1) == own) return own;
+	for (const char* own : { "files", "settings", "mail", "buddies", "consoles", "badges", "media", "friends", "plaza", "power", "widgets" }) if (key.compare(0, 1, "@") == 0 && key.substr(1) == own) return own;
 	if (key[0] == '@' || !key.compare(0, 4, "dir:")) return "";
 	const size_t slash = key.rfind('/');
 	std::string name = slash == std::string::npos ? key : key.substr(slash + 1);
@@ -39,6 +39,7 @@ static std::string opening(Shell::Page p)
 	switch (p)
 	{
 	case Shell::Settings: return "app-settings";
+	case Shell::TopBar: return "pop";
 	case Shell::Network: return "app-network";
 	case Shell::Card: return "app-files";
 	case Shell::Power: return "app-power";
@@ -49,6 +50,7 @@ static std::string opening(Shell::Page p)
 	case Shell::Badges: return "app-badges";
 	case Shell::Playing: return "app-media";
 	case Shell::Chats: return "app-friends";
+	case Shell::Square: return "app-plaza";
 	default: return "open";
 	}
 }
@@ -58,7 +60,7 @@ static std::string appSong(Shell::Page p)
 {
 	switch (p)
 	{
-	case Shell::Settings: case Shell::Network: case Shell::Devices: return "settings";
+	case Shell::Settings: case Shell::Network: case Shell::Devices: case Shell::TopBar: return "settings";
 	case Shell::Card: return "files";
 	case Shell::Post: return "mail";
 	case Shell::People: return "buddies";
@@ -66,6 +68,7 @@ static std::string appSong(Shell::Page p)
 	case Shell::Badges: return "badges";
 	case Shell::Playing: return "media";
 	case Shell::Chats: return "friends";
+	case Shell::Square: return "plaza";
 	default: return "";
 	}
 }

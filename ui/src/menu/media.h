@@ -31,6 +31,12 @@ private:
 	void maps(int need);
 };
 
+// the three Starfolks of ours who join in while there are few of yours (i: 0 to 2)
+buddies::Buddy ourFolk(int i);
+// Who of these has never danced gets their one chance of a rare move; moves: each one's word, kept on the card. Who got
+// one comes back (-1: nobody) and what to say about it.
+int firstDances(System& sys, const std::vector<buddies::Buddy>& folk, std::vector<std::string>& moves, int luck, std::string& proud);
+
 class Media
 {
 public:

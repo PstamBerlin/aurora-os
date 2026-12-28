@@ -5,9 +5,11 @@
 #include <string>
 #include <vector>
 #include "badges.h"
+#include "bar.h"
 #include "buddies.h"
 #include "media.h"
 #include "pages.h"
+#include "plaza.h"
 #include "talk.h"
 #include "widgets.h"
 
@@ -21,7 +23,7 @@ std::vector<aurora::Item> games(const std::vector<std::string>& folders, const S
 class Shell
 {
 public:
-	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People, Systems, Badges, Playing, Chats };
+	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People, Systems, Badges, Playing, Chats, Square, TopBar };
 	Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders);
 	~Shell();
 
@@ -46,13 +48,15 @@ public:
 	Buddies& buddies() { return people; }
 	Talk& talk() { return chats; }
 	const Talk& talk() const { return chats; }
+	Plaza& plaza() { return square; }
+	Bar& topBar() { return bar; }
 	Media& media() { return player; }
 	const Media& media() const { return player; }
 	Page room() const { return at == Power ? before : at; }		// (the power card lies over the page it came up on)
 	bool singing() const { return room() != Home && room() != Power; }	// every app has a song of its own
 	std::string music() const;	// Settings' choice of song, a value of aurora::MUSIC
 	// how long the menu may wait for the next picture, in thousandths of a second: less while something moves by itself
-	int pace() const { return at == People ? 40 : at == Playing && player.lively() ? 10 : at == Home && live.lively() ? 40 : at == Chats ? 150 : 500; }
+	int pace() const { return at == People || at == Square ? 40 : at == Playing && player.lively() ? 10 : at == Home && live.lively() ? 40 : at == Chats ? 150 : 500; }
 	void animate(bool on) { grid.animate(on); }	// the home screen hops and glides (off: all in its place at once)
 	Consoles& consoles() { return machines; }
 	Medals& medals() { return won; }
@@ -73,6 +77,8 @@ private:
 	Medals won;
 	Media player;
 	Talk chats;
+	Plaza square;
+	Bar bar;
 	Widgets live;
 	int streak = 0;	// 0 too while Settings has it off
 	long streakDay = 0;	// the day it was counted on
@@ -81,6 +87,7 @@ private:
 	std::unique_ptr<aurora::Art> art;
 	std::string order, notice, chosen;
 	Page at = Home, before = Home, rungIn = Chats;	// rungIn: where a call came in, to go back there after it
+	Page barFrom = Settings;	// where the page of the top buttons was opened
 	bool finger = false;
 	float fingerX = 0, fingerY = 0;
 	int pick = 3;	// the power card's row: Back, so a stray press does nothing
@@ -97,6 +104,9 @@ private:
 	std::vector<Badge> lookForBadges(int people);	// a new one is written down and told
 	std::vector<buddies::Buddy> ownBuddies();
 	void useZone();
+	std::vector<std::string> apps() const;	// what can be opened here, as the tiles' keys
+	void openBar(const std::string& app = "");
+	void leaveBar();
 };
 
 }

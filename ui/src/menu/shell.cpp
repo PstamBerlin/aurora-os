@@ -137,14 +137,11 @@ void Shell::useZone()
 
 Shell::Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders)
 	: sys(sys), folders(folders), grid(assets), prefs(assets, true), net(sys, assets), card(sys, assets), blue(sys, assets), post(sys, assets),
-	  people(sys, assets), machines(assets), won(assets), player(sys, assets), chats(sys, assets), live(assets),
+	  people(sys, assets), machines(assets), won(assets), player(sys, assets), chats(sys, assets), square(sys, assets), bar(sys, assets), live(assets),
 	  art(new aurora::Art(assets)), order(sys.card() + "/aurora-home.txt")
 {
 	useZone();
 	aurora::useLook(sys.setting("aurora_look", ""));
-	// the small buttons over the grid
-	// (only what is wanted from anywhere: the apps have their tiles below)
-	grid.setTools({ { "@settings", "settings" }, { "@widgets", "widgets" }, { "@power", "power" } });
 	grid.load(order);
 	reload();
 }
@@ -155,7 +152,7 @@ void Shell::reload()
 {
 	std::vector<aurora::Item> list = games(folders, sys);
 	addConsoleGames(sys, list);
-	aurora::Item files, set, mail, consoles, medals, media;
+	aurora::Item files, set, mail, consoles, medals, media, plaza;
 	files.key = "@files"; files.title = "Files"; files.folder = true;
 	set.key = "@settings"; set.title = "Settings";
 	// Mail, when this system has its helper (aurora-mail)
@@ -185,6 +182,8 @@ void Shell::reload()
 		it.icon = portraitOf(all.empty() ? ours : all[0], 256);	// (it stands big on the top screen too)
 		list.push_back(std::move(it));
 	}
+	plaza.key = "@plaza"; plaza.title = "Plaza";
+	list.push_back(std::move(plaza));
 	media.key = "@media"; media.title = "Media player";
 	list.push_back(std::move(media));
 	consoles.key = "@consoles"; consoles.title = "Consoles";
@@ -193,6 +192,7 @@ void Shell::reload()
 	list.push_back(std::move(medals));
 	for (aurora::Item& w : Widgets::all()) list.push_back(std::move(w));
 	grid.setItems(std::move(list));
+	grid.setTools(bar.buttons(apps()));
 	if (grid.has("w:photo")) player.photos();
 	wasPlayed.clear();
 	showLast();
@@ -246,6 +246,29 @@ void Shell::countStreak()
 {
 	streakDay = dayOf((long)time(nullptr));
 	streak = sys.setting("play_streak", "off") == "on" ? streakOf(sys.playDays(), streakDay) : 0;
+}
+
+std::vector<std::string> Shell::apps() const
+{
+	std::vector<std::string> out = { "@widgets", "@power" };
+	for (const char* k : { "@consoles", "@buddies", "@friends", "@settings", "@plaza", "@files", "@mail", "@media", "@badges" }) if (grid.has(k)) out.push_back(k);
+	return out;
+}
+
+void Shell::openBar(const std::string& app)
+{
+	int place = 0;
+	bar.open(apps());
+	for (int i = 0; i < Bar::PLACES; i++) if (!app.empty() && bar.places()[(size_t)i] == app) place = i;
+	bar.open(apps(), place);
+	barFrom = at == Home ? Home : Settings;
+	at = TopBar;
+}
+
+void Shell::leaveBar()
+{
+	grid.setTools(bar.buttons(apps()));
+	at = barFrom;
 }
 
 void Shell::openConsoles()
@@ -317,6 +340,7 @@ Do Shell::act(const aurora::Action& a)
 		if (!live.line().empty()) say(live.line());
 		return to.empty() ? Do::Nothing : act({ aurora::Action::Launch, to });
 	}
+	if (a.key.rfind("@bar:", 0) == 0) { openBar(a.key.substr(5)); return Do::Nothing; }
 	if (a.key == "@settings") { openSettings(); return Do::Nothing; }
 	if (a.key == "@consoles") { openConsoles(); return Do::Nothing; }
 	if (a.key == "@badges") { won.open(lookForBadges((int)ownBuddies().size())); at = Badges; return Do::Nothing; }
@@ -325,6 +349,7 @@ Do Shell::act(const aurora::Action& a)
 	if (a.key == "@mail") { post.open(); at = Post; return Do::Nothing; }
 	if (a.key == "@friends") { chats.open(); at = Chats; return Do::Nothing; }
 	if (a.key == "@buddies") { people.open(); at = People; return Do::Nothing; }
+	if (a.key == "@plaza") { square.open(ownBuddies(), Talk::here(sys) ? chats.friends() : std::vector<Talk::Pal>()); at = Square; return Do::Nothing; }
 	if (a.key == "@media") { player.open(ownBuddies()); at = Playing; return Do::Nothing; }
 	chosen = a.key;
 	return Do::Launch;
@@ -397,6 +422,7 @@ Do Shell::change(const Change& c)
 	case Change::Open:
 		if (c.section == "Network") { net.open(); at = Network; }
 		if (c.section == "power") openPower();
+		if (c.section == "bar") openBar();
 		if (c.section == "Bluetooth") { blue.open(); at = Devices; }
 		break;
 	case Change::Close: at = Home; break;
@@ -454,6 +480,8 @@ Do Shell::key(Key k)
 	case People: if (!people.key(k)) { reload(); at = Home; } break;
 	case Playing: if (!player.key(k)) at = Home; break;
 	case Chats: if (!chats.key(k)) at = Home; break;
+	case Square: if (!square.key(k)) at = Home; break;
+	case TopBar: if (!bar.key(k)) leaveBar(); break;
 	case Power:
 		if (k == Key::Up) pick = std::max(0, pick - 1);
 		else if (k == Key::Down) pick = std::min(ROWS - 1, pick + 1);
@@ -503,6 +531,8 @@ Do Shell::touchUp(float x, float y, double now)
 	case Post: post.tap(x, y); break;
 	case Badges: if (!won.tap(x, y)) at = Home; break;
 	case People: people.tap(x, y); break;
+	case Square: square.tap(x, y); break;
+	case TopBar: bar.tap(x, y); break;
 	case Playing: player.touchUp(x, y); break;
 	case Chats: chats.touchUp(x, y); break;
 	case Systems: if (!machines.tap(x, y)) at = Home; else if (machines.picked()) openConsole(); break;
@@ -522,6 +552,7 @@ bool Shell::tick(double now)
 	if (at == Network) changed = net.tick(now);
 	if (at == Post && post.tick()) changed = true;
 	if (at == People && people.tick(now)) changed = true;
+	if (at == Square && square.tick(now)) changed = true;
 	if (player.tick(now, at == Playing)) changed = true;	// (always: a song goes on behind the other pages)
 	if (chats.tick(now, at == Chats)) changed = true;
 	if (const std::string n = chats.news(); !n.empty() && at != Chats) { say(n); changed = true; }
@@ -595,6 +626,9 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 	if (shown == Network) net.draw(top, bottom, s);
 	if (at != People) people.stale();
 	if (shown == People) people.draw(top, bottom, s);
+	if (at != Square) square.stale();
+	if (shown == Square) square.draw(top, bottom, s);
+	if (shown == TopBar) bar.draw(top, bottom, s);
 	if (at != Playing) player.stale();
 	if (shown == Playing) player.draw(top, bottom, s);
 	if (shown == Post) post.draw(top, bottom, s);

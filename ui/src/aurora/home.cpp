@@ -899,6 +899,8 @@ Action Home::touchUp(float x, float y, double now)
 		downTool = -1;
 		if (toolAt(x, y) != t) return {};
 		if (t == 1 || t == 2) return size(t == 1 ? -1 : 1);
+		// (held down: another app for this button)
+		if (t >= 10 && now - downAt > .6) return {Action::Launch, "@bar:" + tools[t - 10].first};
 		if (t >= 10) return {Action::Launch, tools[t - 10].first};
 		if (!inside.empty()) leave();
 		else select(wide() ? -1 : 0);
@@ -1218,6 +1220,7 @@ std::string note(const Item& it, int games)
 	if (it.key == "@mail") return "Your letters";
 	if (it.key == "@friends") return "Write, draw and talk";
 	if (it.key == "@media") return "Your music, photos and videos";
+	if (it.key == "@plaza") return "Where Starfolks meet and dance";
 	if (it.key == "@more") return "Other games, apps and settings";
 	if (isFolder(it.key)) return std::to_string(games) + (games == 1 ? " game" : " games");
 	if (it.seconds >= 3600) return std::to_string(it.seconds / 3600) + " h " + std::to_string(it.seconds / 60 % 60) + " min";

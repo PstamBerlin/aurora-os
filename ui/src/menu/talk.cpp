@@ -103,6 +103,11 @@ const aurora::Picture& Talk::face(const std::string& bytes, int size)
 	const auto it = faces.find(key);
 	if (it != faces.end()) return it->second;
 	if (faces.size() > 60) faces.clear();
+	return faces[key] = portraitOf(looksOf(bytes), size);
+}
+
+buddies::Buddy Talk::looksOf(const std::string& bytes)
+{
 	buddies::Buddy b;
 	std::string raw;
 	// (from another console: anything may be in it, and what isn't right is brought to what is)
@@ -111,7 +116,7 @@ const aurora::Picture& Talk::face(const std::string& bytes, int size)
 		auto part = [&](size_t i, int most) { const int v = (unsigned char)raw[buddies::RECORD + i]; return v < most ? v : 0; };
 		b.hat = part(0, buddies::HATS); b.hatColor = part(1, buddies::SHIRTS); b.outfit = part(2, buddies::OUTFITS);
 	}
-	return faces[key] = portraitOf(b, size);
+	return b;
 }
 
 const Talk::Pal* Talk::pal(const std::string& id) const

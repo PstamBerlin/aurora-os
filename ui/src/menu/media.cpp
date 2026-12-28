@@ -172,6 +172,16 @@ void Media::scan(Tab t)
 	if (t == Music) order.clear();
 }
 
+buddies::Buddy ourFolk(int i)
+{
+	static const int HAIR[] = { 0x46, 0x21, 12 }, COLOR[] = { 6, 3, 1 }, COAT[] = { 0, 5, 3 };
+	static const char* const NAME[] = { "Nova", "Pip", "Milo" };
+	buddies::Buddy b;
+	b.name = NAME[i];
+	b.hair = HAIR[i]; b.hairColor = b.browColor = COLOR[i]; b.shirt = COAT[i]; b.height = 50 + i * 22; b.width = 50 + i * 12;
+	return b;
+}
+
 void Media::open(std::vector<buddies::Buddy> own)
 {
 	folk = std::move(own);
@@ -188,15 +198,7 @@ void Media::open(std::vector<buddies::Buddy> own)
 	for (int i = 0; i < buddies::DANCES; i++) deck.push_back(i);
 	for (size_t i = deck.size(); i-- > 1;) { dice = dice * 1103515245u + 12345; std::swap(deck[i], deck[(dice >> 16) % (i + 1)]); }
 	// ours dance along while there are few of yours
-	static const int HAIR[] = { 0x46, 0x21, 12 }, COLOR[] = { 6, 3, 1 }, COAT[] = { 0, 5, 3 };
-	for (int i = 0; folk.size() < 3; i++)
-	{
-		buddies::Buddy b;
-		b.hair = HAIR[i]; b.hairColor = b.browColor = COLOR[i]; b.shirt = COAT[i]; b.height = 50 + i * 22; b.width = 50 + i * 12;
-		folk.push_back(b);
-		moves.push_back("");
-		guests++;
-	}
+	for (int i = 0; folk.size() < 3; i++) { folk.push_back(ourFolk(i)); moves.push_back(""); guests++; }
 	dance = sys.setting("media_dance", "off") == "on";
 	shuffle = sys.setting("media_shuffle", "off") == "on";
 	message.clear();
@@ -880,57 +882,50 @@ void Media::drawMusic(Canvas& c, const Status& s, float since)
 }
 
 // Whoever dances for the first time ever has their one chance
-void Media::firstDances()
+int firstDances(System& sys, const std::vector<buddies::Buddy>& folk, std::vector<std::string>& moves, int luck, std::string& proud)
 {
+	int star = -1;
 	bool any = false;
-	for (size_t i = 0; i < moves.size() - (size_t)guests; i++) any |= moves[i].empty();
-	if (!any) return;
+	for (const std::string& m : moves) any |= m.empty();
+	if (!any) return star;
 	buddies::Dice d((uint32_t)std::random_device()());
 	for (int i = 0; i < 8; i++) d(2);
 	std::map<std::string, std::string> all = sys.rares();
-	for (size_t i = 0; i < moves.size() - (size_t)guests; i++)
+	for (size_t i = 0; i < moves.size(); i++)
 	{
 		if (!moves[i].empty()) continue;
 		const int got = buddies::firstDance(d, moves[i], luck);
 		all[buddies::rareKey(folk[i])] = moves[i];
 		if (got < 0) continue;
-		star = (int)i; starAt = clock;
+		star = (int)i;
 		proud = "Rare! " + folk[i].name + " does the " + buddies::RARES[got].name + "!";
 	}
 	sys.setRares(all);
+	return star;
 }
 
-// On every beat they land. All of them do the same dance for eight beats, then the next in a shuffled order; every fourth
-// time each does one of their own
+void Media::firstDances()
+{
+	std::vector<std::string> own(moves.begin(), moves.end() - guests);	// (the guests have none)
+	const int got = menu::firstDances(sys, folk, own, luck, proud);
+	std::copy(own.begin(), own.end(), moves.begin());
+	if (got >= 0) { star = got; starAt = clock; }
+}
+
+// On every beat they land
 void Media::drawFolk(Canvas& c, double beats, float in)
 {
-	const int n = (int)folk.size(), step = (int)std::floor(beats);
-	const float f = (float)(beats - step), space = n > 4 ? 120 : n > 3 ? 140 : 160, floor_ = 430 + 260 * (1 - in);
+	const int n = (int)folk.size();
+	const float f = (float)(beats - std::floor(beats)), space = n > 4 ? 120 : n > 3 ? 140 : 160, floor_ = 430 + 260 * (1 - in);
 	const float land = 7 * std::exp(-9 * f) * alive;
-	// the rare ones: at the end of every sixteen beats, one after the other; somebody's first dance, at once and for a while
-	int who = -1, able = 0;
-	for (int k = 0; k < n; k++) able += buddies::rareOf(moves[(size_t)k]) >= 0;
-	if (star >= 0 && clock - starAt < 7) who = star;
-	else if (able && step % 16 >= 12) { int k = step / 16 % able; for (int j = 0; j < n; j++) if (buddies::rareOf(moves[(size_t)j]) >= 0 && !k--) who = j; }
+	// (somebody's first dance, if it is a rare one: at once and for a while)
+	const int who = star >= 0 && clock - starAt < 7 ? star : buddies::soloist(moves, beats);
 	std::vector<buddies::Dancer> all;
 	for (int i = 0; i < n; i++)
 	{
 		buddies::Move m;
 		float x = W / 2 + (i - (n - 1) / 2.f) * space;
-		if (alive > .5f)
-		{
-			const int turn = step / 8;
-			auto what = [&](int t) { return deck[(size_t)((t % 4 == 3 ? t + i * 7 : t) % (int)deck.size())]; };
-			if (who < 0) { m = buddies::danceMove(what(turn), turn ? what(turn - 1) : -1, std::fmod(beats, 8.), x); m.mood = buddies::danceFace(what(turn), step / 2 + i); }
-			else if (i == who) m = buddies::rareMove(buddies::RARES[buddies::rareOf(moves[(size_t)i])].move, (float)(beats - std::floor(beats / 4) * 4), x), m.mood = m.hop > 40 || m.flip ? buddies::Mood::Wow : buddies::Mood::Happy;
-			else	// the others clap, and look at them
-			{
-				const buddies::Pose clap{ buddies::Hand::Clap, buddies::Hand::Clap };
-				(step & 1 ? m.pose : m.was) = clap; m.go = std::min(1.f, f * 2.6f);
-				m.hop = 6 * 4 * f * (1 - f); m.yaw = i < who ? .35f : -.35f; m.look = m.yaw * .6f;
-				m.mood = step / 2 + i & 1 ? buddies::Mood::Wow : buddies::Mood::Laugh;
-			}
-		}
+		if (alive > .5f) m = buddies::partyMove(deck, i, who, who < 0 ? "" : moves[(size_t)who], beats, x);
 		m.hop *= alive;
 		m.bob += land + (1 - alive) * 2 * (float)std::sin(clock * 2 + i);
 		m.blink = std::fmod(clock + i * .77, 3.9) < .13;

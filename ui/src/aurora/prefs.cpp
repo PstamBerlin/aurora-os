@@ -144,6 +144,7 @@ std::vector<Prefs::Row> Prefs::rows() const
 		r.push_back({"Look", LOOKS[values.look].name, Change::Look, 0, "The colours of everything"});
 		r.push_back({"Music", MUSIC[values.music].name, Change::Music, 0, "The song that plays in the menu"});
 		r.push_back({"Menu sounds", SOUND_LEVELS[values.sounds].name, Change::Sounds, 0, "The clicks, and each game's own little tune"});
+		if (own) r.push_back({"Top buttons", more, Change::Open, 4, "The small buttons over your games"});
 		r.push_back({"Play streak", values.streak ? "On" : "Off", Change::Streak, 0, "Counts the days you play. A day off is fine"});
 	}
 	else if (at_ == Sleeping)
@@ -183,7 +184,7 @@ Change Prefs::choose(int which)
 	const Row& it = r[which];
 	row = which;
 	if (it.type == Change::Close) { back(); return {}; }
-	static const char* const PAGES[] = {"Network", "Updates", "Bluetooth", "power"};
+	static const char* const PAGES[] = {"Network", "Updates", "Bluetooth", "power", "bar"};
 	if (it.type == Change::Open) return {Change::Open, 0, PAGES[it.n]};
 	if (it.type == Change::Show) { at_ = Updates; row = 0; return {Change::Show, 0, ""}; }
 	if (it.type == Change::Wifi) { info.wifiOn = it.n; info.connected = false; return {Change::Wifi, it.n, ""}; }

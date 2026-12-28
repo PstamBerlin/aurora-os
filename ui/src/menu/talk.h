@@ -24,6 +24,7 @@ public:
 	Talk(System& sys, const std::string& assets);
 	~Talk();
 	static bool here(const System& sys);	// this system has aurora-near
+	static buddies::Buddy looksOf(const std::string& bytes);	// Pal::face as a Starfolk (without their name)
 	void me(const std::vector<buddies::Buddy>& own);	// who friends see: your main Starfolk
 	void open();
 	bool key(aurora::Key k);		// false: B on the list, the page is left
