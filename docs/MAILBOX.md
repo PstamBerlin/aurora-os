@@ -21,13 +21,15 @@ It is off until somebody turns it on in Friends, which says all this first. Both
 
 ## Setting it up (a grown-up's job: it needs an account)
 
-1. Make a project of its own at [Supabase](https://supabase.com). A free one is enough, but it is
+1. Make a project of its own at [Supabase](https://supabase.com), not one that has something else in it: a full mailbox
+   would then stop that, too. A free one is enough, but it is
    [paused after a week without use](https://supabase.com/docs/guides/platform/free-project-pausing).
 2. Open the SQL editor, put in all of [`ui/src/near/mailbox.sql`](../ui/src/near/mailbox.sql), and run it.
-3. Write a file of two lines: the project's address (`https://....supabase.co`), and its **publishable** key
+3. Write a file of two lines, both from the project's **Connect** button: the project's address (`https://....supabase.co`), and its **publishable** key
    (`sb_publishable_...`). Never the secret key: this one is meant to be public, and can only do the three things in the
    SQL file.
-4. Put the file on the card as `banana/aurora-friends/mailbox`, on both friends' cards. (In the image,
+4. `tools/mailbox-check.sh FILE` says whether it works: it sends a letter, takes it out and deletes it again.
+5. Put the file on the card as `banana/aurora-friends/mailbox`, on both friends' cards. (In the image,
    `/etc/banana/friends-mailbox` does the same for everybody.)
 
 ## Its limits
