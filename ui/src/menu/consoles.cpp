@@ -86,7 +86,7 @@ void Consoles::draw(Canvas& top, Canvas& bottom, const Status& s)
 	blit(top, sub, (int)(W / 2 * k) - sub.w / 2, (int)(424 * k) - sub.h / 2);
 
 	const float u = bottom.w / W;
-	if (wide != bottom.w || look != lookName()) { tiles.clear(); wide = bottom.w; look = lookName(); }
+	if (wide != bottom.w || look != lookStamp()) { tiles.clear(); wide = bottom.w; look = lookStamp(); }
 	art->background(bottom, art->bottomBg);
 	Pen p(bottom);
 	const int m = tileRoom(u), px = (int)(SIZE * u + .5f);

@@ -167,6 +167,7 @@ int main(int argc, char** argv)
 	menu::System system(env("AURORA_ROOT", ""));
 	const std::string zone = system.setting("timezone", "");
 	if (!zone.empty()) { setenv("TZ", zone.c_str(), 1); tzset(); }
+	aurora::tintValue() = system.setting("colour", "");
 	aurora::useLook(env("AURORA_LOOK", system.setting("aurora_look", "").c_str()));
 
 	int bw = 1024, bh = 768;

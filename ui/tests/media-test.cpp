@@ -222,7 +222,19 @@ int main(int argc, char** argv)
 	CHECK(red(at(top, 320, 100)) > 240 && red(at(bottom, 60, 100)) > 200 && m.playing());
 	shell.key(Key::Right); run(1.2); look();
 	CHECK(green(at(top, 320, 100)) > 240 && blue(at(top, 40, 100)) < 40);
-	tap(320, 434);
+	// X: this one is the wallpaper, as big as the screen, kept on the card and there after a new start
+	shell.key(Key::X);
+	{
+		const std::string file = sys.card() + "/aurora-wallpaper";
+		CHECK(until([&] { return !access(file.c_str(), R_OK); }));
+		std::ifstream f(file, std::ios::binary);
+		uint32_t head[3] = {}, q = 0;
+		f.read((char*)head, sizeof head); f.read((char*)&q, 4);
+		CHECK(head[1] == (uint32_t)top.w && head[2] == (uint32_t)top.h && green(q) > 240);
+		look(); shot("photo-wallpaper");
+		unlink(file.c_str());
+	}
+	tap(216, 434);
 	CHECK(m.showing() && until([&] { return m.selected() == 2; }));
 	CHECK(until([&] { return m.selected() == 0; }));
 	shell.key(Key::B); CHECK(!m.showing() && shell.page() == Shell::Playing);

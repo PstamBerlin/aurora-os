@@ -760,7 +760,7 @@ void Talk::drawBottom(aurora::Canvas& c)
 void Talk::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora::Status& s)
 {
 	// while a line is drawn below, the top screen has nothing new: it is left as it is
-	const std::string now = std::to_string(at) + aurora::lookName() + "|" + s.clock + s.date + std::to_string(s.battery) + "," + std::to_string(s.wifi) + (s.charging ? "+" : "") + "|" + message + "|" + std::to_string(scroll);
+	const std::string now = std::to_string(at) + aurora::lookStamp() + "|" + s.clock + s.date + std::to_string(s.battery) + "," + std::to_string(s.wifi) + (s.charging ? "+" : "") + "|" + message + "|" + std::to_string(scroll);
 	if (at != Drawing || now != drawn) drawTop(upper, s);
 	drawn = now;
 	drawBottom(lower);

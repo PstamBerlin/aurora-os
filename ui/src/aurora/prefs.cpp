@@ -92,6 +92,9 @@ Change Prefs::turn(Change::Type what)
 	case Change::Sounds: return {what, next(values.sounds, (int)std::size(SOUND_LEVELS)), ""};
 	case Change::Music: return {what, next(values.music, (int)std::size(MUSIC)), ""};
 	case Change::Look: return {what, next(values.look, (int)std::size(LOOKS)), ""};
+	case Change::Layout: return {what, next(values.layout, (int)std::size(LAYOUTS)), ""};
+	case Change::Colour: return {what, next(values.colour, (int)std::size(TINTS)), ""};
+	case Change::NoWallpaper: values.wallpaper = false; return {what, 0, ""};
 	default: return {};
 	}
 }
@@ -110,11 +113,12 @@ Change Prefs::press(int which)
 	return {to == Wireless || to == Updates ? Change::Show : Change::None, 0, ""};
 }
 
-// one page up: Updates is behind System
+// one page up: Updates is behind System, Make it yours behind the looks
 void Prefs::back()
 {
-	at_ = own && at_ == Updates ? System : Main;
-	row = 0; armed = -1;
+	const bool deep = at_ == Yours;
+	at_ = own && at_ == Updates ? System : deep ? Looks : Main;
+	row = deep ? 1 : 0; armed = -1;
 }
 
 bool Prefs::installing() const
@@ -142,10 +146,18 @@ std::vector<Prefs::Row> Prefs::rows() const
 	else if (at_ == Looks)
 	{
 		r.push_back({"Look", LOOKS[values.look].name, Change::Look, 0, "The colours of everything"});
+		if (own) r.push_back({"Make it yours", more, Change::Show, 1, "The home screen, your colour, your wallpaper"});
 		r.push_back({"Music", MUSIC[values.music].name, Change::Music, 0, "The song that plays in the menu"});
 		r.push_back({"Menu sounds", SOUND_LEVELS[values.sounds].name, Change::Sounds, 0, "The clicks, and each game's own little tune"});
-		if (own) r.push_back({"Top buttons", more, Change::Open, 4, "The small buttons over your games"});
 		r.push_back({"Play streak", values.streak ? "On" : "Off", Change::Streak, 0, "Counts the days you play. A day off is fine"});
+	}
+	else if (at_ == Yours)
+	{
+		r.push_back({"Home screen", LAYOUTS[values.layout].name, Change::Layout, 0, values.layout ? "Big covers in one row" : "Tiles in a grid"});
+		r.push_back({"Your colour", TINTS[values.colour].name, Change::Colour, 0, "For everything that is chosen"});
+		r.push_back({"Wallpaper", values.wallpaper ? "On" : more, values.wallpaper ? Change::NoWallpaper : Change::Open, 5,
+			values.wallpaper ? "A takes it away, the photo stays" : "A photo of yours behind your games"});
+		r.push_back({"Quick buttons", more, Change::Open, 4, "The five small buttons by your games"});
 	}
 	else if (at_ == Sleeping)
 	{
@@ -184,8 +196,9 @@ Change Prefs::choose(int which)
 	const Row& it = r[which];
 	row = which;
 	if (it.type == Change::Close) { back(); return {}; }
-	static const char* const PAGES[] = {"Network", "Updates", "Bluetooth", "power", "bar"};
+	static const char* const PAGES[] = {"Network", "Updates", "Bluetooth", "power", "bar", "photos"};
 	if (it.type == Change::Open) return {Change::Open, 0, PAGES[it.n]};
+	if (it.type == Change::Show && it.n) { at_ = Yours; row = 0; return {}; }
 	if (it.type == Change::Show) { at_ = Updates; row = 0; return {Change::Show, 0, ""}; }
 	if (it.type == Change::Wifi) { info.wifiOn = it.n; info.connected = false; return {Change::Wifi, it.n, ""}; }
 	if (it.type == Change::Tv || it.type == Change::Tailscale) return {it.type, it.n, ""};
@@ -278,10 +291,10 @@ void Prefs::drawTop(Canvas& c, const Status& s)
 	}
 	else
 	{
-		for (const Group& g : GROUPS) if (g.page == at_) sign = g.sign;
+		for (const Group& g : GROUPS) if (g.page == (at_ == Yours ? Looks : at_)) sign = g.sign;
 		if (it) line = it->about;
 		help = it && it->type != Change::Close ? "A Choose" : "A Back";
-		title = at_ == Looks ? "Look and sound" : at_ == Sleeping ? "Sleep and power" : at_ == System ? "System" : at_ == Wireless ? "Wi-Fi" : "Updates";
+		title = at_ == Yours ? "Make it yours" : at_ == Looks ? "Look and sound" : at_ == Sleeping ? "Sleep and power" : at_ == System ? "System" : at_ == Wireless ? "Wi-Fi" : "Updates";
 		if (at_ == Wireless)
 		{
 			more = line;
@@ -339,6 +352,11 @@ void Prefs::drawBottom(Canvas& c)
 			const float mid = y + (step - 12) / 2;
 			art->text(c, art->heavy, r[i].label, 40, mid - 14, 21, INK, 0, W - 220);
 			const bool page = (unsigned char)r[i].value[0] == 0xe2;
+			if (r[i].type == Change::Colour)
+			{
+				const float wide_ = art->width(art->bold, r[i].value, (int)(18 * c.w / W + .5f)) * W / c.w;
+				p.box(W - 40 - wide_ - 34, mid - 12, 24, 24, 12, ACCENT);
+			}
 			art->text(c, page ? art->heavy : art->bold, r[i].value, W - 40, mid - (page ? 21 : 13), page ? 28 : 18, SUB, 2);
 		}
 		return;

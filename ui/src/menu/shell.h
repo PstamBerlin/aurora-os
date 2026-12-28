@@ -49,6 +49,7 @@ public:
 	Talk& talk() { return chats; }
 	const Talk& talk() const { return chats; }
 	Plaza& plaza() { return square; }
+	void lookAgain();		// look, colour and layout as the settings have them
 	Bar& topBar() { return bar; }
 	Media& media() { return player; }
 	const Media& media() const { return player; }
@@ -107,6 +108,7 @@ private:
 	std::vector<std::string> apps() const;	// what can be opened here, as the tiles' keys
 	void openBar(const std::string& app = "");
 	void leaveBar();
+	std::string wallpaperFile() const { return sys.card() + "/aurora-wallpaper"; }
 };
 
 }

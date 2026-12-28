@@ -419,13 +419,14 @@ int main(int argc, char** argv)
 		press(sh, Key::B); CHECK(sh.page() == Shell::Settings && sh.settings().page() == Prefs::Main);
 		press(sh, Key::Up); press(sh, Key::A); CHECK(sh.settings().page() == Prefs::Looks);
 		shot(sh, "settings-look");
-		press(sh, Key::Down);	// Music: round once, back to where it was
+		press(sh, Key::Down, 2);	// Music: round once, back to where it was
 		CHECK(sh.music() == "auto");
 		for (const char* m : { "home", "evening", "bubbles", "moonrise", "weekend", "plaza", "off", "auto" }) { press(sh, Key::A); CHECK(sh.music() == m && sys.setting("music", "") == m); }
 		{
 			// the top buttons: the usual five (no Friends on this one), then others in their places; kept on the card
 			using menu::Bar;
-			press(sh, Key::Down, 2); press(sh, Key::A);
+			press(sh, Key::Up); press(sh, Key::A); CHECK(sh.settings().page() == Prefs::Yours);
+			press(sh, Key::Down, 3); press(sh, Key::A);
 			Bar& b = sh.topBar();
 			auto now = [&] { std::string l; for (const auto& p : b.places()) l += p; return l; };
 			CHECK(sh.page() == Shell::TopBar && now() == "@consoles@buddies@friends@settings@plaza" && menu::songFor(sh, "home", "", 0) == "settings");
@@ -441,9 +442,9 @@ int main(int argc, char** argv)
 			for (float x = 80; x < 640; x += 155) for (float y = 180; y < 480; y += 114) if (b.places()[0] != last) { sh.touchDown(60, 50, 1); sh.touchUp(60, 50, 1); sh.touchDown(x, y, 1); sh.touchUp(x, y, 1); }
 			CHECK(b.places()[0] == last && std::set<std::string>(b.places().begin(), b.places().end()).size() == 5);
 			sh.key(Key::Y); CHECK(now() == "@consoles@buddies@friends@settings@plaza");
-			sh.key(Key::B); CHECK(sh.page() == Shell::Settings && sh.settings().page() == Prefs::Looks);
+			sh.key(Key::B); CHECK(sh.page() == Shell::Settings && sh.settings().page() == Prefs::Yours);
 			// held down on the home screen: its place; a short touch opens the app
-			sh.key(Key::B); sh.key(Key::B); CHECK(sh.page() == Shell::Home);
+			press(sh, Key::B, 3); CHECK(sh.page() == Shell::Home);
 			const auto shown = b.buttons({ "@consoles", "@buddies", "@settings", "@plaza" });
 			CHECK(shown.size() == 4 && shown[2].first == "@settings");
 			auto touch = [&](float x, double t) { sh.touchDown(x, 28, 5); sh.touchUp(x, 28, 5 + t); };
@@ -452,6 +453,68 @@ int main(int argc, char** argv)
 			CHECK(sh.page() == Shell::Square); sh.key(Key::B);
 			touch(x + 8, .9); CHECK(sh.page() == Shell::TopBar && b.place() == 4);
 			sh.key(Key::B); CHECK(sh.page() == Shell::Home);
+			CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@settings"; })); sh.key(Key::A);
+			for (int i = 0; i < 9 && sh.settings().selected() != 3; i++) sh.key(i < 4 ? Key::Down : i == 4 ? Key::Up : Key::Right);
+			sh.key(Key::A); CHECK(sh.settings().page() == Prefs::Looks);
+			press(sh, Key::Up, 9); sh.key(Key::Down);
+		}
+		{
+			// Make it yours: the one row, your colour, your wallpaper; each kept on the card and there after a new start
+			press(sh, Key::A); CHECK(sh.settings().page() == Prefs::Yours);
+			shot(sh, "yours");
+			press(sh, Key::A); CHECK(sh.home().inLine() && sys.setting("home_layout", "") == "row");
+			const uint32_t usual = aurora::ACCENT;
+			press(sh, Key::Down); press(sh, Key::A); CHECK(sys.setting("colour", "") == "blue" && aurora::ACCENT != usual);
+			shot(sh, "yours-blue");
+			press(sh, Key::Down); press(sh, Key::A); CHECK(sh.page() == Shell::Playing && sh.media().tab() == menu::Media::Photos);
+			sh.key(Key::X);	// (no photo on this one: nothing happens)
+			sh.key(Key::B); CHECK(sh.page() == Shell::Home);
+			for (const char* d : { "music", "photos", "videos", "voice" }) rmdir((root + "/data/" + d).c_str());	// (the empty folders the player made)
+			{
+				std::ofstream f(sys.card() + "/aurora-wallpaper", std::ios::binary);
+				const uint32_t head[3] = { 0x57414c4c, 640, 480 };
+				f.write((const char*)head, sizeof head);
+				for (int y = 0; y < 480; y++) for (int x = 0; x < 640; x++) { const uint32_t q = 0xff000000u | (x * 255 / 640) << 16 | (160 << 8) | (y * 255 / 480); f.write((const char*)&q, 4); }
+			}
+			{
+				Shell anew(sys, assets, { root + "/data/roms/nds" });
+				CHECK(anew.home().inLine() && aurora::ACCENT != usual);
+				anew.tick(1);
+				shot(anew, "row-wallpaper");
+				// down to the round buttons, along them, and back up; a round one opens its app
+				const int was = anew.home().selected();
+				anew.key(Key::Down); CHECK(anew.home().button() >= 0 && anew.home().selected() == was);
+				for (int i = 0; i < 9; i++) anew.key(Key::Left);
+				CHECK(anew.home().button() == 0);
+				shot(anew, "row-button");
+				for (int i = 0; i < 9; i++) anew.key(Key::Right);
+				anew.key(Key::A); CHECK(anew.page() == Shell::Square);
+				anew.key(Key::B); CHECK(anew.page() == Shell::Home);
+				anew.key(Key::Up); CHECK(anew.home().button() < 0);
+				// the sounds: a tick along the buttons
+				menu::Ear ear;
+				ear.listen(anew, menu::Touch::None, false);
+				anew.key(Key::Down); CHECK(ear.listen(anew, menu::Touch::Key, false).click == "tick");
+				anew.key(Key::B);
+				// a page on and back
+				anew.key(Key::L); anew.key(Key::L); anew.key(Key::L); anew.key(Key::L); anew.key(Key::L); const int first = anew.home().selected();
+				anew.key(Key::R); CHECK(anew.home().selected() > first); anew.key(Key::L); CHECK(anew.home().selected() == first);
+				// Settings knows of the wallpaper, and takes it away
+				for (int i = 0; i < 30 && !(anew.home().chosen() && anew.home().chosen()->key == "@settings"); i++) anew.key(Key::Right);
+				anew.key(Key::A); CHECK(anew.page() == Shell::Settings);
+				for (int i = 0; i < 9 && anew.settings().selected() != 3; i++) anew.key(i < 4 ? Key::Down : i == 4 ? Key::Up : Key::Right);
+				anew.key(Key::A); anew.key(Key::Down); anew.key(Key::A); CHECK(anew.settings().page() == Prefs::Yours && anew.settings().values.wallpaper && anew.settings().values.layout == 1);
+				anew.key(Key::Down); anew.key(Key::Down); anew.key(Key::A); CHECK(!anew.settings().values.wallpaper && access((sys.card() + "/aurora-wallpaper").c_str(), F_OK) != 0);
+				CHECK(sys.setting("colour", "") == "blue");
+				sys.setSetting("colour", ""); sys.setSetting("home_layout", "grid");
+				// a broken file is none
+				{ std::ofstream f(sys.card() + "/aurora-wallpaper"); f << "LLAWxxxx"; }
+				Shell again(sys, assets, { root + "/data/roms/nds" });
+				CHECK(!again.home().inLine() && aurora::ACCENT == usual);
+				shot(again, "after-broken");
+				unlink((sys.card() + "/aurora-wallpaper").c_str());
+			}
+			sh.lookAgain(); CHECK(!sh.home().inLine());
 			CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@settings"; })); sh.key(Key::A);
 			for (int i = 0; i < 9 && sh.settings().selected() != 3; i++) sh.key(i < 4 ? Key::Down : i == 4 ? Key::Up : Key::Right);
 			sh.key(Key::A); CHECK(sh.settings().page() == Prefs::Looks);
@@ -469,7 +532,7 @@ int main(int argc, char** argv)
 		press(sh, Key::A); CHECK(aurora::lookName() == "-clear"); shot(sh, "settings-clear");
 		press(sh, Key::A); CHECK(aurora::lookName().empty());
 		aurora::useLook("-frost"); CHECK(aurora::lookName().empty());	// (one that is no more)
-		press(sh, Key::Down, 2); press(sh, Key::A); CHECK(sys.setting("sounds", "") == "quiet");	// Menu sounds
+		press(sh, Key::Down, 3); press(sh, Key::A); CHECK(sys.setting("sounds", "") == "quiet");	// Menu sounds
 		press(sh, Key::B);
 
 		// Wi-Fi: off, on, then join a network with a password typed on the keyboard

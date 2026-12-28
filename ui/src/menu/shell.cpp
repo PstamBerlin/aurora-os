@@ -135,18 +135,58 @@ void Shell::useZone()
 	if (!tz.empty()) { setenv("TZ", tz.c_str(), 1); tzset(); }
 }
 
+// Your wallpaper is kept as the points of the screen, cut to size already: a photo of many megabytes would hold up
+// every start. (written beside it and renamed, as the home screen's order is)
+static bool writeRaw(const std::string& file, const aurora::Picture& p)
+{
+	const std::string tmp = file + ".new";
+	FILE* f = fopen(tmp.c_str(), "wb");
+	if (!f) return false;
+	const uint32_t head[3] = { 0x57414c4c, (uint32_t)p.w, (uint32_t)p.h };
+	bool ok = fwrite(head, sizeof head, 1, f) == 1 && fwrite(p.px.data(), 4, p.px.size(), f) == p.px.size();
+	ok = !fclose(f) && ok;
+	if (ok && !std::rename(tmp.c_str(), file.c_str())) return true;
+	std::remove(tmp.c_str());
+	return false;
+}
+
+static aurora::Picture readRaw(const std::string& file)
+{
+	aurora::Picture p;
+	FILE* f = fopen(file.c_str(), "rb");
+	if (!f) return p;
+	uint32_t head[3];
+	if (fread(head, sizeof head, 1, f) == 1 && head[0] == 0x57414c4c && head[1] >= 64 && head[1] <= 2048 && head[2] >= 64 && head[2] <= 2048)
+	{
+		p.px.resize((size_t)head[1] * head[2]);
+		if (fread(p.px.data(), 4, p.px.size(), f) == p.px.size()) { p.w = (int)head[1]; p.h = (int)head[2]; }
+		else p.px.clear();
+		for (uint32_t& q : p.px) q |= 0xff000000u;
+	}
+	fclose(f);
+	return p;
+}
+
 Shell::Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders)
 	: sys(sys), folders(folders), grid(assets), prefs(assets, true), net(sys, assets), card(sys, assets), blue(sys, assets), post(sys, assets),
 	  people(sys, assets), machines(assets), won(assets), player(sys, assets), chats(sys, assets), square(sys, assets), bar(sys, assets), live(assets),
 	  art(new aurora::Art(assets)), order(sys.card() + "/aurora-home.txt")
 {
 	useZone();
-	aurora::useLook(sys.setting("aurora_look", ""));
+	lookAgain();
+	grid.setWallpaper(readRaw(wallpaperFile()));
 	grid.load(order);
 	reload();
 }
 
 Shell::~Shell() = default;
+
+void Shell::lookAgain()
+{
+	aurora::tintValue() = sys.setting("colour", "");
+	aurora::useLook(sys.setting("aurora_look", ""));
+	grid.setLine(sys.setting("home_layout", "") == "row");
+}
 
 void Shell::reload()
 {
@@ -310,6 +350,10 @@ void Shell::openSettings()
 	prefs.values.sounds = aurora::choiceOf(aurora::SOUND_LEVELS, sys.setting("sounds", "on"));
 	prefs.values.music = aurora::choiceOf(aurora::MUSIC, music());
 	prefs.values.look = aurora::choiceOf(aurora::LOOKS, sys.setting("aurora_look", ""));
+	prefs.values.layout = aurora::choiceOf(aurora::LAYOUTS, sys.setting("home_layout", ""));
+	prefs.values.wallpaper = !access(wallpaperFile().c_str(), R_OK);
+	prefs.values.colour = 0;
+	for (int i = 0; i < (int)std::size(aurora::TINTS); i++) if (sys.setting("colour", "") == aurora::TINTS[i].value) prefs.values.colour = i;
 	prefs.values.streak = sys.setting("play_streak", "off") == "on";
 	prefs.info.version = sys.version();
 	prefs.info.install.clear();
@@ -375,6 +419,12 @@ Do Shell::change(const Change& c)
 		sys.setSetting("aurora_look", aurora::LOOKS[c.value].value);
 		aurora::useLook(aurora::LOOKS[c.value].value);
 		break;
+	case Change::Layout: sys.setSetting("home_layout", aurora::LAYOUTS[c.value].value); lookAgain(); break;
+	case Change::Colour: sys.setSetting("colour", aurora::TINTS[c.value].value); lookAgain(); break;
+	case Change::NoWallpaper:	// (only our own copy of it)
+		std::remove(wallpaperFile().c_str());
+		grid.setWallpaper(aurora::Picture());
+		break;
 	case Change::Wifi:
 	{
 		sys.setWifiOn(c.value);
@@ -423,6 +473,7 @@ Do Shell::change(const Change& c)
 		if (c.section == "Network") { net.open(); at = Network; }
 		if (c.section == "power") openPower();
 		if (c.section == "bar") openBar();
+		if (c.section == "photos") { player.openPhotos(ownBuddies()); at = Playing; }
 		if (c.section == "Bluetooth") { blue.open(); at = Devices; }
 		break;
 	case Change::Close: at = Home; break;
@@ -553,6 +604,13 @@ bool Shell::tick(double now)
 	if (at == Post && post.tick()) changed = true;
 	if (at == People && people.tick(now)) changed = true;
 	if (at == Square && square.tick(now)) changed = true;
+	if (const auto wall = player.newWallpaper())
+	{
+		const bool kept = writeRaw(wallpaperFile(), *wall);
+		if (kept) grid.setWallpaper(*wall);
+		player.say(kept ? "It is your wallpaper now" : "The card is full or can't be written");
+		changed = true;
+	}
 	if (player.tick(now, at == Playing)) changed = true;	// (always: a song goes on behind the other pages)
 	if (chats.tick(now, at == Chats)) changed = true;
 	if (const std::string n = chats.news(); !n.empty() && at != Chats) { say(n); changed = true; }

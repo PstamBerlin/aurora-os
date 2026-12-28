@@ -6,6 +6,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 #include "../buddies/buddy.h"
 #include "../buddies/dances.h"
@@ -77,6 +78,10 @@ public:
 	bool playPause();
 	int photos();
 	std::shared_ptr<const aurora::Picture> photoOf(int i, int w, int h);
+	void openPhotos(std::vector<buddies::Buddy> own) { open(std::move(own)); choose(Photos); message = lists[Photos].empty() ? "" : "Choose one, then press X"; }
+	// the photo that was asked for as the wallpaper, cut to fill a screen; once, when it is ready
+	std::shared_ptr<const aurora::Picture> newWallpaper() { return std::exchange(wallpaper, nullptr); }
+	void say(const std::string& what) { message = what; fresh = false; }
 	const std::string& notice() const { return message; }
 	bool waiting() { return shelf.busy(); }
 	int luck = 1;				// in a hundred: that somebody's first dance is a rare move
@@ -98,7 +103,8 @@ private:
 	int star = -1;			// who did
 	std::vector<int> deck;		// the dances, shuffled
 	double starAt = -99;
-	std::string message;
+	std::string message, wanted;	// wanted: the photo that is to be the wallpaper
+	std::shared_ptr<const aurora::Picture> wallpaper;
 	Tab at = Music;
 	int sel[4] = {};
 	float scroll[4] = {};

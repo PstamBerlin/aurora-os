@@ -102,7 +102,7 @@ void Bar::draw(Canvas& top, Canvas& bottom, const Status& s)
 {
 	art->scene(top, "settings", s);
 	art->show(top, "set-look", W / 2, 158, 132);
-	art->text(top, art->heavy, "Top buttons", W / 2, 272, 42, INK, 1);
+	art->text(top, art->heavy, "Quick buttons", W / 2, 272, 42, INK, 1);
 	art->text(top, art->bold, below ? "Which one goes there?" : "Choose a place, then what goes there", W / 2, 336, 21, INK, 1, W - 60);
 	if (s.notice.empty()) art->hints(top, below ? "B Not now     A Take it" : "Y The usual ones     A Change"); else art->news(top, s.notice);
 

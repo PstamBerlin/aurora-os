@@ -16,6 +16,8 @@ struct Values
 	bool lidSleeps = true;
 	bool fast = false;			// games on the fastest clock
 	int zone = 0, sounds = 0, music = 0, look = 0;	// which of ZONES, SOUND_LEVELS, MUSIC and LOOKS
+	int layout = 0, colour = 0;		// which of LAYOUTS and TINTS (look.h)
+	bool wallpaper = false;
 	bool streak = false;			// the days played in a row are shown
 };
 
@@ -28,6 +30,7 @@ const Choice SOUND_LEVELS[] = {{"On", "on"}, {"Quiet", "quiet"}, {"Off", "off"}}
 const Choice MUSIC[] = {{"Auto", "auto"}, {"Day", "home"}, {"Evening", "evening"}, {"Bubbles", "bubbles"},
 	{"Moonrise", "moonrise"}, {"Weekend", "weekend"}, {"Plaza", "plaza"}, {"Off", "off"}};
 const Choice LOOKS[] = {{"Aurora", ""}, {"Cozy", "-cozy"}, {"Night", "-night"}, {"Clear", "-clear"}};
+const Choice LAYOUTS[] = {{"Grid", "grid"}, {"One row", "row"}};
 template <int N> int choiceOf(const Choice (&all)[N], const std::string& value)
 {
 	for (int i = 0; i < N; i++) if (value == all[i].value) return i;
@@ -49,7 +52,7 @@ struct Info	// how Wi-Fi and updates are, for their pages
 struct Change
 {
 	// Show: one of our pages opened, info wanted. Install: value is the package. Wifi: value 1 on, 0 off
-	enum Type { None, Brightness, Volume, Sleep, Lid, Open, Close, Show, Wifi, Install, Restart, Speed, Zone, Sounds, Music, Look, Streak, Tv, Tailscale } type = None;
+	enum Type { None, Brightness, Volume, Sleep, Lid, Open, Close, Show, Wifi, Install, Restart, Speed, Zone, Sounds, Music, Look, Layout, Colour, NoWallpaper, Streak, Tv, Tailscale } type = None;
 	int value = 0;
 	std::string section;			// Open: the menu's group ("*": its grid of groups)
 };
@@ -60,7 +63,7 @@ public:
 	// own: the tiles of aurora-menu, which has no other menu's pages to open
 	explicit Prefs(const std::string& assets, bool own = false);
 	~Prefs();
-	enum Page { Main, Wireless, Updates, Looks, Sleeping, System };	// (the last three only in aurora-menu)
+	enum Page { Main, Wireless, Updates, Looks, Yours, Sleeping, System };	// (the last four only in aurora-menu)
 	Values values;
 	Info info;
 	Page page() const { return at_; }

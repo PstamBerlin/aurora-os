@@ -21,7 +21,7 @@ const char* const TAB_NAMES[] = { "Music", "Photos", "Videos", "Voice" };
 const char* const FOLDERS[] = { "music", "pictures", "videos", "recordings" };
 const float LEFT = 14, WIDE = 612, TAB_Y = 10, TAB_H = 44, TAB_STEP = 154, BAR_Y = 388, BAR_H = 78;
 const float CELL_X = 154, CELL_Y = 110;		// the photos' steps
-enum What { None, Prev, Play, Next, Shuffle, Dance, Seek, Slides, Back10, On10, List, Record, Delete, Tabs = 20, Effects = 30, Rows = 100 };
+enum What { None, Prev, Play, Next, Shuffle, Dance, Seek, Slides, Back10, On10, List, Record, Delete, Wall, Tabs = 20, Effects = 30, Rows = 100 };
 
 bool ends(const std::string& name, const char* const* kinds)
 {
@@ -552,6 +552,7 @@ bool Media::key(Key k)
 		if (k == Key::Up || k == Key::Down) move(k == Key::Up ? (sel[at] >= 4 ? -4 : 0) : 4);
 		if (k == Key::Left || k == Key::Right) move(k == Key::Left ? -1 : 1);
 		if (k == Key::A) press(Slides);
+		if (k == Key::X) press(Wall);
 		break;
 	case Videos:
 		if (k == Key::Up || k == Key::Down) move(k == Key::Up ? -1 : 1);
@@ -603,6 +604,7 @@ void Media::press(int what)
 	case Shuffle: shuffle = !shuffle; order.clear(); sys.setSetting("media_shuffle", shuffle ? "on" : "off"); break;
 	case Dance: dance = !dance; sys.setSetting("media_dance", dance ? "on" : "off"); break;
 	case Slides: show = !show && lists[Photos].size() > 0; nextPhoto = clock + 5; break;
+	case Wall: if (!lists[Photos].empty()) { show = false; wanted = lists[Photos][(size_t)sel[Photos]].path; message = "One moment"; } break;
 	case Back10: if (film) seek(filmAt - 10); break;
 	case On10: if (film) seek(filmAt + 10); break;
 	case List: closeFilm(); break;
@@ -629,7 +631,7 @@ std::vector<Media::Spot> Media::spots() const
 	}
 	for (int t = 0; t < 4; t++) s.push_back({ LEFT + t * TAB_STEP, TAB_Y, 150, TAB_H, Tabs + t });
 	if (at == Music) { s.push_back({ LEFT, 348, WIDE, 34, Seek }); row({ Prev, Play, Next, Shuffle, Dance }, BAR_Y, BAR_H); }
-	if (at == Photos) { s.push_back({ LEFT, 402, 130, 64, Prev }); s.push_back({ 152, 402, 336, 64, Slides }); s.push_back({ 496, 402, 130, 64, Next }); }
+	if (at == Photos) { s.push_back({ LEFT, 402, 96, 64, Prev }); s.push_back({ 116, 402, 201, 64, Slides }); s.push_back({ 323, 402, 201, 64, Wall }); s.push_back({ 530, 402, 96, 64, Next }); }
 	if (at == Voices)
 	{
 		row({ Effects, Effects + 1, Effects + 2, Effects + 3, Effects + 4 }, 270, 46);
@@ -766,6 +768,13 @@ bool Media::tick(double now, bool shown)
 	if (!sounding()) dark = false;
 	if (!shown || dark) return draw && shown;
 	if (shelf.news()) { fresh = false; draw = true; }
+	if (!wanted.empty())
+		if (const auto p = shelf.picture(wanted, Shelf::Thumb, topW, topH))
+		{
+			wanted.clear();
+			if (p->empty()) say("This photo can't be used"); else wallpaper = p;
+			draw = true;
+		}
 	if (show && now >= nextPhoto && lists[Photos].size() > 1)
 	{
 		nextPhoto = now + 5;
@@ -816,7 +825,7 @@ void Media::drawMusic(Canvas& c, const Status& s, float since)
 	const auto cover = path.empty() ? nullptr : shelf.picture(path, Shelf::Cover, 256, 256);
 
 	// the disc's label: the song's picture, or a note in a colour of its own; the scenery takes its colours
-	const std::string now = path + (cover && !cover->empty() ? "+" : "") + lookName() + std::to_string(c.w);
+	const std::string now = path + (cover && !cover->empty() ? "+" : "") + lookStamp() + std::to_string(c.w);
 	if (now != stageOf)
 	{
 		stageOf = now;
@@ -1195,8 +1204,14 @@ void Media::drawList(Canvas& c)
 		const uint32_t ink = danger ? 0xffffffff : lit || main ? ON_ACCENT : INK;
 		if (s.what == Slides)
 		{
-			sign(c, Slides, s.x + 90, my, 36, ink);
-			art->text(c, art->heavy, show ? "Stop" : "Slideshow", s.x + 122, my - 13, 22, ink);
+			sign(c, Slides, s.x + 34, my, 34, ink);
+			art->text(c, art->heavy, show ? "Stop" : "Slideshow", s.x + 64, my - 12, 20, ink);
+			continue;
+		}
+		if (s.what == Wall)
+		{
+			sign(c, Tabs + Photos, s.x + 34, my, 32, ink);
+			art->text(c, art->heavy, "Wallpaper", s.x + 64, my - 12, 20, ink);
 			continue;
 		}
 		if (s.what == List) { art->text(c, art->heavy, "Back to the list", mx, my - 12, 20, INK, 1); continue; }

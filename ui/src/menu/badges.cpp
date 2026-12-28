@@ -161,7 +161,7 @@ void Medals::draw(Canvas& top, Canvas& bottom, const Status& s)
 	}
 
 	const float u = bottom.w / W;
-	if (wide != bottom.w || look != lookName()) { small.clear(); wide = bottom.w; look = lookName(); }
+	if (wide != bottom.w || look != lookStamp()) { small.clear(); wide = bottom.w; look = lookStamp(); }
 	art->background(bottom, art->bottomBg);
 	const int px = (int)(SIZE * u + .5f);
 	int earned = 0;

@@ -80,6 +80,14 @@ public:
 	// home/tool-<name>.png. With none, the home button is there alone.
 	void setTools(const std::vector<std::pair<std::string, std::string>>& keysAndNames);
 
+	// The other way to lay it out: one row of big covers, flat, the chosen one's name over it and the small buttons as
+	// round ones under it (Down goes to them). The rows of the grid are kept for when it comes back.
+	void setLine(bool on);
+	bool inLine() const { return line; }
+	int button() const { return onTool; }		// the round button the pad is on, -1: on the covers
+	// your own picture behind everything on the home screen, empty for none
+	void setWallpaper(Picture p);
+
 	Action key(Key k);
 	Action touchDown(float x, float y, double now);	// bottom screen, in 640x480 units
 	Action touchMove(float x, float y, double now);
@@ -146,6 +154,10 @@ private:
 	bool renewed = false;			// the big card has a new picture
 	int pick = -1;				// the widgets' card: its chosen row
 	int ask = -1, hover = -1;		// the card's chosen row; the folder a dragged game is over
+	bool line = false;
+	int gridRows = 3, onTool = -1;
+	Picture wall;
+	int wallNo = 0;
 	int sel = 0, nrows = 3, from = -1, rootSel = 0;
 	int cell = -1;				// the place in a bigger tile the pad came in by: it goes on from there
 	bool carry = false;
@@ -170,7 +182,8 @@ private:
 	std::unique_ptr<Canvas> sky, low;
 	std::unique_ptr<Sprite> model, before, title;
 
-	bool wide() const { return !last.key.empty() && inside.empty(); }
+	int shape() const { return line ? 0 : nrows; }	// (its place in GRID)
+	bool wide() const { return !line && !last.key.empty() && inside.empty(); }
 	int sizeOf(const Item& it) const { return nrows == 1 ? std::min(it.size, 1) : it.size; }
 	int spanX(int i) const { return i < 0 || (i < (int)list.size() && list[i].size) ? 2 : 1; }
 	int spanY(int i) const { return i >= 0 && i < (int)list.size() && sizeOf(list[i]) == 2 ? 2 : 1; }
@@ -209,6 +222,8 @@ private:
 	const Picture& picture(const std::string& name);
 	void colors(const Item& it, uint32_t& a, uint32_t& b);
 	const Sprite& tile(const Item& it, float s);
+	void drawLine(Canvas& c);
+	std::string toolName(const std::string& key) const;
 	Sprite wideTile(float s);
 	Sprite toy(const Item& it, int size);
 	void bubble(Canvas& c);

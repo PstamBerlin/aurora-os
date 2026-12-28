@@ -18,6 +18,18 @@ const Look LOOK_COLORS[] = {
 	{"-clear", 0xffb496ee, 0xffa17fe0, 0xff9a77dc, 0xffc9b2f5, 0xffefe4ff, 0xff210c54, 0xff35187a, 0xff4a1fb0, 0xffffffff, 0xff9d7ce2},
 };
 
+// a colour of your own for what is chosen, in every look: on the pale one, on the two dark ones, on Clear
+struct Tint { const char* name; const char* value; uint32_t pale, dark, clear; };
+const Tint TINTS[] = {
+	{"Usual", "", 0, 0, 0},
+	{"Blue", "blue", 0xff1b66c9, 0xff86c4ff, 0xff09306f},
+	{"Mint", "mint", 0xff0a7570, 0xff66e6d6, 0xff033c3e},
+	{"Green", "green", 0xff1f7836, 0xff93ea92, 0xff084018},
+	{"Orange", "orange", 0xffb05200, 0xffffb765, 0xff5e2700},
+	{"Pink", "pink", 0xffc02774, 0xffffa3d1, 0xff6d0a3f},
+	{"Red", "red", 0xffc42f3a, 0xffffa0a0, 0xff700d18},
+};
+
 inline uint32_t mix(uint32_t a, uint32_t b, float t)	// t of b in a
 {
 	auto one = [&](int s) { float x = (a >> s & 255), y = (b >> s & 255); return (uint32_t)(x + (y - x) * t + .5f) << s; };
@@ -30,6 +42,10 @@ inline uint32_t faded(uint32_t col, float a) { return (col & 0x00ffffffu) | (uin
 inline uint32_t INK, SUB, ACCENT, ON_ACCENT, PAPER, CARD, EDGE, PICK, TAB, SLOT, TRACK, DOT;
 inline std::string& lookValue() { static std::string v; return v; }
 inline const std::string& lookName() { return lookValue(); }
+// what kept pictures are remembered by: the look and the colour that was chosen for it
+inline std::string& lookStamp() { static std::string v; return v; }
+
+inline std::string& tintValue() { static std::string v; return v; }	// (settings.conf: colour)
 
 inline void useLook(const std::string& value)
 {
@@ -37,6 +53,9 @@ inline void useLook(const std::string& value)
 	for (const Look& it : LOOK_COLORS) if (value == it.value) l = &it;
 	lookValue() = l->value;
 	INK = l->ink; SUB = l->soft; ACCENT = l->accent; ON_ACCENT = l->onAccent; PAPER = l->paper; CARD = l->card;
+	for (const Tint& t : TINTS)
+		if (*t.value && tintValue() == t.value) ACCENT = lookValue() == "-clear" ? t.clear : l->accent == LOOK_COLORS[0].accent ? t.pale : t.dark;
+	lookStamp() = lookValue() + "#" + (ACCENT == l->accent ? "" : tintValue());
 	EDGE = l->line; TAB = l->tab; SLOT = l->slot; DOT = l->dot;
 	PICK = mix(CARD, ACCENT, .14f);
 	TRACK = mix(PAPER, INK, .16f);

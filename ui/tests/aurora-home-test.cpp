@@ -1,6 +1,7 @@
 // Starlight's home screen: the grid's moves, arranging, saving, and the icons read from game files; then both screens
 // drawn to PNG. aurora-home-test <theme assets> <games folder> <out prefix>
 #ifdef HAVE_ZSTD
+#include <cmath>
 #include <zstd.h>
 #endif
 #include <cstring>
@@ -327,6 +328,56 @@ int main(int argc, char** argv)
 			if (rows == 3) { png(name + "-small.png", small); h.drawTop(small, s); png(name + "-small-top.png", small); }
 			for (const Canvas* c : {&top, &bottom}) for (uint32_t q : c->px) if (q >> 24 != 255) { CHECK(!"a hole in the picture"); break; }
 		}
+	}
+	// a colour of your own: words in it are read on the paper and on a card, and words on it too
+	{
+		auto light = [](uint32_t q) { auto one = [&](int s) { const double v = (q >> s & 255) / 255.; return v <= .04045 ? v / 12.92 : std::pow((v + .055) / 1.055, 2.4); }; return .2126 * one(16) + .7152 * one(8) + .0722 * one(0); };
+		auto apart = [&](uint32_t a, uint32_t b) { const double x = light(a), y = light(b); return (std::max(x, y) + .05) / (std::min(x, y) + .05); };
+		for (const Look& l : LOOK_COLORS)
+			for (const Tint& t : TINTS)
+			{
+				tintValue() = t.value; useLook(l.value);
+				const bool good = apart(ACCENT, PAPER) >= 4.5 && apart(ACCENT, ON_ACCENT) >= 4.5;
+				if (!good) std::fprintf(stderr, "colour %s in look %s: %.2f on the paper, %.2f under words\n", t.name, l.value, apart(ACCENT, PAPER), apart(ACCENT, ON_ACCENT));
+				if (*t.value) CHECK(good);
+			}
+		tintValue() = "no such colour"; useLook(""); CHECK(ACCENT == LOOK_COLORS[0].accent);
+		tintValue() = "";
+	}
+	// the one row: the grid's rows come back after it, the order is the same, and it is drawn in every look
+	{
+		const int rows = h.rows();
+		std::vector<std::string> before;
+		for (const Item& i : h.items()) before.push_back(i.key);
+		h.setLine(true);
+		CHECK(h.inLine() && h.selected() >= 0);
+		std::vector<Item> more = items;
+		Picture cover; cover.w = cover.h = 192; cover.px.resize(192 * 192);
+		for (int y = 0; y < 192; y++) for (int x = 0; x < 192; x++) cover.px[y * 192 + x] = std::hypot(x - 96, y - 80) < 46 ? 0xffffd23f : mix(0xff2456c8, 0xff18a88a, y / 192.f);
+		if (more.size() > 1) more[1].icon = cover;
+		Home r(assets);
+		r.setItems(more); r.setLine(true);
+		r.setTools({{"@consoles", "consoles"}, {"@buddies", "buddies"}, {"@friends", "friends"}, {"@settings", "settings"}, {"@plaza", "plaza"}});
+		for (const Look& l : LOOK_COLORS)
+		{
+			useLook(l.value);
+			r.drawTop(top, s); r.drawBottom(bottom);
+			png(out + "row" + (l.value[0] ? l.value : "-aurora") + "-top.png", top); png(out + "row" + (l.value[0] ? l.value : "-aurora") + "-bottom.png", bottom);
+			for (const Canvas* c : {&top, &bottom}) for (uint32_t q : c->px) if (q >> 24 != 255) { CHECK(!"a hole in the picture"); break; }
+		}
+		useLook("");
+		r.key(Key::Right); r.key(Key::Down); CHECK(r.button() >= 0); r.drawBottom(bottom); png(out + "row-down-bottom.png", bottom);
+		CHECK(r.key(Key::A).key[0] == '@'); r.key(Key::Up); CHECK(r.button() < 0);
+		// by touch: a round button, and the way out of a folder
+		CHECK(r.touchDown(320, 372, 60).type == Action::None && r.touchUp(320, 372, 60.1).key == "@friends");
+		r.touchDown(320, 372, 61); CHECK(r.touchUp(320, 372, 61.8).key == "@bar:@friends");
+		h.save(out + "row-order.txt");
+		h.setLine(false);
+		CHECK(h.rows() == rows && !h.inLine());
+		std::vector<std::string> now;
+		for (const Item& i : h.items()) now.push_back(i.key);
+		CHECK(now == before);
+		Home kept(assets); kept.setLine(true); kept.load(out + "row-order.txt"); kept.setItems(items); kept.setLine(false); CHECK(kept.rows() == rows);
 	}
 	// a top screen left as it was is the same as one drawn anew
 	{

@@ -92,9 +92,10 @@ Ear::Heard Ear::listen(const Shell& s, Touch hand, bool launch)
 	else if (launch) { h.tune = tuneFor(s.game()); h.whole = !h.tune.empty(); if (!h.whole) h.click = "open"; }
 	else if (s.page() != page) h.click = home || (page == Shell::Power && hand != Touch::Choose) || hand == Touch::Back ? "back" : opening(s.page());
 	else if (home && g.folder() != folder) h.click = g.folder().empty() ? "back" : "open";
-	else if (aurora::lookName() != look || (home && g.rows() != rows)) h.click = "spin";
+	else if (aurora::lookStamp() != look || (home && g.rows() != rows)) h.click = "spin";
 	else if (home && (g.moving() != carry || g.choosing() != ask)) h.click = hand == Touch::Back ? "back" : "pop";
 	else if (home && g.picking() != pick) h.click = g.picking() ? "app-widgets" : "back";
+	else if (home && g.button() != button) h.click = hand == Touch::None ? "" : "tick";	// (the round buttons under the one row)
 	else if (home && g.selected() != sel) h.click = hand == Touch::None ? "" : "tick";	// (a pad held down runs through them without a sound)
 	else if (s.page() == Shell::Power && s.choice() != choice) h.click = "tick";
 	else if (hand == Touch::Back) h.click = home ? "bump" : "back";
@@ -107,7 +108,7 @@ Ear::Heard Ear::listen(const Shell& s, Touch hand, bool launch)
 	if (still && key != tuned) { h.newTune = true; h.tune = tuneFor(key); tuned = key; }
 	else if (!first && (launch || (page == Shell::Home && !home) || (g.moving() && !carry))) h.newTune = true;
 	first = false;
-	page = s.page(); folder = g.folder(); look = aurora::lookName();
+	page = s.page(); folder = g.folder(); look = aurora::lookStamp(); button = g.button();
 	carry = g.moving(); ask = g.choosing(); pick = g.picking(); sel = g.selected(); rows = g.rows(); choice = s.choice();
 	return h;
 }
