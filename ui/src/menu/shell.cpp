@@ -164,10 +164,10 @@ void Shell::reload()
 	}
 	list.push_back(std::move(files));
 	list.push_back(std::move(set));
-	// Aurora Buddies: its picture is your main buddy, or one of ours while there is none
+	// Starfolks: its picture is your main buddy, or one of ours while there is none
 	{
 		aurora::Item it;
-		it.key = "@buddies"; it.title = "Aurora Buddies";
+		it.key = "@buddies"; it.title = "Starfolks";
 		const std::vector<buddies::Buddy> all = ownBuddies();
 		lookForBadges((int)all.size());
 		buddies::Buddy ours;

@@ -1,4 +1,4 @@
-// Aurora Buddies: how a buddy looks. Every part is drawn here from curves, our own designs, so there are no pictures to
+// Starfolks: how a buddy looks. Every part is drawn here from curves, our own designs, so there are no pictures to
 // load; the same drawings make the face file 3DS games use (res.h), so a game shows what the maker showed.
 #pragma once
 #include <vector>

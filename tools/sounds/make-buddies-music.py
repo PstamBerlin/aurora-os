@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# The music of Aurora Buddies: our own tune, played by a few soft instruments made here, as a loop whose end runs into
+# The music of Starfolks: our own tune, played by a few soft instruments made here, as a loop whose end runs into
 # its beginning. Needs numpy.  make-buddies-music.py OUT.wav
 import sys, wave
 import numpy as np

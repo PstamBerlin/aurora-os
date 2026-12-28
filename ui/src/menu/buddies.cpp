@@ -222,7 +222,7 @@ bool Buddies::save()
 			putBytes(base + "/metadata", none, sizeof none);
 			putBytes(dir + "/gamecoin.dat", coins, sizeof coins);
 		}
-		// how it was before Aurora Buddies first wrote it
+		// how it was before Starfolks first wrote it
 		if (there(games) && !there(games + ".before-buddies")) { const std::vector<uint8_t> was = bytes(games); putBytes(games + ".before-buddies", was.data(), was.size()); }
 		ok = putBytes(games, db.data(), db.size());
 		message = ok ? "Saved" : "Saved here, but the games' folder didn't take it";
@@ -653,7 +653,7 @@ void Buddies::drawTop(aurora::Canvas& c, const aurora::Status& s)
 	}
 	else
 	{
-		art->text(c, art->heavy, "Aurora Buddies", W / 2, 150, 46, INK, 1);
+		art->text(c, art->heavy, "Starfolks", W / 2, 150, 46, INK, 1);
 		art->text(c, art->bold, list.empty() ? "Make yourself, your family and your friends" : std::to_string(list.size()) + (list.size() == 1 ? " buddy" : " buddies"), W / 2, 214, 21, SUB, 1);
 		art->text(c, art->bold, "They can play in your 3DS games too", W / 2, 246, 19, SUB, 1);
 	}

@@ -93,5 +93,5 @@ its licences and source archive, when a PSP or Dreamcast game is first started (
 
 Starlight builds its 3DS core from the published source of **Azahar** (github.com/azahar-emu/azahar,
 GPL-2.0-or-later, itself built on Citra and Lime3DS), with two changes of ours in tools/azahar: gles.patch (OpenGL ES on
-Linux) and buddies.patch (games that ask for a Mii get one of Aurora Buddies), both GPL-2.0-or-later too. The program
+Linux) and buddies.patch (games that ask for a Mii get one of the Starfolks), both GPL-2.0-or-later too. The program
 around it, aurora-play, is Starlight's own (ui/src/play). Thank you, Azahar, Citra and Lime3DS.

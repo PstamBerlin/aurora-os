@@ -1,4 +1,4 @@
-// Aurora Buddies: one buddy (the face, body and name a 3DS keeps for a person) and the file 3DS games read them from,
+// Starfolks: one buddy (the face, body and name a 3DS keeps for a person) and the file 3DS games read them from,
 // CFL_DB.dat in the shared folder F000000B. Nothing is drawn here (face.h) and nothing of the handheld is needed.
 // The layout is the one 3dbrew.org documents ("Mii", "Mii Maker").
 #pragma once

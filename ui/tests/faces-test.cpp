@@ -1,4 +1,4 @@
-// Aurora Buddies' faces for 3DS games: the file made, then opened as the 3DS core opens it (ncch_container.cpp, the
+// Starfolks' faces for 3DS games: the file made, then opened as the 3DS core opens it (ncch_container.cpp, the
 // games' own RomFS code) and every part looked at as a game does. faces-test [file to write it to]
 #include <algorithm>
 #include <cstdio>
@@ -82,6 +82,6 @@ int main(int argc, char** argv)
 			for (int c = 0; c < v; c++) for (int axis = 0; axis < 3; axis++) if (std::abs(pos(c, axis)) > 100) { CHECK(!"inside sensible sizes"); c = v; break; }
 		}
 	}
-	printf("Aurora Buddies' faces for games: %zu bytes, %d parts, at most %d corners: %s\n", res.size(), seen, corners, fails ? "FAILED" : "ok");
+	printf("Starfolks' faces for games: %zu bytes, %d parts, at most %d corners: %s\n", res.size(), seen, corners, fails ? "FAILED" : "ok");
 	return fails != 0;
 }

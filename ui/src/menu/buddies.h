@@ -1,4 +1,4 @@
-// Aurora Buddies: the page where you make little people with your own faces. Saved to the card, and to the file 3DS
+// Starfolks: the page where you make little people with your own faces. Saved to the card, and to the file 3DS
 // games look for them in. The faces are drawn by src/buddies; this is the list, the editor and the saving.
 #pragma once
 #include <memory>

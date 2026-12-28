@@ -22,7 +22,7 @@ for s in ('bubbles', 'moonrise', 'weekend'):
 subprocess.run([sys.executable, os.path.join(HERE, 'tunes.py'), work], check=True)
 subprocess.run([sys.executable, BUDDIES, f'{work}/buddies.wav'], check=True)
 if any(p.wait() for p in run): sys.exit('a song failed')
-# (Aurora Buddies' tune is made at 24 kHz, and louder than the others)
+# (Starfolks' tune is made at 24 kHz, and louder than the others)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{work}/buddies.wav', '-af', 'volume=-3dB', '-ar', '48000', f'{work}/buddies48.wav'], check=True)
 shutil.rmtree(OUT, ignore_errors=True)
 songs = [(f'{work}/{src}.wav', f'{OUT}/{name}.wav') for src, name in

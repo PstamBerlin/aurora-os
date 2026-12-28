@@ -1,4 +1,4 @@
-// Aurora Buddies in 3DS games. A game draws a person from a file of face parts that belongs to a real 3DS's system
+// Starfolks in 3DS games. A game draws a person from a file of face parts that belongs to a real 3DS's system
 // software; the 3DS core here has only an empty one, so faces there are blank. This makes one of our own designs instead,
 // from the drawings of face.cpp: the eyes and mouths as small pictures, heads and hair as shapes. Nothing of Nintendo's
 // is in it. The layout is the one documented by the open replacement (github.com/B3n30/citra_system_archives).

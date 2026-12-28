@@ -1,4 +1,4 @@
-// Aurora Buddies' file: what 3DS games read, written and read back. buddy-test
+// Starfolks' file: what 3DS games read, written and read back. buddy-test
 #include <algorithm>
 #include <cstdio>
 #include <cstring>

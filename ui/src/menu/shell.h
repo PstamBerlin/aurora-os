@@ -41,7 +41,7 @@ public:
 	Bluetooth& bluetooth() { return blue; }
 	Mail& mail() { return post; }
 	Buddies& buddies() { return people; }
-	bool singing() const { return at == People || (at == Power && before == People); }	// Aurora Buddies has music
+	bool singing() const { return at == People || (at == Power && before == People); }	// Starfolks has music
 	std::string music() const;	// Settings' choice of song, a value of aurora::MUSIC
 	bool lively() const { return at == People; }	// something moves by itself: draw often
 	void animate(bool on) { grid.animate(on); }	// the home screen hops and glides (off: all in its place at once)

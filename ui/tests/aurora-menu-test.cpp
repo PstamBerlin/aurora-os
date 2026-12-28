@@ -581,7 +581,7 @@ int main(int argc, char** argv)
 		CHECK(m.view() == menu::Mail::Setup && !there("/mail-account"));
 		press(sh, Key::B); CHECK(sh.page() == Shell::Home);
 	}
-	// Aurora Buddies: made with buttons and with a finger, saved to our folder and to where the 3DS core looks for them
+	// Starfolks: made with buttons and with a finger, saved to our folder and to where the 3DS core looks for them
 	{
 		put("/data/aurora-play/launch", "");
 		Shell sh(sys, assets, { root + "/data/roms/nds" });

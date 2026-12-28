@@ -180,7 +180,7 @@ tests/fake-core.so: tests/fake-core.cpp third_party/libretro.h
 tests/play-test: tests/play-test.cpp $(OBJ_DIR)/src/play/core.o $(OBJ_DIR)/src/play/menu.o src/play/core.h src/play/menu.h src/play/picture.h src/play/sound.h pause/aurora_glass.h tests/fake-core.so
 	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/play-test.cpp $(filter %.o,$^) $(UI_LIBS) -ldl
 
-# Aurora Buddies' file: the records games read, and the order the parts are offered in
+# Starfolks' file: the records games read, and the order the parts are offered in
 tests/buddy-test: tests/buddy-test.cpp src/buddies/buddy.cpp src/buddies/buddy.h
 	$(CXX) $(CXXFLAGS) -o $@ tests/buddy-test.cpp src/buddies/buddy.cpp
 
