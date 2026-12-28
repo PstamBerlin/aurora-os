@@ -48,7 +48,7 @@ diff -ru a/src/citra_libretro/citra_libretro.cpp b/src/citra_libretro/citra_libr
 diff -ru a/src/video_core/renderer_opengl/gl_driver.cpp b/src/video_core/renderer_opengl/gl_driver.cpp
 --- a/src/video_core/renderer_opengl/gl_driver.cpp
 +++ b/src/video_core/renderer_opengl/gl_driver.cpp
-@@ -177,7 +177,10 @@
+@@ -177,7 +177,14 @@
      nv_fragment_shader_interlock = GLAD_GL_NV_fragment_shader_interlock;
      intel_fragment_shader_ordering = GLAD_GL_INTEL_fragment_shader_ordering;
      blend_minmax_factor = GLAD_GL_AMD_blend_minmax_factor || GLAD_GL_NV_blend_minmax_factor;
@@ -59,18 +59,20 @@ diff -ru a/src/video_core/renderer_opengl/gl_driver.cpp b/src/video_core/rendere
 +                   glad_glDrawRangeElementsBaseVertex);
  }
  
++bool Driver::HasGeometryShaders() const {
++    return !is_gles || GLAD_GL_ES_VERSION_3_2;
++}
++
  void Driver::FindBugs() {
 diff -ru a/src/video_core/renderer_opengl/gl_driver.h b/src/video_core/renderer_opengl/gl_driver.h
 --- a/src/video_core/renderer_opengl/gl_driver.h
 +++ b/src/video_core/renderer_opengl/gl_driver.h
-@@ -79,6 +79,11 @@
+@@ -79,6 +79,9 @@
          return is_suitable;
      }
  
 +    /// Returns true if there are geometry shaders: not in OpenGL ES 3.1 (Aurora OS)
-+    bool HasGeometryShaders() const {
-+        return !is_gles || GLAD_GL_ES_VERSION_3_2;
-+    }
++    bool HasGeometryShaders() const;
 +
      /// Returns true if the implementation supports ARB_buffer_storage
      bool HasArbBufferStorage() const {
