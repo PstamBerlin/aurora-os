@@ -10,7 +10,7 @@ namespace buddies {
 
 std::vector<uint8_t> faceParts();		// CFL_Res.dat
 std::vector<uint8_t> facePackage();		// the same as the system file (NCCH) the core opens it from
-const int REVISION = 2;				// one more with every change to what is drawn, so consoles make theirs again
+const int REVISION = 3;				// one more with every change to what is drawn, so consoles make theirs again
 int packageRevision(const std::vector<uint8_t>& start);	// from its first 0x200 bytes; 0: not made here
 
 }
