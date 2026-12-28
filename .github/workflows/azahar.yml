@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   push:
     paths: [tools/azahar/**, .github/workflows/azahar.yml, ui/src/play/**, ui/tests/3ds/**, ui/tests/play-3ds.py]
+permissions:
+  contents: read
 jobs:
   core:
     runs-on: ubuntu-24.04-arm
@@ -33,9 +35,33 @@ jobs:
               libegl-mesa0 libgl1-mesa-dri python3-pil
           make -j"$(nproc)" -C ui aurora-play CXXFLAGS="-O2 -Wextra -Wno-unused-parameter -Wno-missing-field-initializers"
       - name: Play
-        run: python3 ui/tests/play-3ds.py ui/aurora-play core/azahar_libretro.so pictures
+        run: |
+          mkdir -p pictures
+          python3 ui/tests/play-3ds.py ui/aurora-play core/azahar_libretro.so pictures 2>&1 | tee log.txt; r=${PIPESTATUS[0]}
+          cp log.txt pictures/ && exit $r
+        shell: bash
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: play-pictures
-          path: pictures/*.png
+          path: |
+            pictures/*.png
+            pictures/log.txt
+  # the pictures on a branch with nothing else on it, to be looked at without signing in. A job of its own: only this
+  # one may write to the repository, and it runs nothing of the code
+  show:
+    needs: core
+    if: always() && github.event_name == 'push'
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: play-pictures
+          path: pictures
+      - run: |
+          cd pictures
+          git init -q -b play-pictures
+          git add . && git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "3DS player: pictures of ${GITHUB_SHA::8}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" play-pictures
