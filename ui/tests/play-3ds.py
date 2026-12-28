@@ -27,9 +27,9 @@ def check(ok, what):
         bad.append(what)
 
 
-def run(game, todo, size=(W, H), look=""):
+def run(game, todo, size=(W, H), look="", more={}):
     env = dict(os.environ, AURORA_THEME=str(HERE.parent.parent / "system/rootfs/usr/share/banana/themes/aurora"),
-               AURORA_LOOK=look, AURORA_ROOT="/nonexistent")
+               AURORA_LOOK=look, AURORA_ROOT="/nonexistent", **more)
     began = time.time()
     r = subprocess.run([PLAY, "--data", OUT / "data", "--bare", "%dx%d" % size, "--pictures", OUT, "--do", todo, CORE, HERE / "3ds" / game],
                        env=env, capture_output=True, text=True, timeout=600, stdin=subprocess.DEVNULL)
@@ -58,7 +58,7 @@ def square(im, i):
     return up(im, 42 + i % 7 * 52, 42 + i // 7 * 52)
 
 
-def bar(im):  # how far the bar along the foot has grown
+def bar(im):  # how far the bar along the foot has grown (after 400 it starts over)
     return next((x for x in range(400) if not close(up(im, x, 233), DOT)), 400)
 
 
@@ -76,6 +76,7 @@ log = run("aurora-test.3dsx", "; ".join(steps))
 
 im = shot("start")
 check(close(im.getpixel((W // 2, 20)), (0, 0, 0)) and close(up(im, 390, 10), (24, 20, 44)), "the upper screen whole, with bars")
+check(all(im.getpixel((x, H)) == im.getpixel((x, H + 1)) for x in (30, 100, 200)), "nothing of the upper screen at the lower one's edge")
 check(all(close(square(im, i), OFF) for i in range(14)), "nothing is held at the start")
 check(close(up(im, 200, 170), OFF), "the first start: no file on its SD card yet")
 for i, n in enumerate(NAMES):
@@ -86,9 +87,9 @@ check(close(low(shot("touch"), 160, 60), DOT) and not close(low(shot("touch"), 6
 check(close(up(shot("stick"), 130, 170), DOT), "the left stick to the right")
 check(close(up(shot("cstick"), 300, 200), DOT), "the right stick down")
 a, b, c = (bar(shot(n)) for n in ("before", "later", "loaded"))
-check(a > 50 and b >= a + 50 and a - 4 <= c <= a + 12, f"a save loaded puts the game back ({a}, {b}, {c})")
+check((b - a) % 400 >= 50 and (c - a + 4) % 400 <= 16, f"a save loaded puts the game back ({a}, {b}, {c})")
 check(shot("menu").getpixel((W // 2, 20)) != (0, 0, 0) and shot("menu").tobytes() != shot("menu-flying").tobytes(), "the menu flies in over the game")
-check(bar(shot("after")) < b, "and the game waited meanwhile")
+check((bar(shot("after")) - c) % 400 <= 45, "and the game waited meanwhile")
 check("saved in slot 1" in log, "the save's size and time are said")
 
 run("aurora-test.3dsx", "150 wait; shot second; menu; 60 wait; key Down; key A; 60 wait; key Down; key Down; key A; key Down; key A; "
@@ -102,5 +103,10 @@ for n in ("blocks-1", "blocks-3"):
     im = shot(n)
     check(len(set(im.crop((0, 0, W, H)).resize((128, 96)).getdata())) > 20, f"{n}: a picture, not one colour")
 run("Blocks 3DS.3dsx", "240 wait; shot small-blocks; menu; 70 wait; shot small-menu", (640, 480), "-night")
+# only what the console's Mali-G52 can do with Mesa's Panfrost: OpenGL ES 3.1, no geometry shaders
+run("Blocks 3DS.3dsx", "240 wait; shot chip-1; 60 stick 0 -1; shot chip-2", (640, 480),
+    more={"MESA_GLES_VERSION_OVERRIDE": "3.1", "MESA_EXTENSION_OVERRIDE": "-GL_EXT_geometry_shader -GL_OES_geometry_shader -GL_EXT_tessellation_shader -GL_OES_tessellation_shader"})
+im = shot("chip-1")
+check(len(set(im.resize((160, 240)).crop((0, 0, 160, 120)).getdata())) > 20, "a whole game with no more than the console's graphics chip can do")
 print(f"{len(bad)} checks failed" if bad else "all checks passed")
 sys.exit(bool(bad))

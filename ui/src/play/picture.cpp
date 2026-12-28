@@ -61,13 +61,14 @@ static const char* const PIXELS = R"(#version 300 es
 precision highp float;
 uniform sampler2D picture;
 uniform vec4 size;	// the picture's, and how many panel pixels one of its pixels covers
+uniform vec4 edges;	// the first and last place in it that is this screen's (the other one is right beside it)
 in vec2 at;
 out vec4 color;
 void main()
 {
 	vec2 p = at * size.xy, whole = floor(p) + 0.5;
 	vec2 near = clamp((p - whole) * size.zw, -0.5, 0.5);
-	color = vec4(texture(picture, (whole + near) / size.xy).rgb, 1.0);
+	color = vec4(texture(picture, clamp((whole + near) / size.xy, edges.xy, edges.zw)).rgb, 1.0);
 })";
 
 static unsigned compiled(unsigned kind, const char* text, std::string& err)
@@ -96,7 +97,7 @@ bool Picture::open(std::string& err)
 	int ok = 0;
 	glGetProgramiv(program, GL_LINK_STATUS, &ok);
 	if (!ok) { err = "the picture's shader doesn't link"; return false; }
-	uFrom = glGetUniformLocation(program, "from"); uTo = glGetUniformLocation(program, "to"); uSize = glGetUniformLocation(program, "size");
+	uFrom = glGetUniformLocation(program, "from"); uTo = glGetUniformLocation(program, "to"); uSize = glGetUniformLocation(program, "size"); uEdges = glGetUniformLocation(program, "edges");
 	glGenVertexArrays(1, &corners);	// (no arrays in it: the four corners come from their numbers)
 	return true;
 }
@@ -152,6 +153,8 @@ void Picture::draw(unsigned tex, const Spot& a, const Spot& b, int w, int h, boo
 	else glUniform4f(uFrom, a.x, 1 - a.y - a.h, a.w, a.h);
 	glUniform4f(uTo, b.x / w * 2 - 1, 1 - (b.y + b.h) / h * 2, b.w / w * 2, b.h / h * 2);
 	glUniform4f(uSize, (float)tw, (float)th, std::max(1.f, b.w / (a.w * tw)), std::max(1.f, b.h / (a.h * th)));
+	const float half = .5f / tw, tall = .5f / th, y = upsideDown ? a.y : 1 - a.y - a.h;
+	glUniform4f(uEdges, a.x + half, y + tall, a.x + a.w - half, y + a.h - tall);
 	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
 

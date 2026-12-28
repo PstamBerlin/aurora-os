@@ -55,7 +55,7 @@ public:
 private:
 	unsigned program = 0, corners = 0, texture = 0, depth = 0, frame = 0, page[2] = { 0, 0 };
 	int W = 0, H = 0, pageW = 0, pageH = 0;
-	int uFrom = -1, uTo = -1, uSize = -1;
+	int uFrom = -1, uTo = -1, uSize = -1, uEdges = -1;
 	void draw(unsigned tex, const Spot& from, const Spot& to, int w, int h, bool upsideDown, int tw, int th);
 };
 

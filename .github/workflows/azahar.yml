@@ -36,7 +36,7 @@ jobs:
           make -j"$(nproc)" -C ui aurora-play CXXFLAGS="-O2 -Wextra -Wno-unused-parameter -Wno-missing-field-initializers"
       - name: Play
         run: |
-          mkdir -p pictures
+          mkdir -p pictures; set +e
           python3 ui/tests/play-3ds.py ui/aurora-play core/azahar_libretro.so pictures 2>&1 | tee log.txt; r=${PIPESTATUS[0]}
           cp log.txt pictures/ && exit $r
         shell: bash

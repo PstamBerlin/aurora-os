@@ -12,6 +12,7 @@
 #include <ctime>
 #include <deque>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <sstream>
 #include <sys/stat.h>
@@ -184,6 +185,10 @@ int main(int argc, char** argv)
 	if (bare.empty()) { hands.open(touch, env("AURORA_STICKS", "2") != "1"); buttons.open(touch); }
 
 	const auto setting = [&](const std::string& k) { return menu::getConf(conf, k, ""); };
+	// what Azahar is told besides its own choices (--set comes before them): the right stick is the game's and not a
+	// pointer over the lower screen, and the quick way for shaders, which this graphics chip needs
+	for (const auto& o : std::map<std::string, std::string>{ { "citra_graphics_api", "OpenGL" }, { "citra_analog_function", "c_stick" },
+		{ "citra_use_hw_shader", "enabled" }, { "citra_shaders_accurate_mul", "disabled" } }) core.options.insert(o);
 	core.options["citra_resolution_factor"] = setting("sharp") == "2" ? "2" : "1";
 	core.host.target = [&] { return (uintptr_t)view.target(); };
 	core.host.gl = [](const char* n) { return (void*)eglGetProcAddress(n); };
