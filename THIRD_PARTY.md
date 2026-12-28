@@ -93,4 +93,5 @@ its licences and source archive, when a PSP or Dreamcast game is first started (
 
 Aurora OS builds its own 3DS core (tools/azahar/build.sh) from the source archive of **Peel 3DS** by ievy3
 (github.com/ievy3/Peel, GPL-3.0-or-later): Azahar (GPL-2.0-or-later) with Peel's speed patches and
-profile-guided optimisation. Thank you.
+profile-guided optimisation. One change of ours (tools/azahar/buddies.patch, GPL-2.0-or-later): games that ask for a Mii
+get one of Aurora Buddies. Thank you.

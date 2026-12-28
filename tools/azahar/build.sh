@@ -17,5 +17,10 @@ cp -a "$W/peel/standalone" "$W/peel/test-device"
 bash "$W/peel/tools/setup-ubuntu.sh" cmake ninja-build
 # the script builds the Vulkan core after the OpenGL one, in a last "( ... )" of its own: left out
 sed -i '/^($/,$d' "$W/peel/standalone/state/build-core.sh"
+# our own change, after the checks that Peel's patched source is as Peel published it: games get a buddy of Aurora
+# Buddies where they ask for a Mii
+P=$(cd "$(dirname "$0")" && pwd)/buddies.patch
+sed -i "/^# Use the fixed c0211c build time/i patch --batch --fuzz=0 -p1 < '$P'" "$W/peel/standalone/state/build-core.sh"
+grep -q buddies.patch "$W/peel/standalone/state/build-core.sh"
 PEEL_PGO=1 bash "$W/peel/standalone/state/build-core.sh" "$W/peel" "$W/out"
 cp "$W/out/azahar_libretro.so" "$W/azahar_libretro.so"

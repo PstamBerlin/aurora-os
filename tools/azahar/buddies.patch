@@ -1,0 +1,19 @@
+--- a/src/core/frontend/applets/mii_selector.cpp
++++ b/src/core/frontend/applets/mii_selector.cpp
+@@ -54,7 +54,15 @@
+ 
+ void DefaultMiiSelector::Setup(const Frontend::MiiSelectorConfig& config) {
+     MiiSelector::Setup(config);
+-    Finalize(0, HLE::Applets::MiiSelector::GetStandardMiiResult().selected_mii_data);
++    // Aurora OS: a libretro core has no window to choose in. The one the game had before, or the first
++    // (the owner's own in Aurora Buddies); the built-in one only where there are none.
++    const auto miis = LoadMiis();
++    if (miis.empty()) {
++        Finalize(0, HLE::Applets::MiiSelector::GetStandardMiiResult().selected_mii_data);
++        return;
++    }
++    const std::size_t last = config.initially_selected_mii_index;
++    Finalize(0, miis[last < miis.size() ? last : 0]);
+ }
+ 
+ } // namespace Frontend
