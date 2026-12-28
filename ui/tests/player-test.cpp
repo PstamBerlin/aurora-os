@@ -1,0 +1,178 @@
+// The menu's music, tunes and clicks: files packed and plain, a song that goes round without a gap, day and evening
+// changing over in step, room made for a tune, and a game that starts finds the device closed. With a made-up ALSA
+// (tests/fake-alsa).  player-test <theme's music folder> <out folder>
+#include <algorithm>
+#include <cstdio>
+#include <dirent.h>
+#include <fstream>
+#include "../src/menu/player.cpp"
+using namespace menu;
+
+static int fails = 0;
+#define CHECK(x) do { if (!(x)) { printf("FAIL line %d: %s\n", __LINE__, #x); fails++; } } while (0)
+
+static void wav(const std::string& path, const std::vector<int16_t>& s, int ch = 1, int rate = RATE)
+{
+	std::ofstream f(path, std::ios::binary);
+	auto n = [&](uint32_t v, int k) { for (int i = 0; i < k; i++) f.put((char)(v >> (8 * i))); };
+	f << "RIFF"; n(36 + (uint32_t)s.size() * 2, 4); f << "WAVEfmt "; n(16, 4); n(1, 2); n((uint32_t)ch, 2); n((uint32_t)rate, 4); n((uint32_t)(rate * 2 * ch), 4); n((uint32_t)(2 * ch), 2); n(16, 2);
+	f << "data"; n((uint32_t)s.size() * 2, 4);
+	for (int16_t v : s) n((uint16_t)v, 2);
+}
+static std::vector<int16_t> play(Mixer& m, int frames) { std::vector<int16_t> o((size_t)frames * 2); m.render(o.data(), frames); return o; }
+static int top(const std::vector<int16_t>& v, size_t from = 0) { int t = 0; for (size_t i = from; i < v.size(); i++) t = std::max(t, std::abs((int)v[i])); return t; }
+static std::vector<int16_t> heard() { std::lock_guard<std::mutex> l(fake::m); return fake::heard; }
+static void forget() { std::lock_guard<std::mutex> l(fake::m); fake::heard.clear(); }
+template <class F> static bool soon(F f) { for (int i = 0; i < 3000; i++) { if (f()) return true; std::this_thread::sleep_for(std::chrono::milliseconds(1)); } return false; }
+static bool endsSilent() { const auto h = heard(); return h.size() > 9600 && !top(h, h.size() - 9600); }
+
+int main(int argc, char** argv)
+{
+	const std::string music = argc > 1 ? argv[1] : "", dir = argc > 2 ? argv[2] : ".";
+
+	// the files that are shipped: all can be read, songs are stereo and go round without a step, and nothing is too loud
+	const auto day = readClip(music + "/home.wav"), evening = readClip(music + "/evening.wav");
+	CHECK(day && evening && day->channels == 2 && day->frames == 64u * RATE && evening->frames == day->frames && !day->packed.empty());
+	for (const char* n : { "home", "evening", "plaza", "buddies" })
+	{
+		const auto c = readClip(music + "/" + n + ".wav");
+		CHECK(c != nullptr);
+		if (!c) continue;
+		Reader r(c);
+		float l = 0, x = 0, was = 0, start = 0, most = 0, usual = 0;
+		for (size_t i = 0; !r.done(); i++) { r.next(l, x); if (!i) start = l; else usual += std::abs(l - was); most = std::max(most, std::abs(l)); was = l; }
+		usual /= (float)c->frames;
+		CHECK(std::abs(start - was) < 12 * usual + 60 && most > 3000 && most < 32000);
+	}
+	int found = 0;
+	for (const char* sub : { "/tunes", "/clicks" })
+		if (DIR* d = opendir((music + sub).c_str()))
+		{
+			while (dirent* e = readdir(d))
+			{
+				if (e->d_name[0] == '.') continue;
+				const auto c = readClip(music + sub + "/" + e->d_name);
+				found++;
+				if (!c || c->frames > 4u * RATE) { printf("%s\n", e->d_name); CHECK(!"a sound that can't be read, or is too long"); continue; }
+				Reader r(c);
+				float l = 0, x = 0, most = 0;
+				while (!r.done()) { r.next(l, x); most = std::max(most, std::abs(l)); }
+				if (most < 300 || most > 24000 || std::abs(l) > 200) { printf("%s: %.0f, ends at %.0f\n", e->d_name, most, l); CHECK(!"too soft, too loud, or cut off"); }
+			}
+			closedir(d);
+		}
+	CHECK(found >= 60);
+	// broken files are no sound, and no crash
+	{
+		std::ifstream f(music + "/clicks/pop.wav", std::ios::binary);
+		const std::string good(std::istreambuf_iterator<char>(f), {});
+		int read = 0;
+		for (size_t cut = 0; cut < good.size(); cut += 1 + good.size() / 300)
+		{
+			std::ofstream(dir + "/cut.wav", std::ios::binary) << good.substr(0, cut);
+			if (const auto c = readClip(dir + "/cut.wav")) { read++; Reader r(c); float a, b; while (!r.done()) r.next(a, b); }
+		}
+		for (size_t at = 0; at < 60 && at < good.size(); at++)
+			for (int v : { 0, 255, 0x80 })
+			{
+				std::string bad = good; bad[at] = (char)v;
+				std::ofstream(dir + "/cut.wav", std::ios::binary) << bad;
+				if (const auto c = readClip(dir + "/cut.wav")) { read++; Reader r(c); float a, b; while (!r.done()) r.next(a, b); }
+			}
+		CHECK(read > 0 && !readClip(dir + "/none.wav"));
+	}
+
+	// a song: a slow line, so every sample says where it is
+	auto line = [](size_t n, int low) { std::vector<int16_t> v(n); for (size_t i = 0; i < n; i++) v[i] = (int16_t)(low + (int)(i * 4000 / n)); return v; };
+	wav(dir + "/a.wav", line(50000, 8000)); wav(dir + "/b.wav", line(50000, 8000)); wav(dir + "/c.wav", line(30000, 100));
+	const auto a = readClip(dir + "/a.wav"), b = readClip(dir + "/b.wav"), c = readClip(dir + "/c.wav");
+	{
+		Mixer m;
+		CHECK(!m.sounding() && !top(play(m, 1000)));
+		m.song(a);
+		std::vector<int16_t> o = play(m, 200000);
+		// softly in, then steady, round and round, on both sides
+		CHECK(o[2] < 20 && top(o) <= 12000 * .8f + 2);
+		size_t bad = 0;
+		for (size_t i = 100000; i < 200000; i++) { const float want = (8000 + (float)((i % 50000) * 4000 / 50000)) * .8f; if (i % 50000 > 60 && std::abs(o[2 * i] - want) > 12) bad++; if (o[2 * i] != o[2 * i + 1]) bad++; }
+		CHECK(!bad);
+		// the other mix of it: at the same place all the way, so the sum never leaves the line
+		m.song(b); o = play(m, 100000); bad = 0;
+		for (size_t i = 0; i < 100000; i++) if (i % 50000 > 60 && std::abs(o[2 * i] - (8000 + (float)((i % 50000) * 4000 / 50000)) * .8f) > 25) bad++;
+		CHECK(!bad);
+		m.song(b); CHECK(play(m, 100)[150] > 6000);	// (asked again: it plays on)
+		// behind a page it is softer, and back again
+		m.away(true); o = play(m, 48000); CHECK(top(o, 90000) < 12000 * .56f);
+		m.away(false); o = play(m, 96000); CHECK(top(o, 150000) > 12000 * .75f);
+		// a tune: after its moment, with room made for it, then the song is back
+		wav(dir + "/t.wav", std::vector<int16_t>(60000, 0)); m.tune(readClip(dir + "/t.wav"), .24f);
+		o = play(m, 11000); CHECK(o[2 * 5000] > 6000);
+		o = play(m, 30000); CHECK(o[2 * 25000] < 3000 && o[2 * 25000] > 1000);
+		o = play(m, 96000); CHECK(o[2 * 95000] > 6000);
+		// changed its mind before the moment was over: nothing of the first is heard
+		m.song(nullptr); play(m, 96000); CHECK(!m.sounding());
+		wav(dir + "/loud.wav", std::vector<int16_t>(9600, 5000)); wav(dir + "/other.wav", std::vector<int16_t>(9600, 700));
+		m.tune(readClip(dir + "/loud.wav"), .24f); play(m, 5000); m.tune(readClip(dir + "/other.wav"), .24f);
+		o = play(m, 30000); CHECK(top(o) == 700 && !m.sounding());
+		// clicks ring over each other; seven at once are six; too much is held at the top, never wrapped round
+		for (int i = 0; i < 2; i++) m.click(readClip(dir + "/loud.wav"));
+		o = play(m, 100); CHECK(o[50] == 10000);
+		for (int i = 0; i < 9; i++) m.click(readClip(dir + "/loud.wav"));
+		o = play(m, 100); CHECK(o[50] == 30000);
+		for (int i = 0; i < 9; i++) { wav(dir + "/most.wav", std::vector<int16_t>(960, 30000)); m.click(readClip(dir + "/most.wav")); }
+		o = play(m, 100); CHECK(*std::min_element(o.begin(), o.end()) >= 0 && top(o) == 32767);
+		// quiet, and off
+		play(m, 20000); m.clicks = .4f; m.click(readClip(dir + "/loud.wav")); CHECK(play(m, 10)[4] == 2000);
+		play(m, 20000); m.clicks = 0; m.click(readClip(dir + "/loud.wav")); m.tune(readClip(dir + "/loud.wav"), 0); CHECK(!m.sounding());
+		// a game: all gone within a third of a second
+		m.clicks = 1; m.song(a); m.click(readClip(dir + "/loud.wav")); play(m, 4000); m.hush(); play(m, 15000); CHECK(!m.sounding());
+		(void)c;
+	}
+	// how long the mixing takes here
+	{
+		Mixer m;
+		m.song(day); play(m, 480); m.song(evening);
+		for (int i = 0; i < 6; i++) m.click(readClip(music + "/clicks/start.wav"));
+		m.tune(readClip(music + "/tunes/ocarina-1.wav"), 0);
+		const auto t = std::chrono::steady_clock::now();
+		play(m, RATE);
+		printf("mixing: %.1f ms for a second of sound, all at once\n", std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count());
+	}
+
+	// the player on a device
+	mkdir((dir + "/clicks").c_str(), 0755); mkdir((dir + "/tunes").c_str(), 0755);
+	wav(dir + "/clicks/pop.wav", std::vector<int16_t>(960, 9000));
+	wav(dir + "/tunes/x.wav", std::vector<int16_t>(4800, 4000));
+	{
+		Player p(dir);
+		std::this_thread::sleep_for(std::chrono::milliseconds(30));
+		CHECK(fake::opened == 0);	// (not asked for before there is something to play)
+		p.song("a"); p.song("a");
+		CHECK(soon([] { return heard().size() > 200000; }) && fake::opened == 1 && top(heard()) > 9000);
+		forget(); p.click("pop"); p.click("nothing");
+		CHECK(soon([] { return top(heard()) > 15000; }));
+		CHECK(p.has("x") && !p.has("y"));
+		p.song(""); CHECK(soon(endsSilent));
+		forget(); p.tune("x"); CHECK(soon([] { return top(heard()) == 4000; }));
+		// a game: closed when release() returns, though a song was playing, and it stays closed
+		p.song("a"); forget(); CHECK(soon([] { return top(heard()) > 5000; }));
+		p.release(); CHECK(fake::open == 0);
+		std::this_thread::sleep_for(std::chrono::milliseconds(60)); CHECK(fake::open == 0);
+		// after it the same song again
+		forget(); p.song("a"); CHECK(soon([] { return top(heard()) > 5000; }));
+		p.release();
+		// a song asked for just before the game doesn't open the device under it
+		p.song("b"); p.release(); std::this_thread::sleep_for(std::chrono::milliseconds(60)); CHECK(fake::open == 0);
+		// a device that can't be opened isn't asked for all the time, and release() doesn't wait for it
+		fake::refuse = true; p.song("a"); p.click("pop");
+		std::this_thread::sleep_for(std::chrono::milliseconds(300));
+		CHECK(fake::refused >= 1 && fake::refused <= 2);
+		const auto t = std::chrono::steady_clock::now();
+		p.release(); CHECK(std::chrono::steady_clock::now() - t < std::chrono::milliseconds(500));
+		fake::refuse = false;
+		p.song("missing"); p.click("pop"); CHECK(soon([] { return fake::open == 1; }));	// (not there: no harm)
+	}
+	CHECK(fake::open == 0);
+	printf(fails ? "%d checks failed\n" : "the menu's music and clicks: ok\n", fails);
+	return fails ? 1 : 0;
+}

@@ -7,6 +7,7 @@
 #include <fstream>
 #include <sys/stat.h>
 #include <unistd.h>
+#include "../src/menu/ear.h"
 #include "../src/menu/shell.h"
 #include "../src/aurora/draw.h"
 #define STB_IMAGE_IMPLEMENTATION
@@ -229,6 +230,53 @@ int main(int argc, char** argv)
 
 	double now = 0;
 	{
+		// what the menu sounds like
+		Shell sh(sys, assets, { root + "/data/roms/nds" });
+		menu::Ear ear;
+		using menu::Touch;
+		auto after = [&](Key k, Touch t) { sh.key(k); return ear.listen(sh, t, false); };
+		menu::Ear::Heard h = ear.listen(sh, Touch::None, false);
+		CHECK(h.click.empty() && !h.newTune);	// nothing by itself
+		h = ear.listen(sh, Touch::None, false); CHECK(h.click.empty() && !h.newTune);
+		// a step: a note, and the tune of the tile that is chosen now
+		h = after(Key::Down, Touch::Key);
+		CHECK(!h.click.compare(0, 4, "move") && h.newTune && sh.home().chosen() && h.tune == menu::tuneFor(sh.home().chosen()->key));
+		// at the edge nothing moves: a soft bump, and the tune isn't played again
+		for (int i = 0; i < 20; i++) sh.key(Key::Left);
+		ear.listen(sh, Touch::None, false);
+		h = after(Key::Left, Touch::Key); CHECK(h.click == "bump" && !h.newTune);
+		h = after(Key::B, Touch::Back); CHECK(h.click == "bump");
+		// a page: it opens, the tune ends, the song goes behind it; its own steps; and back
+		sh.start(); h = ear.listen(sh, Touch::Key, false); CHECK(h.click == "open" && h.newTune && h.tune.empty());
+		h = after(Key::Up, Touch::Key); CHECK(!h.click.compare(0, 4, "move"));
+		h = after(Key::B, Touch::Back); CHECK(h.click == "back" && !h.newTune);
+		// a tile picked up and put down
+		h = after(Key::Y, Touch::Key); if (sh.home().moving()) { CHECK(h.click == "pop"); h = after(Key::B, Touch::Back); CHECK(h.click == "back"); }
+		// a game starts
+		h = ear.listen(sh, Touch::Choose, true); CHECK(h.click == "open" && h.newTune && h.tune.empty());
+		// the songs
+		CHECK(menu::songFor(sh, "auto", "", 0) == "home" && menu::songFor(sh, "auto", "-clear", 0) == "home" && menu::songFor(sh, "auto", "-cozy", 0) == "evening" && menu::songFor(sh, "auto", "-night", 9) == "evening");
+		CHECK(menu::songFor(sh, "plaza", "-cozy", 0) == "plaza" && menu::songFor(sh, "off", "", 0).empty() && menu::songFor(sh, "auto", "", 301).empty());
+		// tunes: every one that can be asked for is there; the same game has the same one wherever it is
+		auto there = [&](const std::string& t) { return access((assets + "/music/tunes/" + t + ".wav").c_str(), R_OK) == 0; };
+		for (const auto& i : sh.home().items()) if (!i.key.empty() && i.key != "@power") CHECK(there(menu::tuneFor(i.key)));
+		for (const char* g : { "/usr/share/aurora/games/Blocks.nds", "/x/Blocks 3D.nds", "/x/Desk.nds", "/x/Little One.nds", "/x/Little One 2.nds", "/x/Moon & Bloop.nds" }) { const std::string t = menu::tuneFor(g); CHECK(there(t) && t.find('-') == std::string::npos); }
+		std::set<std::string> kinds, all;
+		for (const char* id : { "nds", "3ds", "gb", "gba", "psp", "n64", "ports" })
+			for (int i = 0; i < 60; i++)
+			{
+				const std::string t = menu::tuneFor(std::string("/data/roms/") + id + "/Game " + std::to_string(i) + ".zip");
+				CHECK(there(t));
+				kinds.insert(t.substr(0, t.find('-'))); all.insert(t);
+			}
+		CHECK(kinds.size() == 5 && all.size() == 40);
+		CHECK(menu::tuneFor("/data/roms/nds/A Game.nds") == menu::tuneFor("/run/sd2/roms/nds/A Game.nds") && menu::tuneFor("/data/roms/nds/日本.nds").size() > 3);
+		CHECK(menu::tuneFor("").empty() && menu::tuneFor("dir:My own").empty() && menu::tuneFor("@power").empty());
+		// and every click
+		for (const char* c : { "move0", "move1", "move2", "move3", "move4", "move5", "move6", "tick", "pop", "open", "back", "spin", "bump", "start" }) CHECK(access((assets + "/music/clicks/" + c + ".wav").c_str(), R_OK) == 0);
+	}
+
+	{
 		Shell sh(sys, assets, { root + "/data/roms/nds" });
 		CHECK(sh.home().items().size() == 6);	// two games, Files, Settings, Buddies, Consoles
 		CHECK(sh.key(Key::A) == Do::Launch && sh.game() == root + "/data/roms/nds/Apple.3dsx");
@@ -262,14 +310,18 @@ int main(int argc, char** argv)
 		// the clock's time zone, the menu's sounds and the look: each press goes on to the next one, kept in settings.conf
 		press(sh, Key::Right); press(sh, Key::A);	// Time zone
 		CHECK(read("/data/banana/settings.conf").find("timezone = CET-1CEST") != std::string::npos);
-		press(sh, Key::Down); press(sh, Key::A);	// Look
+		press(sh, Key::Down);	// Music: round once, back to where it was
+		CHECK(sh.music() == "auto");
+		for (const char* m : { "home", "evening", "plaza", "off", "auto" }) { press(sh, Key::A); CHECK(sh.music() == m && sys.setting("music", "") == m); }
+		press(sh, Key::Down); press(sh, Key::Right, 2);	// Look, alone in its row: there is nothing beside it
+		press(sh, Key::A);
 		CHECK(sys.setting("aurora_look", "") == "-cozy" && aurora::lookName() == "-cozy");
 		shot(sh, "settings-cozy");
 		press(sh, Key::A); CHECK(aurora::lookName() == "-night"); shot(sh, "settings-night");
 		press(sh, Key::A); CHECK(aurora::lookName() == "-clear"); shot(sh, "settings-clear");
 		press(sh, Key::A); CHECK(aurora::lookName().empty());
 		aurora::useLook("-frost"); CHECK(aurora::lookName().empty());	// (one that is no more)
-		press(sh, Key::Left); press(sh, Key::A); CHECK(sys.setting("sounds", "") == "quiet");	// Menu sounds
+		press(sh, Key::Up); press(sh, Key::A); CHECK(sys.setting("sounds", "") == "quiet");	// Menu sounds
 		press(sh, Key::Up);	// back on Turn off
 
 		// Wi-Fi: off, on, then join a network with a password typed on the keyboard
@@ -324,7 +376,7 @@ int main(int argc, char** argv)
 		menu::Bluetooth& bt = sh.bluetooth();
 		press(sh, Key::Down, 9); press(sh, Key::Right, 9); press(sh, Key::Up, 2); press(sh, Key::A);	// Settings, above Buddies and Consoles
 		CHECK(sh.page() == Shell::Settings);
-		press(sh, Key::Down, 9); press(sh, Key::Up, 2); press(sh, Key::Right); press(sh, Key::A);
+		press(sh, Key::Down, 9); press(sh, Key::Up, 3); press(sh, Key::Right); press(sh, Key::A);
 		CHECK(sh.page() == Shell::Devices && bt.devices().empty() && !sys.bluetoothOn());
 		press(sh, Key::A); CHECK(sys.bluetoothOn());
 		wait(sh, now); wait(sh, now);

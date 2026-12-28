@@ -241,12 +241,16 @@ void Shell::openSettings()
 	prefs.values.fast = sys.fastGames();
 	prefs.values.zone = aurora::choiceOf(aurora::ZONES, sys.setting("timezone", "UTC0"));
 	prefs.values.sounds = aurora::choiceOf(aurora::SOUND_LEVELS, sys.setting("sounds", "on"));
+	prefs.values.music = aurora::choiceOf(aurora::MUSIC, music());
 	prefs.values.look = aurora::choiceOf(aurora::LOOKS, sys.setting("aurora_look", ""));
 	prefs.info.version = sys.version();
 	prefs.info.install.clear();
 	nextInfo = 0;
 	at = Settings;
 }
+
+// (someone who had turned the sounds off gets no music either, until they ask for it)
+std::string Shell::music() const { return sys.setting("music", sys.setting("sounds", "on") == "off" ? "off" : "auto"); }
 
 void Shell::openPower()
 {
@@ -282,6 +286,7 @@ Do Shell::change(const Change& c)
 	case Change::Speed: sys.setFastGames(c.value); break;
 	case Change::Zone: sys.setSetting("timezone", aurora::ZONES[c.value].value); useZone(); break;
 	case Change::Sounds: sys.setSetting("sounds", aurora::SOUND_LEVELS[c.value].value); break;
+	case Change::Music: sys.setSetting("music", aurora::MUSIC[c.value].value); break;
 	case Change::Look:
 		sys.setSetting("aurora_look", aurora::LOOKS[c.value].value);
 		aurora::useLook(aurora::LOOKS[c.value].value);

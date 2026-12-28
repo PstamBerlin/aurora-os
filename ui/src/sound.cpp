@@ -133,36 +133,12 @@ namespace banana
 		cv.notify_all();
 	}
 
-	void Sound::music(const std::string& file)
-	{
-		const std::string want = enabled ? file : "";
-		if (want == tuneFile) return;
-		tuneFile = want;
-		std::shared_ptr<Clip> c;
-		if (!want.empty())
-		{
-			c = std::make_shared<Clip>();
-			if (!loadWav(want, c->pcm, c->rate, c->channels)) c = nullptr;
-#ifdef BANANA_ALSA
-			else to48k(c->pcm, c->rate, c->channels);
-#endif
-			if (c && c->pcm.size() < 4800) c = nullptr;	// (nothing to go round in)
-		}
-		{
-			std::lock_guard<std::mutex> l(m);
-			tune = c;
-		}
-		cv.notify_all();
-	}
-
 	void Sound::release(bool wait)
 	{
-		tuneFile.clear();
 		{
 			std::lock_guard<std::mutex> l(m);
 			closeNow = true;
 			queued.reset();
-			tune.reset();
 		}
 		cv.notify_all();
 		if (!wait) return;
@@ -212,49 +188,24 @@ namespace banana
 		const int TAIL = 15;
 		bool closing = false;	// release() asked while a sound played: the close once it has played out
 		auto lastSound = std::chrono::steady_clock::now();
-		std::shared_ptr<const Clip> song;	// the tune playing, and the sample it is at
-		size_t songAt = 0;
-		float songLevel = 0;		// 0 to 1: it comes and goes softly
-		std::vector<int16_t> both;
-		auto openDev = [&](const Clip& c)
-		{
-			if (pcm && (openRate != c.rate || openCh != c.channels)) { closeDev(); song = nullptr; }
-			if (pcm) return true;
-			if (long long r = routeId(); r != routeLoaded) { snd_config_update_free_global(); routeLoaded = r; }
-			if (snd_pcm_open(&pcm, "default", SND_PCM_STREAM_PLAYBACK, 0) < 0) { pcm = nullptr; return false; }
-			if (snd_pcm_set_params(pcm, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, c.channels, c.rate, 1, 30000) < 0)
-			{
-				snd_pcm_close(pcm); pcm = nullptr; return false;
-			}
-			openRate = c.rate; openCh = c.channels;
-			silence.assign((size_t)(openRate / 100) * openCh, 0);
-			return true;
-		};
-		auto tuneTry = lastSound;	// a device that didn't open for the tune: not asked again before this
 		for (;;)
 		{
-			std::shared_ptr<const Clip> next, wanted;
+			std::shared_ptr<const Clip> next;
 			{
 				std::unique_lock<std::mutex> l(m);
-				if (!pcm)	// closed: nothing to do
-				{
-					if (!tune) cv.wait(l, [this] { return stop || closeNow || queued || tune; });
-					else cv.wait_until(l, tuneTry, [this] { return stop || closeNow || queued; });
-				}
+				if (!pcm) cv.wait(l, [this] { return stop || closeNow || queued; });	// closed: nothing to do
 				if (stop) break;
 				if (closeNow)	// a game is starting: the device closed, after the sound still playing (the chime)
 				{
 					if (pcm && (cur || under || tail > 0)) closing = true;
-					else { closeDev(); cur = under = nullptr; song = nullptr; tail = -1; closeAfter = closing = false; closeNow = false; continue; }
+					else { closeDev(); cur = under = nullptr; tail = -1; closeAfter = closing = false; closeNow = false; continue; }
 				}
 				next = std::move(queued);
-				wanted = tune;
 				if (next) { closeAfter = closeAfterQueued; tail = -1; }
 			}
 			if (!next && !cur && !under && tail == 0)
 			{
 				closeDev();
-				song = nullptr;
 				tail = -1;
 				closeAfter = closing = false;
 				std::lock_guard<std::mutex> l(m);
@@ -269,21 +220,25 @@ namespace banana
 				bool keep = closeAfter && cur && pcm && openRate == c.rate && openCh == c.channels;
 				if (keep) { under = cur; underAt = at; }
 				else under = nullptr;
-				if (!openDev(c)) continue;
+				if (pcm && (openRate != c.rate || openCh != c.channels)) closeDev();
+				if (!pcm)
+				{
+					if (long long r = routeId(); r != routeLoaded) { snd_config_update_free_global(); routeLoaded = r; }
+					if (snd_pcm_open(&pcm, "default", SND_PCM_STREAM_PLAYBACK, 0) < 0) { pcm = nullptr; continue; }
+					if (snd_pcm_set_params(pcm, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, c.channels, c.rate, 1, 30000) < 0)
+					{
+						snd_pcm_close(pcm); pcm = nullptr; continue;
+					}
+					openRate = c.rate; openCh = c.channels;
+					silence.assign((size_t)(openRate / 100) * openCh, 0);
+				}
 				cur = std::move(next);
 				at = 0;
 				lastSound = now;
 			}
-			else if (!cur && !under && !wanted && !song && now - lastSound >= QUIET) { closeDev(); continue; }
-			// a tune asked for: the old one fades first, then the new one starts from its beginning
-			if (!song && wanted && !closing)
-			{
-				if (!pcm && !openDev(*wanted)) { tuneTry = now + std::chrono::seconds(2); continue; }
-				if (wanted->rate == openRate && wanted->channels == openCh) { song = wanted; songAt = 0; songLevel = 0; }
-			}
-			if (!pcm) continue;
+			else if (!cur && !under && now - lastSound >= QUIET) { closeDev(); continue; }
 			// the jack changed while the stream runs (every 250 ms): the next sound opens where sound plays now
-			if (++routeCheck >= 25) { routeCheck = 0; if (routeId() != routeLoaded) { closeDev(); cur = under = nullptr; song = nullptr; continue; } }
+			if (++routeCheck >= 25) { routeCheck = 0; if (routeId() != routeLoaded) { closeDev(); cur = under = nullptr; continue; } }
 			// the next 10 ms: the sound's, or silence
 			const int16_t* p = silence.data();
 			std::shared_ptr<const Clip> playing;	// keep the samples alive until snd_pcm_writei returns
@@ -325,28 +280,10 @@ namespace banana
 				if (!cur && !under) { lastSound = now; if (closeAfter || closing) tail = TAIL; }
 			}
 			else if (tail > 0) tail--;
-			if (song)	// under whatever plays: a whole 10 ms block, the sound's part first
-			{
-				const int16_t* had = p;
-				const size_t n = silence.size(), k = (size_t)frames * openCh, all = song->pcm.size() / openCh * openCh;
-				const bool stay = song == wanted && !closing;
-				const float g = gain;
-				both.resize(n);
-				for (size_t i = 0; i < n; i++)
-				{
-					songLevel = stay ? std::min(1.f, songLevel + 1.f / 24000) : std::max(0.f, songLevel - 1.f / 9600);
-					const float v = (i < k ? had[i] : 0) + song->pcm[songAt] * songLevel * g;
-					both[i] = (int16_t)std::min(32767.f, std::max(-32768.f, v));
-					if (++songAt >= all) songAt = 0;
-				}
-				p = both.data();
-				frames = (snd_pcm_sframes_t)(n / openCh);
-				if (songLevel <= 0 && !stay) { song = nullptr; lastSound = now; }
-			}
 			while (frames > 0)
 			{
 				snd_pcm_sframes_t w = snd_pcm_writei(pcm, p, (snd_pcm_uframes_t)frames);	// blocks while the buffer is full
-				if (w < 0) { if (snd_pcm_recover(pcm, (int)w, 1) < 0) { closeDev(); cur = under = nullptr; song = nullptr; tuneTry = now + std::chrono::seconds(1); break; } continue; }
+				if (w < 0) { if (snd_pcm_recover(pcm, (int)w, 1) < 0) { closeDev(); cur = under = nullptr; break; } continue; }
 				frames -= w; p += w * openCh;
 			}
 		}

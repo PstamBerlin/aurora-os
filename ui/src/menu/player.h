@@ -1,0 +1,41 @@
+// The menu's music and clicks, on the console's speakers or headphones (ALSA). Files come from one folder: <name>.wav
+// for a song, tunes/<name>.wav for a game's short tune, clicks/<name>.wav for the rest.
+#pragma once
+#include <condition_variable>
+#include <map>
+#include <mutex>
+#include <string>
+#include <thread>
+#include "mixer.h"
+
+namespace menu {
+
+class Player
+{
+public:
+	explicit Player(const std::string& dir);
+	~Player();
+	void song(const std::string& name);		// "": none. Asked again it just plays on
+	void away(bool on);
+	void tune(const std::string& name);		// "": none
+	void click(const std::string& name);
+	void levels(float clicks, float songs);		// 0 to 1
+	// The device closed, as a game wants it: what plays goes away first. The next song opens it again.
+	void release();
+	bool has(const std::string& tune) const;	// there is a tune of that name
+
+private:
+	const std::string dir;
+	std::mutex m;
+	std::condition_variable cv, asked;
+	Mixer mix;				// (all below under m)
+	std::map<std::string, std::shared_ptr<const Clip>> kept;	// the clicks
+	std::string songWanted, songAsked, tuneAsked;
+	bool songNew = false, tuneNew = false;
+	bool stop = false, closing = false;
+	std::thread plays, reads;
+	void run();
+	void read();
+};
+
+}

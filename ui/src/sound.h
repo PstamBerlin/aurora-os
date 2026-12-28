@@ -27,9 +27,6 @@ namespace banana
 		~Sound();
 		void play(const std::string& name, bool closeAfter = false);	// closeAfter: the device closed once it has played
 		void playBase(const std::string& name) { play("base:" + name); }	// the menu's own sound, not the theme's
-		// a tune, over and over, under the menu's sounds (Aurora Buddies); "": it fades away. Asked again with the
-		// same file it just plays on. A file whose rate or channels differ from the menu sounds' isn't played with them.
-		void music(const std::string& file);
 		void reload(const std::string& dir);	// the theme's sounds again (rnds::themeFiles: the theme changed)
 		// close the device now (a game is starting); wait: until it is closed, else the close goes on in the sound thread
 		// (a game opening the device meanwhile waits in the kernel for it, while everything before its open goes on)
@@ -44,8 +41,6 @@ namespace banana
 		std::mutex m;
 		std::condition_variable cv;
 		std::shared_ptr<const Clip> queued;
-		std::shared_ptr<const Clip> tune;	// (under m) what music() asked for, none: silence
-		std::string tuneFile;			// (only the menu's own thread)
 		bool stop = false, closeNow = false, closeAfterQueued = false;
 		void run();
 	};

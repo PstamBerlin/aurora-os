@@ -41,6 +41,7 @@ public:
 	Mail& mail() { return post; }
 	Buddies& buddies() { return people; }
 	bool singing() const { return at == People || (at == Power && before == People); }	// Aurora Buddies has music
+	std::string music() const;	// Settings' choice of song: "auto", "home", "evening", "plaza" or "off"
 	bool lively() const { return at == People; }	// something moves by itself: draw often
 	void animate(bool on) { grid.animate(on); }	// the home screen hops and glides (off: all in its place at once)
 	Consoles& consoles() { return machines; }

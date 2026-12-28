@@ -15,7 +15,7 @@ struct Values
 	int sleepMinutes = 10;			// 0: never
 	bool lidSleeps = true;
 	bool fast = false;			// games on the fastest clock
-	int zone = 0, sounds = 0, look = 0;	// which of ZONES, SOUND_LEVELS and LOOKS
+	int zone = 0, sounds = 0, music = 0, look = 0;	// which of ZONES, SOUND_LEVELS, MUSIC and LOOKS
 };
 
 // the choices a press goes round: what is shown, and what settings.conf gets
@@ -23,6 +23,8 @@ struct Choice { const char* name; const char* value; };
 const Choice ZONES[] = {{"UTC", "UTC0"}, {"Berlin", "CET-1CEST,M3.5.0,M10.5.0/3"}, {"London", "GMT0BST,M3.5.0/1,M10.5.0"},
 	{"New York", "EST5EDT,M3.2.0,M11.1.0"}, {"Los Angeles", "PST8PDT,M3.2.0,M11.1.0"}, {"Shanghai", "CST-8"}, {"Tokyo", "JST-9"}};
 const Choice SOUND_LEVELS[] = {{"On", "on"}, {"Quiet", "quiet"}, {"Off", "off"}};
+// (auto: the day song, or the evening one with the two dark looks)
+const Choice MUSIC[] = {{"Auto", "auto"}, {"Day", "home"}, {"Evening", "evening"}, {"Plaza", "plaza"}, {"Off", "off"}};
 const Choice LOOKS[] = {{"Aurora", ""}, {"Cozy", "-cozy"}, {"Night", "-night"}, {"Clear", "-clear"}};
 template <int N> int choiceOf(const Choice (&all)[N], const std::string& value)
 {
@@ -45,7 +47,7 @@ struct Info	// how Wi-Fi and updates are, for their pages
 struct Change
 {
 	// Show: one of our pages opened, info wanted. Install: value is the package. Wifi: value 1 on, 0 off
-	enum Type { None, Brightness, Volume, Sleep, Lid, Open, Close, Show, Wifi, Install, Restart, Speed, Zone, Sounds, Look, Tv, Tailscale } type = None;
+	enum Type { None, Brightness, Volume, Sleep, Lid, Open, Close, Show, Wifi, Install, Restart, Speed, Zone, Sounds, Music, Look, Tv, Tailscale } type = None;
 	int value = 0;
 	std::string section;			// Open: the menu's group ("*": its grid of groups)
 };

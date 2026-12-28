@@ -23,10 +23,8 @@
 #include "shell.h"
 #include "system.h"
 #include "../aurora/start.h"
-#include "../sound.h"
-#include "../../rnds/RndsUI.h"
-// the sound player takes a theme's own sounds from here: main() names Aurora's
-namespace rnds { ThemeFiles themeFiles; }
+#include "ear.h"
+#include "player.h"
 // the picture reader the drawing uses, built into this program once (the old menu has its own copy)
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
@@ -168,14 +166,14 @@ static std::string inputNodes()
 	return out;
 }
 
-static void startUp(menu::Screen& screen, menu::Buttons& buttons, banana::Sound& sound, aurora::Canvas& top, aurora::Canvas& bottom)
+static void startUp(menu::Screen& screen, menu::Buttons& buttons, menu::Player& sound, aurora::Canvas& top, aurora::Canvas& bottom)
 {
 	const char* const shown = "/run/banana/aurora-started";
 	if (access(shown, F_OK) == 0) return;
 	if (FILE* f = fopen(shown, "w")) fclose(f);
 	aurora::Art art("/usr/share/banana/themes/aurora");
 	const double from = seconds();
-	sound.play("insert");
+	sound.click("start");
 	bool skip = false;
 	while (!ending && !skip && seconds() - from < aurora::START_SECONDS)
 	{
@@ -221,13 +219,14 @@ int main()
 	buttons.open(touch);
 	aurora::Canvas top(screen.width(), screen.height()), bottom(screen.width(), screen.height());
 
-	const std::string wavs = "/usr/share/banana/themes/aurora/sounds/";
-	rnds::themeFiles.sounds = { { "scroll", wavs + "tick.wav" }, { "select", wavs + "pop.wav" }, { "back", wavs + "back.wav" }, { "insert", wavs + "insert.wav" } };
-	banana::Sound sound(wavs.substr(0, wavs.size() - 1));
-	auto loudness = [&] {
+	menu::Player sound("/usr/share/banana/themes/aurora/music");
+	menu::Ear ear;
+	std::string music;
+	auto loudness = [&] {	// (asked after a press only: Settings may have changed it)
 		const std::string level = sys.setting("sounds", "on");
-		sound.enabled = level != "off";
-		sound.gain = level == "quiet" ? .4f : 1.f;
+		const float quiet = level == "quiet" ? .4f : 1.f;
+		sound.levels(level == "off" ? 0 : quiet, quiet);
+		music = shell.music();
 	};
 	loudness();
 
@@ -236,7 +235,8 @@ int main()
 	shell.animate(true);
 	bool dirty = true, heard = false, confirmed = false, touching = false, moving = false;
 	int held = -1, minute = -1;
-	double repeatAt = 0, rescanAt = seconds() + 5;
+	double repeatAt = 0, rescanAt = seconds() + 5, pressedAt = seconds();
+	menu::Touch hand = menu::Touch::None;
 	std::string seen = inputNodes();	// what buttons.open last found there
 	menu::Do what = menu::Do::Nothing;
 	while (!ending)
@@ -275,25 +275,32 @@ int main()
 				if (e.type == menu::Event::Press)
 				{
 					d = shell.key(e.key);
-					sound.play(e.key == aurora::Key::B ? "back" : e.key == aurora::Key::A ? "select" : "scroll");
+					hand = e.key == aurora::Key::B ? menu::Touch::Back : e.key == aurora::Key::A ? menu::Touch::Choose : menu::Touch::Key;
 					if (e.key <= aurora::Key::Right) { held = (int)e.key; repeatAt = now + .35; }
 				}
 				else if (e.type == menu::Event::Release) { if ((int)e.key == held) held = -1; }
-				else if (e.type == menu::Event::Start) d = shell.start();
-				else if (e.type == menu::Event::TouchDown) { touching = true; d = shell.touchDown(x, y, now); sound.play("scroll"); }
+				else if (e.type == menu::Event::Start) { d = shell.start(); hand = menu::Touch::Key; }
+				else if (e.type == menu::Event::TouchDown) { touching = true; d = shell.touchDown(x, y, now); hand = menu::Touch::Finger; }
 				else if (e.type == menu::Event::TouchMove) d = shell.touchMove(x, y, now);
 				else { touching = false; d = shell.touchUp(x, y, now); }
 				if (d != menu::Do::Nothing) what = d;
-				loudness();	// (Settings may have changed it)
+				pressedAt = now;
 				dirty = true;
 			});
 		}
-		if (held >= 0 && now >= repeatAt) { shell.key((aurora::Key)held); repeatAt = now + .09; dirty = true; }
+		if (held >= 0 && now >= repeatAt) { shell.key((aurora::Key)held); repeatAt = now + .09; dirty = true; pressedAt = now; }
 		// a finger held still picks the tile up; the Wi-Fi page, updates and copies move on by themselves
 		// (moving: the next picture is wanted as soon as this one is up)
 		moving = shell.tick(now);
 		if (moving || touching) dirty = true;
-		sound.music(shell.singing() ? wavs + "buddies.wav" : "");
+		// what that sounds like (a game's last click is heard out by release(), below)
+		if (hand != menu::Touch::None) loudness();
+		const menu::Ear::Heard h = ear.listen(shell, hand, what == menu::Do::Launch);
+		hand = menu::Touch::None;
+		if (!h.click.empty()) sound.click(h.click);
+		if (h.newTune) sound.tune(h.tune);
+		sound.away(shell.page() != menu::Shell::Home && !shell.singing());
+		sound.song(menu::songFor(shell, music, aurora::lookName(), now - pressedAt));
 		// a pad or touchscreen that came late or went away: a Bluetooth controller connects long after the menu
 		// started, so the list of input devices is looked at every other second (not while a finger is down)
 		bool changed = false;
@@ -315,8 +322,9 @@ int main()
 				for (int tries = 0; !screen.open(env("BANANA_TOP", "DSI-2"), err) && tries < 100; tries++) usleep(50000);
 				if (screen.fd() < 0) { fprintf(stderr, "aurora-menu: after the game: %s\n", err.c_str()); return 1; }
 				buttons.open(touch);
-				held = -1; touching = false;
+				held = -1; touching = false; pressedAt = seconds();
 				shell.reload();
+				ear = menu::Ear();
 				if (!why.empty()) shell.say(why);
 			}
 			dirty = true;
