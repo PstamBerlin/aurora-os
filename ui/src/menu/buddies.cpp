@@ -611,7 +611,7 @@ void Buddies::tap(float x, float y)
 bool Buddies::tick(double t)
 {
 	clock = t;
-	if (t - drawnAt < .08) return false;
+	if (t - drawnAt < .045) return false;
 	drawnAt = t;
 	return true;
 }
@@ -647,7 +647,13 @@ void Buddies::drawTop(aurora::Canvas& c, const aurora::Status& s)
 	p.box(W / 2 - 110, 114, 220, 220, 110, faded(CARD, .4f));
 	if (who)
 	{
-		drawBuddy(c, *who, W / 2 - 160, 44, 320, 348, blink, bob);
+		// looking around a little; while their hair is chosen they turn all the way, to show the back too
+		Move m;
+		m.blink = blink; m.bob = std::max(0.f, bob); m.hop = std::max(0.f, -bob);
+		m.yaw = at == Edit && tab == Hair ? (float)std::fmod(clock * .8, 6.2831853) : .32f * (float)std::sin(clock * .7);
+		m.look = -.35f * m.yaw;
+		if (at == Edit && tab == Hair) m.look = 0;
+		drawBuddy(c, *who, W / 2 - 160, 42, 320, 334, m);
 		const std::string name = at == Typing && !field ? typed + "_" : who->name.empty() ? "New buddy" : who->name;
 		p.box(W / 2 - 120, 378, 240, 44, 22, faded(CARD, .92f), 2, EDGE);
 		art->text(c, art->heavy, name, W / 2, 387, 24, INK, 1, 220);

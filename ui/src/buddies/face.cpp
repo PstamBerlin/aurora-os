@@ -1,7 +1,10 @@
 #include "face.h"
 #include <algorithm>
 #include <cmath>
+#include <thread>
 #include "../aurora/draw.h"
+#include "balloon.h"
+#include "solid.h"
 
 namespace buddies {
 
@@ -210,107 +213,9 @@ Brush::Mask Brush::mask(int border)
 	return k;
 }
 
-namespace {
-// each point the mean of the 2 r + 1 beside it, along the rows and along the columns, three times over: nearly a Gauss curve
-void soften(std::vector<float>& a, int w, int h, int r)
+void Brush::puff(uint32_t color, float thin, float gloss, float round)
 {
-	if (r < 1) return;
-	std::vector<float> line((size_t)std::max(w, h));
-	auto run = [&](float* p, int n, int step)
-	{
-		float sum = 0;
-		for (int i = 0; i < std::min(r, n); i++) sum += p[i * step];
-		for (int i = 0; i < n; i++)
-		{
-			if (i + r < n) sum += p[(i + r) * step];
-			line[i] = sum / (2 * r + 1);
-			if (i - r >= 0) sum -= p[(i - r) * step];
-		}
-		for (int i = 0; i < n; i++) p[i * step] = line[i];
-	};
-	for (int k = 0; k < 3; k++)
-	{
-		for (int y = 0; y < h; y++) run(&a[(size_t)y * w], w, 1);
-		for (int x = 0; x < w; x++) run(&a[x], h, w);
-	}
-}
-
-// half as wide and half as high, each point the mean of four
-std::vector<float> halved(const std::vector<float>& p, int& w, int& h)
-{
-	const int nw = (w + 1) / 2, nh = (h + 1) / 2;
-	std::vector<float> n((size_t)nw * nh, 0.f);
-	for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) n[(size_t)(y / 2) * nw + x / 2] += p[(size_t)y * w + x] / 4;
-	w = nw; h = nh;
-	return n;
-}
-
-// A shape blown up like a balloon. The height squared, u, bends the same everywhere inside (its four neighbours' mean is
-// a fixed bit less) and is 0 at the edge: for a circle that is exactly a ball. Solved coarse first, then finer from there.
-struct Balloon
-{
-	struct Node { float u, gx, gy; };	// and how steep u is, for each pixel of the picture
-	int w = 0, h = 0, cell = 1;
-	std::vector<Node> n;
-
-	Balloon(std::vector<float> in, int aw, int ah)
-	{
-		// the bigger the shape, the coarser will do: the edge one sees is the mask's
-		int first = 1;
-		for (const int most : { 64, 200 }) if (std::max(aw, ah) * first > most) { in = halved(in, aw, ah); first *= 2; }
-		// a little wider than the shape, so its own edge lies where the slope is already even
-		soften(in, aw, ah, first > 1 ? 1 : 3);
-		for (float& a : in) a = std::min(1.f, a * 14);
-		std::vector<std::vector<float>> level(1, std::move(in));
-		std::vector<std::pair<int, int>> size(1, { aw, ah });
-		while (std::max(aw, ah) > 28) { level.push_back(halved(level.back(), aw, ah)); size.push_back({ aw, ah }); }
-		std::vector<float> u;
-		for (int l = (int)level.size() - 1; l >= 0; l--)
-		{
-			const bool coarsest = l == (int)level.size() - 1;
-			const int nw = size[l].first, nh = size[l].second, step = first << l;
-			std::vector<float> f((size_t)nw * nh, 0.f);
-			if (!coarsest) for (int y = 0; y < nh; y++) for (int x = 0; x < nw; x++)
-			{
-				const float px = std::max(0.f, std::min(w - 1.001f, x / 2.f - .25f)), py = std::max(0.f, std::min(h - 1.001f, y / 2.f - .25f));
-				const int i = (int)px, j = (int)py;
-				const float a = px - i, b = py - j;
-				const float* p = &u[(size_t)j * w + i];
-				f[(size_t)y * nw + x] = (p[0] * (1 - a) + p[1] * a) * (1 - b) + (p[w] * (1 - a) + p[w + 1] * a) * b;
-			}
-			u = std::move(f); w = nw; h = nh; cell = step;
-			std::vector<float>& m = level[l];
-			for (float& a : m) a = std::min(1.f, a * 1.5f);
-			const float bend = 4.f * step * step, haste = coarsest ? 1.6f : 1.2f;
-			for (int k = 0; k < (coarsest ? 60 : l ? 10 : 6); k++)
-				for (int y = 1; y + 1 < h; y++)
-				{
-					const float* in = &m[(size_t)y * w];
-					float* p = &u[(size_t)y * w];
-					for (int x = 1; x + 1 < w; x++) if (in[x] > .03f) p[x] += (std::max(0.f, (p[x - 1] + p[x + 1] + p[x - w] + p[x + w] + bend) / 4) * in[x] - p[x]) * haste;
-				}
-		}
-		n.assign((size_t)w * h, { 0, 0, 0 });
-		for (int y = 1; y + 1 < h; y++) for (int x = 1; x + 1 < w; x++)
-		{
-			const size_t i = (size_t)y * w + x;
-			n[i] = { std::max(0.f, u[i]), (u[i + 1] - u[i - 1]) / (4 * cell), (u[i + w] - u[i - w]) / (4 * cell) };
-		}
-	}
-	Node at(float x, float y) const	// in the picture's pixels
-	{
-		x = std::max(0.f, std::min(w - 1.001f, x / cell - .5f)); y = std::max(0.f, std::min(h - 1.001f, y / cell - .5f));
-		const int i = (int)x, j = (int)y;
-		const float a = x - i, b = y - j, k0 = (1 - a) * (1 - b), k1 = a * (1 - b), k2 = (1 - a) * b, k3 = a * b;
-		const Node* p = &n[(size_t)j * w + i];
-		return { p[0].u * k0 + p[1].u * k1 + p[w].u * k2 + p[w + 1].u * k3, p[0].gx * k0 + p[1].gx * k1 + p[w].gx * k2 + p[w + 1].gx * k3,
-			p[0].gy * k0 + p[1].gy * k1 + p[w].gy * k2 + p[w + 1].gy * k3 };
-	}
-};
-}
-
-void Brush::puff(uint32_t color, float flat, float gloss, float round)
-{
+	if (flat) { fill(color); return; }
 	Mask k = mask(14);
 	parts.clear();
 	if (k.a.empty()) return;
@@ -325,7 +230,7 @@ void Brush::puff(uint32_t color, float flat, float gloss, float round)
 		const int X = k.x + x, Y = k.y + y;
 		if (o <= .002f || X < 0 || Y < 0 || X >= c.w || Y >= c.h) continue;
 		const Balloon::Node at = all.at(x + .5f, y + .5f);
-		float nx = -at.gx, ny = -at.gy, nz = std::sqrt(at.u) * flat + .3f;
+		float nx = -at.gx, ny = -at.gy, nz = std::sqrt(at.u) * thin + .3f;
 		float l = 1 / std::sqrt(nx * nx + ny * ny + nz * nz);
 		nx *= l; ny *= l; nz *= l;
 		if (round > 0)
@@ -395,7 +300,7 @@ void drawEye(Brush& b, int kind, int side, const EyeInk& ink)
 	int page, place;
 	where(EYES, kind, page, place);
 	const Brush::Matrix was = b.place(0, 0, (float)side, 1);
-	const float thick = .17f;
+	const float thick = .14f;
 	// lashes, from points on the eye's edge straight outwards
 	auto lash = [&](float x, float y, float dx, float dy, float len)
 	{
@@ -445,13 +350,13 @@ void drawEye(Brush& b, int kind, int side, const EyeInk& ink)
 		b.move(-e.rx, up + .06f).bend(0, up - .16f, e.rx, up).curve(e.rx * 1.02f, down * .9f, e.rx * .5f, down * 1.12f, 0, down * 1.1f).curve(-e.rx * .6f, down * 1.12f, -e.rx * 1.02f, down * .8f, -e.rx, up + .06f);
 	};
 	outline(); b.fill(ink.white);
-	const float iris = (page == 3 ? .84f : .68f) * std::min(e.rx, e.ry), iy = e.lid > 0 ? (up + down) / 2 + .04f : -.02f;
+	const float iris = (page == 3 ? .82f : .64f) * std::min(e.rx, e.ry), iy = e.lid > 0 ? (up + down) / 2 + .04f : -.02f;
 	const float ir = std::min(iris * (e.lid > 0 ? 1.f : 1.25f), (down - up) / 2 * .98f);
 	b.oval(-.05f, iy, iris * .92f, ir).fill(ink.iris);
 	b.oval(-.05f, iy + ir * .06f, iris * .54f, ir * .6f).fill(ink.line);
 	b.oval(-.05f - iris * .3f, iy - ir * .42f, iris * .27f, ir * .25f).fill(ink.shine);
 	// the upper lid's line is the strong one
-	if (e.lid <= 0) b.move(-e.rx, -.02f).curve(-e.rx * .98f, -e.ry * 1.3f, e.rx * .98f, -e.ry * 1.3f, e.rx, -.02f).stroke(thick, ink.line);
+	if (e.lid <= 0) b.move(-e.rx * .96f, -e.ry * .3f).curve(-e.rx * .78f, -e.ry * 1.24f, e.rx * .78f, -e.ry * 1.24f, e.rx * .98f, -e.ry * .28f).stroke(thick, ink.line);
 	else b.move(-e.rx * 1.05f, up + .06f).bend(0, up - .16f, e.rx * 1.08f, up).stroke(thick + .02f, ink.line);
 	const float cx = e.rx * (e.lid > 0 ? 1.05f : .92f), cy = e.lid > 0 ? up : -e.ry * .42f;
 	if (page == 1) { if (e.lid > 0) for (int i = 0; i < 3; i++) lash(cx - i * .2f, cy - i * .035f, .9f - i * .3f, -.7f, .26f); else lashes(e.rx, e.ry * .98f, 3); }
@@ -465,7 +370,7 @@ void drawBrow(Brush& b, int kind, int side, uint32_t color)
 {
 	int page, place;
 	where(BROWS, kind, page, place);
-	const Brush::Matrix was = b.place(0, 0, (float)side, 1);
+	const Brush::Matrix was = b.place(0, -.42f, (float)side, .95f);	// (clear of the eye below)
 	const float t = page ? 1.7f : 1;
 	auto tapered = [&](float y0, float yMid, float y1, float in, float out)	// thick inside, thin outside
 	{
@@ -639,13 +544,13 @@ void drawGlasses(Brush& b, int kind, uint32_t color, uint32_t lens)
 namespace {
 
 struct Jaw { float brow, cheek, jaw, chinW, chinY; };	// half widths, and how low the chin is
-const Jaw JAWS[FACES] = { { 90, 95, 79, 38, 110 }, { 88, 91, 68, 29, 117 }, { 91, 94, 86, 47, 105 }, { 86, 98, 90, 43, 103 }, { 88, 88, 71, 33, 121 }, { 92, 100, 95, 56, 106 },
-	{ 90, 96, 72, 25, 113 }, { 84, 90, 86, 48, 114 }, { 92, 89, 62, 22, 118 }, { 88, 93, 81, 47, 100 }, { 94, 95, 76, 36, 116 }, { 86, 102, 97, 50, 108 } };
+const Jaw JAWS[FACES] = { { 92, 97, 86, 52, 107 }, { 88, 91, 71, 36, 115 }, { 91, 94, 89, 57, 103 }, { 86, 98, 93, 53, 101 }, { 88, 88, 74, 41, 119 }, { 92, 100, 98, 68, 104 },
+	{ 90, 96, 75, 32, 111 }, { 84, 90, 89, 59, 112 }, { 92, 89, 65, 28, 116 }, { 88, 93, 84, 57, 98 }, { 94, 95, 79, 44, 114 }, { 86, 102, 100, 61, 106 } };
 
 void headShape(Brush& b, const Jaw& j, float grow = 0)
 {
 	const float g = grow;
-	std::vector<Point> p = { { 0, -112 - g }, { j.brow * .62f + g, -98 - g }, { j.brow + g, -46 }, { j.cheek + g, 12 }, { j.jaw + g, 62 }, { j.chinW + g * .5f, j.chinY - 8 + g }, { 0, j.chinY + g } };
+	std::vector<Point> p = { { 0, -116 - g }, { j.brow * .53f + g * .6f, -101 - g }, { j.brow * .89f + g, -63 - g * .4f }, { (j.brow + j.cheek) * .5f + 1 + g, -18 }, { j.cheek + g, 18 }, { j.jaw + g, 62 }, { j.chinW + g * .5f, j.chinY - 8 + g }, { 0, j.chinY + g } };
 	for (int i = (int)p.size() - 2; i > 0; i--) p.push_back({ -p[i].x, p[i].y });
 	b.smooth(p, true);
 }
@@ -715,7 +620,7 @@ void hairBack(Brush& b, int page, const Jaw& j, uint32_t c)
 }
 
 // The hair in front: the crown and what falls over the forehead. place: how it is cut
-void hairFront(Brush& b, int page, int place, const Jaw& j, uint32_t c)
+void hairFront(Brush& b, int page, int place, const Jaw& j, uint32_t c, bool bow = true)
 {
 	const float w = j.brow + 7, side = page == 1 || page == 2 || page == 3 || page == 9 || page == 10 ? 26 : -18;	// how low it goes beside the face
 	const uint32_t deep = dark(c, .2f);
@@ -747,8 +652,8 @@ void hairFront(Brush& b, int page, int place, const Jaw& j, uint32_t c)
 	case 9: crown(); b.line(w - 10, side); for (int i = 0; i < 7; i++) b.line(w * .84f - i * w * .28f, i % 2 ? -80.f : -40.f - (i % 4) * 4); b.line(-w + 10, side).lay(c, .72f); break;	// choppy
 	case 10:	// swept, with a bow
 		crown(); b.bend(w - 6, -44, w * .72f, -62).bend(0, -58, -w * .72f, -62).bend(-w + 6, -44, -w - 2, side).lay(c, .72f);
-		for (int s = -1; s <= 1; s += 2) b.move(44, -118).curve(44 + s * 12, -150, 44 + s * 46, -146, 44 + s * 40, -118).curve(44 + s * 46, -90, 44 + s * 12, -88, 44, -118).lay(0xffef5a8c);
-		b.oval(44, -118, 9, 10).lay(0xffc93c70);
+		for (int s = -1; s <= 1 && bow; s += 2) b.move(44, -118).curve(44 + s * 12, -150, 44 + s * 46, -146, 44 + s * 40, -118).curve(44 + s * 46, -90, 44 + s * 12, -88, 44, -118).lay(0xffef5a8c);
+		if (bow) b.oval(44, -118, 9, 10).lay(0xffc93c70);
 		break;
 	default:	// under a cap
 		b.move(-w - 2, side).curve(-w - 8, -40, -w, -58, -w + 4, -64).line(w - 4, -64).curve(w, -58, w + 8, -40, w + 2, side).bend(w - 10, -40, w - 14, -56).line(-w + 14, -56).bend(-w + 10, -40, -w - 2, side).lay(c, .72f);
@@ -840,8 +745,22 @@ std::vector<Point> headOutline(int face, float grow)
 
 namespace {
 
-enum Part { Back = 1, Front = 2, Body = 4 };	// what hangs behind the body, the head itself, what it stands on
-void head(Brush& b, const Buddy& in, bool blink, int what)
+// Where games put the parts: on a sheet of 64 x 64 laid over the face, its middle at 32
+const float U = 3.55f;
+
+}
+
+float faceY(float base, int y) { return (base + y * 1.16f - 32) * U - 6; }
+
+HairCut hairCut(int hair)
+{
+	int page, place;
+	where(HAIRS, hair, page, place);
+	static const float NECK[] = { 50, 80, 88, 88, 40, 40, 40, 46, 46, 56, 56 };
+	return { page > 10 ? 10 : page, place, NECK[std::min(page, 10)], page == 1 || page == 2 || page == 3 || page == 9 || page == 10 ? 26.f : -18.f };
+}
+
+void drawLayer(Brush& b, const Buddy& in, int what, bool blink)
 {
 	Buddy w = in;
 	limit(w);
@@ -850,297 +769,187 @@ void head(Brush& b, const Buddy& in, bool blink, int what)
 	int page, place;
 	where(HAIRS, w.hair, page, place);
 	const float turned = w.flip ? -1.f : 1.f;
-	Brush::Matrix was = b.place(0, 0, turned, 1);
-	// ("only at the sides": what would go over the top at the back isn't there)
-	const bool bald = place == 7;
-	if (what & Back && !(bald && page != 2 && page != 3 && page != 9)) hairBack(b, page, j, hair);
-	b.m = was;
-	if (!(what & Front)) return;
-
-	for (int s = -1; s <= 1; s += 2)
+	Brush::Matrix was;
+	auto all = [&](int part) { return (what & part) != 0; };
+	if (all(Behind) && !(place == 7 && page != 2 && page != 3 && page != 9))
 	{
-		b.oval(s * (j.cheek + 3), 8, 14, 20);
-		b.puff(skin, 1.2f, .1f);
-		b.oval(s * (j.cheek + 5), 9, 7, 11).fill(faint(dark(skin, .3f), .35f));
-	}
-	headShape(b, j, bald ? 2 : 0);
-	b.puff(skin, 1.25f, .22f);
-	// the hair's shadow on the forehead
-	was = b.place(0, 9, turned, 1);
-	b.gather(true); hairFront(b, page, place, j, hair); b.gather(false);
-	b.shade(faint(dark(skin, .55f), .38f), 13);
-	b.m = was;
-	drawMakeup(b, w.makeup, skin);
-	drawWrinkles(b, w.wrinkles, skin);
-
-	// Where games put the parts: on a sheet of 64 x 64 laid over the face, its middle at 32
-	const float U = 3.55f;
-	auto y64 = [&](float base, int y) { return (base + y * 1.16f - 32) * U - 6; };
-	drawBeard(b, w.beard, j, HAIR_COLOR[w.beardColor]);
-	{
-		const float size = (1 + .4f * w.noseSize) * 11;
-		was = b.place(0, y64(24.5f, w.noseY) - 4, size, size);
-		b.oval(0, .06f, .4f, .34f).puff(skin, 1, .5f);
-		drawNose(b, w.nose, dark(skin, .42f));
+		was = b.place(0, 0, turned, 1);
+		hairBack(b, page, j, hair);
 		b.m = was;
 	}
+	if (all(Features))
 	{
-		const float s = 1 + .4f * w.mouthSize;
-		was = b.place(0, y64(29.25f, w.mouthY), s * 12.6f, s * 9.6f * (.12f * w.mouthTall + .64f));
-		drawMouth(b, w.mouth, mouthInk(w.mouthColor));
+		// the hair's shadow on the forehead
+		for (int i = 0; i < 3; i++)
+		{
+			was = b.place(0, 4 + i * 4.f, turned, 1);
+			b.gather(true); hairFront(b, page, place, j, hair); b.gather(false);
+			b.fill(faint(dark(skin, .55f), .11f));
+			b.m = was;
+		}
+		drawMakeup(b, w.makeup, skin);
+		drawWrinkles(b, w.wrinkles, skin);
+		{
+			const float size = (1 + .4f * w.noseSize) * 11;
+			was = b.place(0, faceY(24.5f, w.noseY) - 4, size, size);
+			drawNose(b, w.nose, dark(skin, .42f));
+			b.m = was;
+		}
+		{
+			const float s = 1 + .4f * w.mouthSize;
+			was = b.place(0, faceY(29.25f, w.mouthY), s * 12.6f, s * 9.6f * (.12f * w.mouthTall + .64f));
+			drawMouth(b, w.mouth, mouthInk(w.mouthColor));
+			b.m = was;
+		}
+		if (w.mustache)
+		{
+			const float s = 1 + .4f * w.mustacheSize;
+			was = b.place(0, faceY(31.7f, w.mustacheY), s * 13, s * 10);
+			drawMustache(b, w.mustache, HAIR_COLOR[w.beardColor]);
+			b.m = was;
+		}
+		EyeInk ink;
+		ink.iris = EYE_COLOR[w.eyeColor];
+		for (int s = -1; s <= 1; s += 2)
+		{
+			const float size = 1 + .4f * w.eyeSize, x = (3.4f + w.eyeApart * .89f + size * 2.05f) * U;
+			was = b.place(s * x, faceY(18.45f, w.eyeY), size * 11.6f, size * 11 * (blink ? .55f : .12f * w.eyeTall + .64f), s * (w.eyeTurn - 4) * -.19f);
+			drawEye(b, blink ? order(EYES)[8] : w.eye, s, ink);
+			b.m = was;
+		}
+		for (int s = -1; s <= 1; s += 2)
+		{
+			const float size = 1 + .4f * w.browSize, x = (3.4f + w.browApart * .89f + size * 2.05f) * U;
+			was = b.place(s * x, faceY(16.55f, w.browY), size * 11, size * 10 * (.12f * w.browTall + .64f), s * (w.browTurn - 6) * -.19f);
+			drawBrow(b, w.brow, s, HAIR_COLOR[w.browColor]);
+			b.m = was;
+		}
+		if (w.mole) b.oval((w.moleX * .89f - 14.2f) * U, faceY(17.95f, w.moleY), 2.2f + w.moleSize * .7f, 2.2f + w.moleSize * .7f).fill(0xff2a1a22);
+	}
+	if (all(Beard)) drawBeard(b, w.beard, j, HAIR_COLOR[w.beardColor]);
+	if (all(Crown))
+	{
+		was = b.place(0, 0, turned, 1);
+		hairFront(b, page, place, j, hair, false);
 		b.m = was;
 	}
-	if (w.mustache)
-	{
-		const float s = 1 + .4f * w.mustacheSize;
-		was = b.place(0, y64(31.7f, w.mustacheY), s * 13, s * 10);
-		drawMustache(b, w.mustache, HAIR_COLOR[w.beardColor]);
-		b.m = was;
-	}
-	EyeInk ink;
-	ink.iris = EYE_COLOR[w.eyeColor];
-	for (int s = -1; s <= 1; s += 2)
-	{
-		const float size = 1 + .4f * w.eyeSize, x = (3.4f + w.eyeApart * .89f + size * 2.05f) * U;
-		was = b.place(s * x, y64(18.45f, w.eyeY), size * 11.6f, size * 11 * (blink ? .1f : .12f * w.eyeTall + .64f), s * (w.eyeTurn - 4) * -.19f);
-		drawEye(b, w.eye, s, ink);
-		b.m = was;
-	}
-	for (int s = -1; s <= 1; s += 2)
-	{
-		const float size = 1 + .4f * w.browSize, x = (3.4f + w.browApart * .89f + size * 2.05f) * U;
-		was = b.place(s * x, y64(16.55f, w.browY), size * 11, size * 10 * (.12f * w.browTall + .64f), s * (w.browTurn - 6) * -.19f);
-		drawBrow(b, w.brow, s, HAIR_COLOR[w.browColor]);
-		b.m = was;
-	}
-	if (w.mole) b.oval((w.moleX * .89f - 14.2f) * U, y64(17.95f, w.moleY), 2.2f + w.moleSize * .7f, 2.2f + w.moleSize * .7f).fill(0xff2a1a22);
-
-	was = b.place(0, 0, turned, 1);
-	hairFront(b, page, place, j, hair);
-	b.m = was;
-	if (w.glasses)
+	if (all(Glasses) && w.glasses)
 	{
 		const float s = (.4f * w.glassSize + 1) / 2.6f;
-		was = b.place(0, y64(21, w.glassY) - 2, 92 * s, 92 * s);
+		was = b.place(0, faceY(21, w.glassY) - 2, 92 * s, 92 * s);
 		drawGlasses(b, w.glasses, GLASS_COLOR[w.glassColor], 0x30ffffff);
 		b.m = was;
 	}
 }
 
-// Standing: legs, a body like a bell with thin arms at its sides. The feet are at 0,0; returns where the head's middle goes
-float standing(Brush& b, const Buddy& who, bool draw, Pose pose = Pose::Rest)
-{
-	const uint32_t shirt = SHIRT[who.shirt % SHIRTS], skin = SKIN[who.skin % SKINS];
-	const float legs = 40 + who.height * .34f, trunk = 78 + who.height * .42f, wide = 34 + who.width * .38f, top = -legs - trunk;
-	if (!draw) return top - 92;
-	for (int e = -1; e <= 1; e += 2) b.move(e * wide * .46f, -legs - 10).line(e * wide * .5f, -9).thick(wide * .66f).puff(0xff55535f, 1.2f, .12f);
-	for (int e = -1; e <= 1; e += 2)
-	{
-		if (pose == Pose::Clap || pose == Pose::PumpLeft || pose == Pose::PumpRight) continue;	// (those are before the body)
-		if (pose == Pose::ArmsUp || (pose == Pose::LeftUp && e < 0) || (pose == Pose::RightUp && e > 0))
-		{
-			// past the head, which is wide
-			const float hx = e * std::max(134.f, wide + 74), hy = top - 26;
-			b.oval(hx + e * 4, hy - 8, 13, 13).puff(skin, 1, .2f);
-			b.move(e * wide * .56f, top + 26).bend(e * (wide + 52), top + 52, hx, hy).thick(19).puff(dark(shirt, .03f), 1.1f, .2f);
-			continue;
-		}
-		const float hx = e * (wide + 27), hy = top + 24 + trunk * .74f;
-		b.oval(hx, hy + 5, 13, 13).puff(skin, 1, .2f);
-		b.move(e * wide * .56f, top + 24).bend(e * (wide + 14), top + 30, hx, hy - 6).thick(19).puff(dark(shirt, .03f), 1.1f, .2f);
-	}
-	b.move(-wide * .5f, top + 6).curve(-wide * .86f, top + 14, -wide * 1.02f, top + trunk * .6f, -wide * 1.1f, -legs - 2).bend(0, -legs + 12, wide * 1.1f, -legs - 2);
-	b.curve(wide * 1.02f, top + trunk * .6f, wide * .86f, top + 14, wide * .5f, top + 6).puff(shirt, 1.2f, .22f);
-	b.oval(0, top - 2, wide * .95f, 24).shade(0x55100820, 12);	// the head's shadow
-	if (pose == Pose::Clap)
-		for (int e = -1; e <= 1; e += 2)
-		{
-			const float hy = top + 24 + trunk * .42f;
-			b.move(e * wide * .7f, top + 28).bend(e * (wide + 34), hy + 10, e * 15, hy).thick(19).puff(dark(shirt, .12f), 1.1f, .2f);
-			b.oval(e * 9, hy - 2, 13, 13).puff(skin, 1, .2f);
-		}
-	if (pose == Pose::PumpLeft || pose == Pose::PumpRight)
-		for (int e = -1; e <= 1; e += 2)
-		{
-			const bool high = (e < 0) == (pose == Pose::PumpLeft);
-			const float hx = e * (wide * .5f + 12), hy = top + trunk * (high ? .3f : .74f);
-			b.move(e * wide * .66f, top + 26).bend(e * (wide + 44), top + trunk * (high ? .7f : .62f), hx, hy).thick(19).puff(dark(shirt, .12f), 1.1f, .2f);
-			b.oval(hx - e * 5, hy, 15, 14).puff(skin, 1, .2f);
-		}
-	return top - 92;
-}
+namespace {
 
-// Painting a round buddy takes longer than a frame may on the console, so each picture is painted once and kept while
-// it is in use. In layers, because the head moves on its body.
-struct Picture
+// Making a solid head takes longer than a frame may on the console, so each is made once and kept while it is in use
+struct Kept { Buddy look; float fine; std::shared_ptr<Solid> solid; unsigned used; };
+Buddy looks(const Buddy& who)	// only what one can see of it tells two of them apart
 {
-	Buddy who;
-	int part = 0;
-	bool blink = false;
-	Pose pose = Pose::Rest;
-	float scale = 0;
-	int x = 0, y = 0;		// its top left from the drawing's 0,0, in pixels
-	aurora::Canvas px = aurora::Canvas(1, 1);
-	unsigned used = 0;
-};
-const Picture* picture(const Buddy& who, int part, bool blink, float scale, bool paint = true, Pose pose = Pose::Rest)
+	Buddy l = who;
+	const Buddy b;
+	l.name = b.name; l.author.clear(); l.girl = l.month = l.day = 0; l.favourite = false; l.id = 0;
+	std::fill(l.system, l.system + 8, 0); std::fill(l.mac, l.mac + 6, 0);
+	l.copy = b.copy; l.share = b.share; l.options = b.options; l.origin = b.origin;
+	return l;
+}
+std::shared_ptr<Solid> solid(const Buddy& who, float fine, bool make)
 {
-	static std::vector<Picture> kept;
+	static std::vector<Kept> kept;
 	static unsigned clock = 0;
-	// only what one can see in this layer tells two of them apart
-	Buddy look;
-	if (part == Body) { look.shirt = who.shirt; look.skin = who.skin; look.height = who.height; look.width = who.width; }
-	else { look = who; const Buddy b; look.name = b.name; look.author.clear(); look.girl = look.month = look.day = look.shirt = 0; look.favourite = false; look.height = look.width = 64; look.id = 0; std::fill(look.system, look.system + 8, 0); std::fill(look.mac, look.mac + 6, 0); look.copy = b.copy; look.share = b.share; look.options = b.options; look.origin = b.origin; }
-	blink = blink && part & Front;
+	const Buddy l = looks(who);
 	clock++;
-	for (Picture& p : kept) if (p.part == part && p.blink == blink && p.pose == pose && p.scale == scale && p.who == look) { p.used = clock; return &p; }
-	if (!paint) return nullptr;
+	for (Kept& k : kept) if (k.fine == fine && k.look == l) { k.used = clock; return k.solid; }
+	if (!make) return nullptr;
+	if (kept.size() >= 7) kept.erase(std::min_element(kept.begin(), kept.end(), [](const Kept& a, const Kept& b) { return a.used < b.used; }));
+	kept.push_back({ l, fine, makeSolid(l, fine), clock });
+	return kept.back().solid;
+}
+float fineFor(float k) { return k > .85f ? 1.5f : 1.f; }	// (k: pixels of the picture for one unit)
 
-	// room for the widest and the tallest there are, then cut down to what was painted
-	const float left = -200, up = part == Body ? -260 : -215, w = 400, h = part == Body ? 280 : 420;
-	aurora::Canvas c((int)(w * scale) + 2, (int)(h * scale) + 2);
-	std::fill(c.px.begin(), c.px.end(), 0u);
+void put(aurora::Canvas& c, const Shot& s, float x, float y)
+{
+	const int X = (int)std::lround(x) + s.x, Y = (int)std::lround(y) + s.y;
+	for (int j = std::max(0, -Y); j < s.h && Y + j < c.h; j++)
+	{
+		const uint32_t* p = &s.px[(size_t)j * s.w];
+		uint32_t* row = &c.px[(size_t)(Y + j) * c.w];
+		for (int i = std::max(0, -X); i < s.w && X + i < c.w; i++)
+			if (p[i] >> 24 == 255) row[X + i] = p[i];
+			else if (p[i] >> 24) aurora::blend(row[X + i], p[i], 1);
+	}
+}
+void shadow(aurora::Canvas& c, const Buddy& who, float x, float y, float k, float hop)	// (smaller as they leave the floor)
+{
+	const float near = 1 - std::min(.45f, std::max(0.f, hop) / 160);
 	Brush b(c);
-	b.raw = true;
-	b.place(-left * scale, -up * scale, scale, scale);
-	if (part == Body) standing(b, look, true, pose); else head(b, look, blink, part);
-	int x0 = c.w, y0 = c.h, x1 = 0, y1 = 0;
-	for (int y = 0; y < c.h; y++) for (int x = 0; x < c.w; x++) if (c.px[(size_t)y * c.w + x] >> 24) { x0 = std::min(x0, x); x1 = std::max(x1, x + 1); y0 = std::min(y0, y); y1 = std::max(y1, y + 1); }
-	if (x0 >= x1) x0 = y0 = 0, x1 = y1 = 1;
-	Picture p;
-	p.who = look; p.part = part; p.blink = blink; p.pose = pose; p.scale = scale; p.used = clock;
-	p.x = (int)std::floor(left * scale) + x0; p.y = (int)std::floor(up * scale) + y0;
-	p.px = aurora::Canvas(x1 - x0, y1 - y0);
-	for (int y = y0; y < y1; y++) std::copy(&c.px[(size_t)y * c.w + x0], &c.px[(size_t)y * c.w + x0] + (x1 - x0), &p.px.px[(size_t)(y - y0) * p.px.w]);
-
-	// the ones not asked for the longest go first: 3 million pixels are 12 MB
-	size_t all = p.px.px.size();
-	for (const Picture& q : kept) all += q.px.px.size();
-	while (all > 3000000 && !kept.empty())
-	{
-		const auto oldest = std::min_element(kept.begin(), kept.end(), [](const Picture& a, const Picture& b) { return a.used < b.used; });
-		all -= oldest->px.px.size();
-		kept.erase(oldest);
-	}
-	kept.push_back(std::move(p));
-	return &kept.back();
+	b.place(x, y, k, k);
+	b.oval(0, 2, (34 + who.width * .38f) * 1.5f * near, 13 * near).fill(0x33000000);
 }
-// at x,y: across on whole pixels, down in between two as well, so slow breathing doesn't jump
-void lay(aurora::Canvas& c, const Picture& p, float x, float y)
+
+}
+
+bool drawBuddies(aurora::Canvas& c, const std::vector<Dancer>& all, int make)
 {
-	const int X = (int)std::lround(x) + p.x, Y = (int)std::floor(y);
-	const float f = y - Y;
-	for (int j = 0; j <= p.px.h; j++)
+	const float s = c.w / aurora::W;
+	struct One { const Dancer* d; std::shared_ptr<Solid> s; float k; Shot shot; };
+	std::vector<One> on;
+	for (const Dancer& d : all)
 	{
-		const int cy = Y + p.y + j;
-		if (cy < 0 || cy >= c.h) continue;
-		const uint32_t* here = j < p.px.h ? &p.px.px[(size_t)j * p.px.w] : nullptr;
-		const uint32_t* above = j ? &p.px.px[(size_t)(j - 1) * p.px.w] : nullptr;
-		uint32_t* row = &c.px[(size_t)cy * c.w];
-		for (int i = std::max(0, -X); i < p.px.w && X + i < c.w; i++)
-		{
-			const uint32_t a = here ? here[i] : 0, b = above ? above[i] : 0;
-			if (!((a | b) >> 24)) continue;
-			if (f < .02f || a == b) { if (a >> 24) aurora::blend(row[X + i], a, 1); continue; }
-			const float wa = (a >> 24) * (1 - f), wb = (b >> 24) * f, sum = wa + wb;
-			if (sum < .5f) continue;
-			auto ch = [&](int s) { return (uint32_t)(((a >> s & 255) * wa + (b >> s & 255) * wb) / sum + .5f) << s; };
-			aurora::blend(row[X + i], (uint32_t)(sum + .5f) << 24 | ch(16) | ch(8) | ch(0), 1);
-		}
+		One o{ &d, nullptr, d.h / 500 * s, {} };
+		o.s = solid(*d.who, fineFor(o.k), make > 0);
+		if (!o.s) continue;
+		if (d.m.blink) shutEyes(*o.s);
+		on.push_back(std::move(o));
+		if (!solid(*d.who, fineFor(on.back().k), false)) make--;
 	}
+	// each on a thread of its own: there are four cores, and the rest of the picture is waiting
+	std::vector<std::thread> help;
+	for (size_t i = 1; i < on.size(); i++) help.emplace_back([&on, i] { render(*on[i].s, on[i].d->m, on[i].k, on[i].shot); });
+	if (!on.empty()) render(*on[0].s, on[0].d->m, on[0].k, on[0].shot);
+	for (std::thread& t : help) t.join();
+	for (const One& o : on) shadow(c, *o.d->who, o.d->x * s, o.d->y * s, o.k, o.d->m.hop);
+	for (const One& o : on) put(c, o.shot, o.d->x * s, o.d->y * s);
+	return on.size() == all.size();
 }
 
-}
-
-void drawHead(Brush& b, const Buddy& who, bool blink) { head(b, who, blink, Back | Front); }
-
-// the same turned and narrowed about mx,my; ox,oy is where the picture's 0,0 would be
-void layTurned(aurora::Canvas& c, const Picture& p, float ox, float oy, float mx, float my, float turn, float slim)
-{
-	const float a = turn * 6.2831853f, co = std::cos(a), si = std::sin(a);
-	const float thin = std::fabs(slim) < .08f ? .08f : slim;
-	const float x0 = ox + p.x - mx, y0 = oy + p.y - my, x1 = x0 + p.px.w, y1 = y0 + p.px.h;
-	const float far = std::sqrt(std::max(x0 * x0, x1 * x1) + std::max(y0 * y0, y1 * y1)) + 1;
-	for (int y = std::max(0, (int)(my - far)); y < std::min<int>(c.h, (int)(my + far) + 1); y++)
-		for (int x = std::max(0, (int)(mx - far)); x < std::min<int>(c.w, (int)(mx + far) + 1); x++)
-		{
-			const float dx = x + .5f - mx, dy = y + .5f - my;
-			const float u = (dx * co + dy * si) / thin - x0 - .5f, v = dy * co - dx * si - y0 - .5f;
-			const int i = (int)std::floor(u), j = (int)std::floor(v);
-			if (i < -1 || j < -1 || i >= p.px.w || j >= p.px.h) continue;
-			// (each corner counts as much as it is painted, or the edges would go dark)
-			float sum[4] = {};
-			for (int n = 0; n < 4; n++)
-			{
-				const int xx = i + (n & 1), yy = j + (n >> 1);
-				if (xx < 0 || yy < 0 || xx >= p.px.w || yy >= p.px.h) continue;
-				const uint32_t q = p.px.px[(size_t)yy * p.px.w + xx];
-				const float w = (n & 1 ? u - i : 1 - u + i) * (n >> 1 ? v - j : 1 - v + j) * (q >> 24);
-				sum[0] += w; sum[1] += w * (q >> 16 & 255); sum[2] += w * (q >> 8 & 255); sum[3] += w * (q & 255);
-			}
-			if (sum[0] < 1) continue;
-			const uint32_t q = (uint32_t)(sum[1] / sum[0]) << 16 | (uint32_t)(sum[2] / sum[0]) << 8 | (uint32_t)(sum[3] / sum[0]);
-			aurora::blend(c.px[(size_t)y * c.w + x], 0xff000000u | q, std::min(1.f, sum[0] / 255));
-		}
-}
-
-void drawBuddy(aurora::Canvas& c, const Buddy& who, float x, float y, float w, float h, bool blink, float bob)
+void drawBuddy(aurora::Canvas& c, const Buddy& who, float x, float y, float w, float h, const Move& m)
 {
 	// 500 high with the tallest hair on the tallest one
-	const float s = c.w / aurora::W, k = std::min(w / 330, h / 500) * s, fx = (x + w / 2) * s, fy = (y + h) * s - 8 * k;
-	Brush b(c);
-	b.place(fx, fy, k, k);
-	b.oval(0, 0, (34 + who.width * .38f) * 1.5f, 10).fill(0x33000000);
-	const float up = (standing(b, who, false) + bob) * k;
-	lay(c, *picture(who, Back, false, k), fx, fy + up);
-	lay(c, *picture(who, Body, false, k), fx, std::round(fy));
-	lay(c, *picture(who, Front, blink, k), fx, fy + up);
-}
-
-bool drawDancer(aurora::Canvas& c, const Buddy& who, float x, float y, float h, const Move& m, bool paint)
-{
-	const float s = c.w / aurora::W, k = h / 500 * s;
-	// a new pose is a body to paint; the head is the same for all of them, and shut eyes can wait
-	if (!paint && !(picture(who, Back, false, k, false) && picture(who, Body, false, k, false, m.pose) && picture(who, Front, false, k, false))) return false;
-	const float fx = x * s, fy = y * s, air = std::max(0.f, m.hop) * k;
-	Brush b(c);
-	b.place(fx, fy, k, k);
-	const float near = 1 - std::min(.45f, std::max(0.f, m.hop) / 120);	// (its shadow gets smaller as it leaves the floor)
-	b.oval(0, 0, (34 + who.width * .38f) * 1.5f * near, 10 * near).fill(0x33000000);
-	const float up = (standing(b, who, false) + m.bob) * k - air, hx = fx + m.lean * k;
-	if (m.turn || m.slim != 1)
-	{
-		const float my = fy - air - 200 * k;	// about their belly
-		if (m.slim > 0) layTurned(c, *picture(who, Back, false, k), hx, fy + up, fx, my, m.turn, m.slim);
-		layTurned(c, *picture(who, Body, false, k, true, m.pose), fx, fy - air, fx, my, m.turn, m.slim);
-		if (m.slim > 0) layTurned(c, *picture(who, Front, false, k), hx, fy + up, fx, my, m.turn, m.slim);
-		else
-		{
-			// from behind: the head's skin, short hair on it, and what falls down behind
-			const uint32_t skin = SKIN[who.skin % SKINS];
-			Brush h(c);
-			h.place(hx, fy + up, k * std::max(.08f, -m.slim), k);
-			for (int e = -1; e <= 1; e += 2) h.oval(e * 84.f, 10, 13, 19).fill(dark(skin, .06f));
-			h.oval(0, 6, 84, 96).fill(dark(skin, .04f));
-			h.oval(0, -14, 90, 92).fill(HAIR_COLOR[who.hairColor % HAIR_COLORS]);
-			h.oval(-26, -58, 30, 18).fill(0x22ffffff);
-			layTurned(c, *picture(who, Back, false, k), hx, fy + up, fx, my, m.turn, m.slim);
-		}
-		return true;
-	}
-	lay(c, *picture(who, Back, false, k), hx, fy + up);
-	lay(c, *picture(who, Body, false, k, true, m.pose), fx, std::round(fy - air));
-	const Picture* front = m.blink ? picture(who, Front, true, k, paint) : nullptr;
-	lay(c, front ? *front : *picture(who, Front, false, k), hx, fy + up);
-	return true;
+	const float k = std::min(w / 330, h / 500);
+	drawBuddies(c, { { &who, x + w / 2, y + h - 8 * k, 500 * k, m } }, 1);
 }
 
 bool drawPortrait(aurora::Canvas& c, const Buddy& who, float x, float y, float size, bool paint)
 {
-	const float s = c.w / aurora::W;
-	const Picture* p = picture(who, Back | Front, false, size / 325 * s, paint);
-	if (p) lay(c, *p, (x + size / 2) * s, std::round((y + size * .53f) * s));
-	return p;
+	// A page full of them: each is a picture kept while it is in use, its solid head only made for it
+	struct Picture { Buddy look; float k; Shot shot; unsigned used; };
+	static std::vector<Picture> kept;
+	static unsigned clock = 0;
+	const float s = c.w / aurora::W, k = size / 325 * s, px = (x + size / 2) * s, py = std::round((y + size * .53f) * s);
+	Buddy l = looks(who);
+	l.shirt = 0; l.height = l.width = 64;
+	clock++;
+	for (Picture& p : kept) if (p.k == k && p.look == l) { p.used = clock; put(c, p.shot, px, py); return true; }
+	if (!paint) return false;
+	Picture p{ l, k, {}, clock };
+	Move m;
+	m.yaw = .16f;
+	render(*makeSolid(l, std::max(.5f, std::min(1.5f, k * 1.3f))), m, k, p.shot, true);
+	put(c, p.shot, px, py);
+	// the ones not asked for the longest go first: 3 million pixels are 12 MB
+	size_t all = p.shot.px.size();
+	for (const Picture& q : kept) all += q.shot.px.size();
+	while (all > 3000000 && !kept.empty())
+	{
+		const auto oldest = std::min_element(kept.begin(), kept.end(), [](const Picture& a, const Picture& b) { return a.used < b.used; });
+		all -= oldest->shot.px.size();
+		kept.erase(oldest);
+	}
+	kept.push_back(std::move(p));
+	return true;
 }
 
 }

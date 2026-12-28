@@ -75,16 +75,27 @@ void drawMarks(Brush& b, int wrinkles, int makeup, uint32_t skin);
 void drawBeardOf(Brush& b, int beard, uint32_t color);
 std::vector<Point> headOutline(int face, float grow = 0);	// from the chin round to the chin
 
-// The head, looking at us: middle of the face at 0,0, about 200 wide and 230 high; hair reaches further
-void drawHead(Brush& b, const Buddy& who, bool blink = false);
-// head and body in a box w x h whose top left is x,y (640x480 units)
-void drawBuddy(aurora::Canvas& c, const Buddy& who, float x, float y, float w, float h, bool blink = false, float bob = 0);
-// One that dances, the same way, with the feet's middle at x and the floor at y. hop: up from the floor; lean: the head
-// to one side; both in the units of the drawing (500 high). paint false: only if this pose has been painted before
+// The layers a solid head is made of (solid.h), each a drawing of its own: the face without its skin, the hair in front,
+// what hangs behind, the beard, the glasses. The middle of the head at 0,0, about 200 wide and 230 high
+enum Layer { Features = 1, Crown = 2, Behind = 4, Beard = 8, Glasses = 16 };
+void drawLayer(Brush& b, const Buddy& who, int layers, bool blink = false);
+float faceY(float base, int y);	// where a part of the face is that somebody moved y down
+// What a head with this hair needs to know of it: the two halves it is made of (what is behind, 0 to 10, and how it is cut
+// in front, 0 to 11; see hairBack and hairFront), how far down it goes behind, and how low before the ear
+struct HairCut { int behind, cut; float neck, side; };
+HairCut hairCut(int hair);
+
+// How one stands. pose: where the arms are, on their way from the one before (go: from 0 to 1). hop: up from the floor;
+// lean: the head to one side, about -15 to 15; bob: the head down; both in units (a figure is 500 high). In turns: yaw
+// round itself (radians, for look and nod too: the head alone), flip head over heels (1 is once round, less than 0
+// backwards). stride: the left foot forward, -1 to 1
 enum class Pose { Rest, ArmsUp, LeftUp, RightUp, Clap, PumpLeft, PumpRight };	// (Pump: both fists in front, one higher)
-// turn: head over heels, 1 is all the way round; slim: from 1 (facing us) over 0 to -1, for one that spins
-struct Move { Pose pose = Pose::Rest; float hop = 0, lean = 0, bob = 0; bool blink = false; float turn = 0, slim = 1; };
-bool drawDancer(aurora::Canvas& c, const Buddy& who, float x, float y, float h, const Move& m, bool paint = true);
+struct Move { Pose pose = Pose::Rest, was = Pose::Rest; float go = 1, hop = 0, lean = 0, bob = 0, yaw = 0, look = 0, nod = 0, flip = 0, stride = 0; bool blink = false; };
+struct Dancer { const Buddy* who; float x, y, h; Move m; };	// the feet's middle, how high a figure is (640x480 units)
+// Several at once. make: how many may be made ready now if they aren't yet; returns whether all are there
+bool drawBuddies(aurora::Canvas& c, const std::vector<Dancer>& all, int make = 1);
+// one in a box w x h whose top left is x,y
+void drawBuddy(aurora::Canvas& c, const Buddy& who, float x, float y, float w, float h, const Move& m = Move());
 // only the head, filling a square. paint false: only if it has been painted before; returns whether it is there
 bool drawPortrait(aurora::Canvas& c, const Buddy& who, float x, float y, float size, bool paint = true);
 

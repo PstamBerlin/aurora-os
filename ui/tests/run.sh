@@ -56,6 +56,7 @@ mkdir -p "$OUT/play"
 make -s -C "$HERE" tests/play-test >/dev/null && "$HERE/tests/play-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora" "$HERE/tests/fake-core.so" "$OUT/play" || { echo "FAIL Starlight's own player"; fail=1; }
 make -s -C "$HERE" tests/buddy-test >/dev/null && "$HERE/tests/buddy-test" || { echo "FAIL Starfolks' file"; fail=1; }
 make -s -C "$HERE" tests/faces-test >/dev/null && "$HERE/tests/faces-test" || { echo "FAIL Starfolks' faces for games"; fail=1; }
+make -s -C "$HERE" tests/figures-test >/dev/null && "$HERE/tests/figures-test" || { echo "FAIL Starfolks as figures"; fail=1; }
 sh "$HERE/../tools/systems-history.sh" --check || fail=1
 # the Save Mover puts each save where the card's sync and emulators look (node, when there is one)
 if command -v node >/dev/null; then node "$HERE/tests/save-mover-test.js" > "$OUT/save-mover-test.log" 2>&1 || { echo "FAIL the Save Mover: $(grep FAIL "$OUT/save-mover-test.log" | head -3)"; fail=1; }
