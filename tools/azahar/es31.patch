@@ -1,0 +1,235 @@
+Aurora OS: Azahar on OpenGL ES 3.1, which is what the console's graphics driver has (Panfrost on a Mali-G52).
+Azahar asks for 3.2. What it uses of that is there as extensions, all but geometry shaders: they only give a triangle's
+three quaternions the same sign for the lighting, which is done here without them.
+diff -ru a/src/citra_libretro/citra_libretro.cpp b/src/citra_libretro/citra_libretro.cpp
+--- a/src/citra_libretro/citra_libretro.cpp
++++ b/src/citra_libretro/citra_libretro.cpp
+@@ -434,6 +434,30 @@
+ }
+ #endif
+ 
++#ifdef ENABLE_OPENGL
++// Aurora OS: glad leaves what is new in OpenGL ES 3.2 out on a 3.1 driver, also where the driver has it as an extension
++static void LoadExtensionsOfES31() {
++    const auto fill = [](auto& function, const char* name) {
++        for (const char* ending : {"EXT", "OES", "KHR"}) {
++            if (function == nullptr) {
++                function = reinterpret_cast<std::remove_reference_t<decltype(function)>>(
++                    load_opengl_func((std::string(name) + ending).c_str()));
++            }
++        }
++    };
++    fill(glad_glTexBuffer, "glTexBuffer");
++    fill(glad_glTexBufferRange, "glTexBufferRange");
++    fill(glad_glCopyImageSubData, "glCopyImageSubData");
++    fill(glad_glDrawElementsBaseVertex, "glDrawElementsBaseVertex");
++    fill(glad_glDrawRangeElementsBaseVertex, "glDrawRangeElementsBaseVertex");
++    fill(glad_glMinSampleShading, "glMinSampleShading");
++    fill(glad_glDebugMessageCallback, "glDebugMessageCallback");
++    fill(glad_glObjectLabel, "glObjectLabel");
++    fill(glad_glPushDebugGroup, "glPushDebugGroup");
++    fill(glad_glPopDebugGroup, "glPopDebugGroup");
++}
++#endif
++
+ static void context_reset() {
+     LOG_DEBUG(Frontend, "context_reset");
+ 
+@@ -458,6 +482,9 @@
+             if (!loaded) {
+                 LOG_CRITICAL(Frontend, "Glad failed to load (frontend-provided symbols)!");
+                 return;
++            }
++            if (Settings::values.use_gles && !GLAD_GL_ES_VERSION_3_2) {
++                LoadExtensionsOfES31();
+             }
+         } else {
+             // Else, try to load them on our own
+diff -ru a/src/video_core/renderer_opengl/gl_driver.cpp b/src/video_core/renderer_opengl/gl_driver.cpp
+--- a/src/video_core/renderer_opengl/gl_driver.cpp
++++ b/src/video_core/renderer_opengl/gl_driver.cpp
+@@ -177,7 +177,10 @@
+     nv_fragment_shader_interlock = GLAD_GL_NV_fragment_shader_interlock;
+     intel_fragment_shader_ordering = GLAD_GL_INTEL_fragment_shader_ordering;
+     blend_minmax_factor = GLAD_GL_AMD_blend_minmax_factor || GLAD_GL_NV_blend_minmax_factor;
+-    is_suitable = GLAD_GL_VERSION_4_3 || GLAD_GL_ES_VERSION_3_2;
++    // (Aurora OS: OpenGL ES 3.1 does too, with these three as extensions)
++    is_suitable = GLAD_GL_VERSION_4_3 || GLAD_GL_ES_VERSION_3_2 ||
++                  (GLAD_GL_ES_VERSION_3_1 && glad_glTexBuffer && glad_glCopyImageSubData &&
++                   glad_glDrawRangeElementsBaseVertex);
+ }
+ 
+ void Driver::FindBugs() {
+diff -ru a/src/video_core/renderer_opengl/gl_driver.h b/src/video_core/renderer_opengl/gl_driver.h
+--- a/src/video_core/renderer_opengl/gl_driver.h
++++ b/src/video_core/renderer_opengl/gl_driver.h
+@@ -79,6 +79,11 @@
+         return is_suitable;
+     }
+ 
++    /// Returns true if there are geometry shaders: not in OpenGL ES 3.1 (Aurora OS)
++    bool HasGeometryShaders() const {
++        return !is_gles || GLAD_GL_ES_VERSION_3_2;
++    }
++
+     /// Returns true if the implementation supports ARB_buffer_storage
+     bool HasArbBufferStorage() const {
+         return arb_buffer_storage;
+diff -ru a/src/video_core/renderer_opengl/gl_rasterizer.cpp b/src/video_core/renderer_opengl/gl_rasterizer.cpp
+--- a/src/video_core/renderer_opengl/gl_rasterizer.cpp
++++ b/src/video_core/renderer_opengl/gl_rasterizer.cpp
+@@ -461,7 +461,7 @@
+     // Enable the quaternion fix-up geometry-shader only if we are actually doing per-fragment
+     // lighting and care about proper quaternions. Otherwise just use standard vertex+fragment
+     // shaders
+-    if (regs.lighting.disable) {
++    if (regs.lighting.disable || !driver.HasGeometryShaders()) {
+         curr_shader_manager->UseTrivialGeometryShader();
+     } else {
+         curr_shader_manager->UseFixedGeometryShader(regs);
+diff -ru a/src/video_core/renderer_opengl/gl_shader_manager.cpp b/src/video_core/renderer_opengl/gl_shader_manager.cpp
+--- a/src/video_core/renderer_opengl/gl_shader_manager.cpp
++++ b/src/video_core/renderer_opengl/gl_shader_manager.cpp
+@@ -271,7 +271,7 @@
+         profile = Pica::Shader::Profile{
+             .has_separable_shaders = separable,
+             .has_clip_planes = driver.HasClipCullDistance(),
+-            .has_geometry_shader = true,
++            .has_geometry_shader = driver.HasGeometryShaders(),
+             .has_custom_border_color = true,
+             .has_fragment_shader_interlock = driver.HasArbFragmentShaderInterlock(),
+             // TODO: This extension requires GLSL 450 / OpenGL 4.5 context.
+@@ -335,7 +335,8 @@
+ 
+         // Enable the geometry-shader only if we are actually doing per-fragment lighting
+         // and care about proper quaternions. Otherwise just use standard vertex+fragment shaders.
+-        const bool use_geometry_shader = !config.state.lighting_disable;
++        const bool use_geometry_shader =
++            profile.has_geometry_shader && !config.state.lighting_disable;
+ 
+         res.use_clip_planes = profile.has_clip_planes;
+         res.use_geometry_shader = use_geometry_shader;
+diff -ru a/src/video_core/renderer_opengl/gl_shader_util.cpp b/src/video_core/renderer_opengl/gl_shader_util.cpp
+--- a/src/video_core/renderer_opengl/gl_shader_util.cpp
++++ b/src/video_core/renderer_opengl/gl_shader_util.cpp
+@@ -16,7 +16,21 @@
+ GLuint LoadShader(std::string_view source, GLenum type, const std::string& debug_name) {
+     std::string preamble;
+     if (GLES) {
+-        preamble = R"(#version 320 es
++        // Aurora OS: what 3.2 brought, as the extensions a 3.1 driver has it in. NO_GEOMETRY_SHADERS: see
++        // GetVertexInterfaceDeclaration
++        preamble = GLAD_GL_ES_VERSION_3_2 ? "#version 320 es\n" : R"(#version 310 es
++#extension GL_EXT_texture_buffer : enable
++#extension GL_OES_texture_buffer : enable
++#extension GL_EXT_gpu_shader5 : enable
++#extension GL_OES_gpu_shader5 : enable
++#extension GL_EXT_shader_io_blocks : enable
++#extension GL_OES_shader_io_blocks : enable
++#extension GL_OES_shader_image_atomic : enable
++#extension GL_OES_sample_variables : enable
++#extension GL_OES_shader_multisample_interpolation : enable
++#define NO_GEOMETRY_SHADERS
++)";
++        preamble += R"(
+ 
+ #if defined(GL_ANDROID_extension_pack_es31a)
+ #extension GL_ANDROID_extension_pack_es31a : enable
+diff -ru a/src/video_core/shader/generator/glsl_fs_shader_gen.cpp b/src/video_core/shader/generator/glsl_fs_shader_gen.cpp
+--- a/src/video_core/shader/generator/glsl_fs_shader_gen.cpp
++++ b/src/video_core/shader/generator/glsl_fs_shader_gen.cpp
+@@ -559,9 +559,17 @@
+ 
+     // Rotate the surface-local normal by the interpolated normal quaternion to convert it to
+     // eyespace.
+-    out += "vec4 normalized_normquat = normalize(normquat);\n"
++    out += "#ifdef NO_GEOMETRY_SHADERS\n"
++           "vec3 axis_z = normalize(turned_z);\n"
++           "vec3 axis_x = normalize(turned_x - axis_z * dot(axis_z, turned_x));\n"
++           "mat3 turn = mat3(axis_x, cross(axis_z, axis_x), axis_z);\n"
++           "vec3 normal = turn * surface_normal;\n"
++           "vec3 tangent = turn * surface_tangent;\n"
++           "#else\n"
++           "vec4 normalized_normquat = normalize(normquat);\n"
+            "vec3 normal = quaternion_rotate(normalized_normquat, surface_normal);\n"
+-           "vec3 tangent = quaternion_rotate(normalized_normquat, surface_tangent);\n";
++           "vec3 tangent = quaternion_rotate(normalized_normquat, surface_tangent);\n"
++           "#endif\n";
+ 
+     if (lighting.enable_shadow) {
+         std::string shadow_texture =
+@@ -1281,7 +1289,13 @@
+     if (use_fragment_shader_barycentric) {
+         define_input("pervertex vec4 normquats[]", Semantic::Normquat);
+     } else {
++        // (Aurora OS: see GetVertexInterfaceDeclaration)
++        out += "#ifdef NO_GEOMETRY_SHADERS\n";
++        define_input("vec3 turned_z", Semantic::Normquat);
++        define_input("vec3 turned_x", static_cast<Semantic>(static_cast<u32>(Semantic::View) + 1));
++        out += "#else\n";
+         define_input("vec4 normquat", Semantic::Normquat);
++        out += "#endif\n";
+     }
+     define_input("vec3 view", Semantic::View);
+ 
+diff -ru a/src/video_core/shader/generator/glsl_shader_gen.cpp b/src/video_core/shader/generator/glsl_shader_gen.cpp
+--- a/src/video_core/shader/generator/glsl_shader_gen.cpp
++++ b/src/video_core/shader/generator/glsl_shader_gen.cpp
+@@ -94,7 +94,15 @@
+     append_variable("vec2 texcoord1", ATTRIBUTE_TEXCOORD1);
+     append_variable("vec2 texcoord2", ATTRIBUTE_TEXCOORD2);
+     append_variable("float texcoord0_w", ATTRIBUTE_TEXCOORD0_W);
++    // Aurora OS: a quaternion and its negative are the same turn, but half way between the two is nothing at all.
++    // A geometry shader gives a triangle's three the same sign; without one, the vertex shader hands over where the
++    // turn takes the z and the x axis, which has no sign to get wrong, and the fragment shader builds the turn again
++    out += "#ifdef NO_GEOMETRY_SHADERS\n";
++    append_variable("vec3 turned_z", ATTRIBUTE_NORMQUAT);
++    append_variable("vec3 turned_x", ATTRIBUTE_VIEW + 1);
++    out += "#else\n";
+     append_variable("vec4 normquat", ATTRIBUTE_NORMQUAT);
++    out += "#endif\n";
+     append_variable("vec3 view", ATTRIBUTE_VIEW);
+ 
+     if (is_output && separable_shader) {
+@@ -113,6 +121,23 @@
+         out += "};\n";
+     }
+ 
++    if (is_output) {
++        out += R"(
++#ifdef NO_GEOMETRY_SHADERS
++void SetNormquat(vec4 q) {
++    float size = dot(q, q);
++    q = size > 0.0 ? q / sqrt(size) : vec4(0.0, 0.0, 0.0, 1.0);
++    turned_z = vec3(2.0 * (q.x * q.z + q.w * q.y), 2.0 * (q.y * q.z - q.w * q.x), 1.0 - 2.0 * (q.x * q.x + q.y * q.y));
++    turned_x = vec3(1.0 - 2.0 * (q.y * q.y + q.z * q.z), 2.0 * (q.x * q.y + q.w * q.z), 2.0 * (q.x * q.z - q.w * q.y));
++}
++#else
++void SetNormquat(vec4 q) {
++    normquat = q;
++}
++#endif
++)";
++    }
++
+     return out;
+ }
+ 
+@@ -144,7 +169,7 @@
+     texcoord1 = vert_texcoord1;
+     texcoord2 = vert_texcoord2;
+     texcoord0_w = vert_texcoord0_w;
+-    normquat = vert_normquat;
++    SetNormquat(vert_normquat);
+     view = vert_view;
+     vec4 vtx_pos = SanitizeVertex(vert_position);
+     if (flip_viewport) {
+@@ -282,7 +307,7 @@
+             out += "    }\n\n";
+         }
+ 
+-        out += "    normquat = GetVertexQuaternion();\n";
++        out += "    SetNormquat(GetVertexQuaternion());\n";
+         out += "    vec4 vtx_color = vec4(" + semantic(VSOutputAttributes::COLOR_R) + ", " +
+                semantic(VSOutputAttributes::COLOR_G) + ", " +
+                semantic(VSOutputAttributes::COLOR_B) + ", " +

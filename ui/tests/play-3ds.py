@@ -3,7 +3,8 @@
 
 play-3ds.py <aurora-play> <azahar_libretro.so> <folder for the pictures>
 Needs EGL with OpenGL ES 3.1 (Mesa's llvmpipe has it) and Pillow. The programs are ours: 3ds/aurora-test.3dsx shows
-every button, stick and touch that reaches it (3ds/source), and Blocks 3DS is a whole game.
+every button, stick and touch that reaches it, light.3dsx two balls in the 3DS's own lighting (3ds/source), and
+Blocks 3DS is a whole game.
 """
 import os
 import shutil
@@ -33,8 +34,8 @@ def run(game, todo, size=(W, H), look="", more={}):
     began = time.time()
     r = subprocess.run([PLAY, "--data", OUT / "data", "--bare", "%dx%d" % size, "--pictures", OUT, "--do", todo, CORE, HERE / "3ds" / game],
                        env=env, capture_output=True, text=True, timeout=600, stdin=subprocess.DEVNULL)
-    print(r.stderr[-1500:], "(%.0f s)" % (time.time() - began), flush=True)
-    check(r.returncode == 0, f"{game}: ended by itself")
+    print(r.stderr[-1500 if r.returncode == 0 else -20000:], "(%.0f s)" % (time.time() - began), flush=True)
+    check(r.returncode == 0, f"{game}: ended by itself ({r.returncode})")
     return r.stderr
 
 
@@ -104,9 +105,21 @@ for n in ("blocks-1", "blocks-3"):
     check(len(set(im.crop((0, 0, W, H)).resize((128, 96)).getdata())) > 20, f"{n}: a picture, not one colour")
 run("Blocks 3DS.3dsx", "240 wait; shot small-blocks; menu; 70 wait; shot small-menu", (640, 480), "-night")
 # only what the console's Mali-G52 can do with Mesa's Panfrost: OpenGL ES 3.1, no geometry shaders
-run("Blocks 3DS.3dsx", "240 wait; shot chip-1; 60 stick 0 -1; shot chip-2", (640, 480),
-    more={"MESA_GLES_VERSION_OVERRIDE": "3.1", "MESA_EXTENSION_OVERRIDE": "-GL_EXT_geometry_shader -GL_OES_geometry_shader -GL_EXT_tessellation_shader -GL_OES_tessellation_shader"})
-im = shot("chip-1")
-check(len(set(im.resize((160, 240)).crop((0, 0, 160, 120)).getdata())) > 20, "a whole game with no more than the console's graphics chip can do")
+CHIP = {"MESA_GLES_VERSION_OVERRIDE": "3.1", "MESA_EXTENSION_OVERRIDE": "-GL_EXT_geometry_shader -GL_OES_geometry_shader -GL_EXT_tessellation_shader -GL_OES_tessellation_shader"}
+run("light.3dsx", "90 wait; shot light")
+run("light.3dsx", "90 wait; shot chip-light", more=CHIP)
+run("Blocks 3DS.3dsx", "240 wait; shot chip-1; 60 stick 0 -1; shot chip-2", (640, 480), more=CHIP)
+if bad:
+    print(f"{len(bad)} checks failed")
+    sys.exit(1)
+for n in ("light", "chip-light"):
+    im = shot(n)
+    check(sum(up(im, 60, 90)) > sum(up(im, 130, 160)) + 100, f"{n}: the left ball is lit from the upper left {up(im, 60, 90)} {up(im, 130, 160)}")
+    check(sum(up(im, 90, 120)) != sum(up(im, 310, 120)), f"{n}: and the right one's normal map does something")
+# without geometry shaders the light has to fall the same way: es31.patch in tools/azahar
+a, b = (shot(n).crop((0, 0, W, H)) for n in ("light", "chip-light"))
+far = sum(max(abs(p - q) for p, q in zip(x, y)) > 16 for x, y in zip(a.getdata(), b.getdata())) * 100 / (W * H)
+check(far < 1, "the same light as with all of OpenGL ES 3.2 (%.2f %% of the picture differs)" % far)
+check(len(set(shot("chip-1").resize((160, 240)).crop((0, 0, 160, 120)).getdata())) > 20, "a whole game with no more than the console's graphics chip can do")
 print(f"{len(bad)} checks failed" if bad else "all checks passed")
 sys.exit(bool(bad))
