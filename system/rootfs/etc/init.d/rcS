@@ -166,6 +166,9 @@ mark "rcS: bananad ready"
     grep -q '^ *tailscale *= *on' /data/banana/settings.conf 2>/dev/null && /usr/libexec/banana/tailscale up 2>/dev/null
     /usr/libexec/banana/panel-tune
 ) &
+# Friends (aurora-near): beside the menu and the games, so that notes come in whatever is on. It opens nothing to the
+# network while there are no friends; were it ever to end, it is started again
+[ -x /usr/bin/aurora-near ] && ( while :; do aurora-near; sleep 5; done ) >/dev/null 2>&1 &
 # the boot, to read on a computer (logs/boot.txt, logs/dmesg.txt), once it has settled; rcK writes it again at shutdown
 ( sleep 20; /usr/libexec/banana/boot-log ) &
 exit 0

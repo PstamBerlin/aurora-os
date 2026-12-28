@@ -209,7 +209,7 @@ int main()
 	startUp(screen, buttons, sound, sys.setting("aurora_look", ""), top, bottom);
 
 	shell.animate(true);
-	bool dirty = true, heard = false, confirmed = false, touching = false, moving = false;
+	bool dirty = true, hushed = false, heard = false, confirmed = false, touching = false, moving = false;
 	int held = -1, minute = -1;
 	double repeatAt = 0, rescanAt = seconds() + 5, pressedAt = seconds();
 	menu::Touch hand = menu::Touch::None;
@@ -273,10 +273,19 @@ int main()
 		if (hand != menu::Touch::None) loudness();
 		const menu::Ear::Heard h = ear.listen(shell, hand, what == menu::Do::Launch);
 		hand = menu::Touch::None;
-		if (!h.click.empty()) sound.click(h.click);
-		if (h.newTune) sound.tune(shell.media().sounding() ? "" : h.tune);	// (not over your own music)
-		sound.away(shell.page() != menu::Shell::Home && !shell.singing());
-		sound.song(menu::songFor(shell, music, aurora::lookName(), now - pressedAt));
+		// a call has the speakers to itself (aurora-near's: one program at a time can have them)
+		const std::string bell = shell.talk().bell();
+		const bool talking = shell.talk().talking();
+		if (talking && !hushed) { shell.media().rest(); sound.release(); }
+		hushed = talking;
+		if (!talking)
+		{
+			if (!bell.empty()) sound.click(bell);
+			else if (!h.click.empty()) sound.click(h.click);
+			if (h.newTune) sound.tune(shell.media().sounding() ? "" : h.tune);	// (not over your own music)
+			sound.away(shell.page() != menu::Shell::Home && !shell.singing());
+			sound.song(menu::songFor(shell, music, aurora::lookName(), now - pressedAt));
+		}
 		// a pad or touchscreen that came late or went away: a Bluetooth controller connects long after the menu
 		// started, so the list of input devices is looked at every other second (not while a finger is down)
 		bool changed = false;

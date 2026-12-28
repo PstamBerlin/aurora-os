@@ -1057,7 +1057,7 @@ void Home::colors(const Item& it, uint32_t& a, uint32_t& b)
 {
 	struct Two { const char* model; uint32_t a, b; };
 	static const Two OURS[] = {{"files", 0xffe3ecff, 0xff9dbbfa}, {"settings", 0xffffeac9, 0xffffc56f}, {"mail", 0xffffdfe6, 0xffff9fb4},
-		{"buddies", 0xffd3eeff, 0xff86c5fb}, {"media", 0xffffdcf0, 0xffff9ad0}, {"consoles", 0xfffff0c9, 0xffffcf70}, {"apps", 0xffd6f8f1, 0xff7edac9}, {"folder", 0xffefeaff, 0xffb9a9f7}};
+		{"buddies", 0xffd3eeff, 0xff86c5fb}, {"media", 0xffffdcf0, 0xffff9ad0}, {"friends", 0xffe0f5d8, 0xff8fdc8c}, {"consoles", 0xfffff0c9, 0xffffcf70}, {"apps", 0xffd6f8f1, 0xff7edac9}, {"folder", 0xffefeaff, 0xffb9a9f7}};
 	if (it.strong) { a = it.light; b = it.strong; return; }
 	const std::string m = modelOf(it);
 	for (const Two& o : OURS) if (m == o.model) { a = o.a; b = o.b; return; }
@@ -1214,6 +1214,7 @@ std::string note(const Item& it, int games)
 	if (it.key == "@consoles") return "Every console and its games";
 	if (it.key == "@badges") return "What you have done so far";
 	if (it.key == "@mail") return "Your letters";
+	if (it.key == "@friends") return "Write, draw and talk";
 	if (it.key == "@media") return "Your music, photos and videos";
 	if (it.key == "@more") return "Other games, apps and settings";
 	if (isFolder(it.key)) return std::to_string(games) + (games == 1 ? " game" : " games");

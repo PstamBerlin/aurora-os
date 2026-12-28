@@ -5,10 +5,14 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "../aurora/draw.h"
 #include "../aurora/sprite.h"
 #include "system.h"
 
 namespace menu {
+
+// a text in lines no wider than `most` pixels
+std::vector<std::string> wrapped(aurora::Art& art, FT_Face font, const std::string& text, int px, float most);
 
 class Wifi
 {

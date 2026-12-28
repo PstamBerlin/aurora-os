@@ -1,6 +1,10 @@
 // Starlight's own menu on a made-up handheld (a folder with the tools, backlights and card a real one has): every
 // page driven by buttons and touch, what it writes checked, the screens drawn.
 // aurora-menu-test <theme assets> <out folder, ending in />
+#include <cmath>
+#include <fcntl.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #include <set>
 #include <cstdio>
 #include <cstdlib>
@@ -355,7 +359,7 @@ int main(int argc, char** argv)
 		CHECK(menu::tuneFor("").empty() && menu::tuneFor("dir:My own").empty() && menu::tuneFor("@power") == "power" && menu::tuneFor("@no such app").empty());
 		// and every click
 		for (const char* c : { "move0", "move1", "move2", "move3", "move4", "move5", "move6", "tick", "pop", "open", "back", "spin", "bump", "start",
-			"app-settings", "app-network", "app-files", "app-power", "app-devices", "app-mail", "app-buddies", "app-consoles", "app-badges", "app-media", "app-widgets" }) CHECK(access((assets + "/music/clicks/" + c + ".wav").c_str(), R_OK) == 0);
+			"app-settings", "app-network", "app-files", "app-power", "app-devices", "app-mail", "app-buddies", "app-consoles", "app-badges", "app-media", "app-widgets", "app-friends", "ring", "note", "sent" }) CHECK(access((assets + "/music/clicks/" + c + ".wav").c_str(), R_OK) == 0);
 	}
 
 	{
@@ -753,9 +757,10 @@ int main(int argc, char** argv)
 		mkdir(root.c_str(), 0755);
 		put("/data/roms/nds/Apple.nds", "x"); put("/data/banana/x", "");
 		put("/usr/bin/aurora-mail", "#!/bin/sh\n"); chmod((root + "/usr/bin/aurora-mail").c_str(), 0755);	// (no tile without it)
+		put("/usr/bin/aurora-near", "#!/bin/sh\n", true);
 		menu::System own(root);
 		std::set<std::string> songs;
-		for (const char* app : { "@settings", "@files", "@mail", "@buddies", "@consoles", "@badges", "@media" })
+		for (const char* app : { "@settings", "@files", "@mail", "@buddies", "@consoles", "@badges", "@media", "@friends" })
 		{
 			Shell sh(own, assets, { root + "/data/roms/nds" });
 			CHECK(menu::songFor(sh, "weekend", "", 0) == "weekend");
@@ -768,7 +773,180 @@ int main(int argc, char** argv)
 			if (sh.page() == Shell::Power) CHECK(menu::songFor(sh, "auto", "", 0) == song);
 			songs.insert(song);
 		}
-		CHECK(songs.size() == 7);
+		CHECK(songs.size() == 8);
+		root = was;
+	}
+	// Friends, with a stand-in for aurora-near: what the page asks of it, and what it makes of the answers
+	{
+		const std::string was = root;
+		root = was + "/friends";
+		mkdir(root.c_str(), 0755);
+		put("/data/roms/nds/Apple.nds", "x"); put("/data/banana/x", "");
+		menu::System own(root);
+		{ Shell none(own, assets, { root + "/data/roms/nds" }); for (auto& i : none.home().items()) CHECK(i.key != "@friends"); }
+		put("/usr/bin/aurora-near", "#!/bin/sh\n", true);
+		put("/run/banana/near/x", "");
+		const std::string door = root + "/run/banana/near/do";
+		unlink(door.c_str());
+		sockaddr_un a = {};
+		a.sun_family = AF_UNIX;
+		CHECK(door.size() < sizeof a.sun_path);
+		strncpy(a.sun_path, door.c_str(), sizeof a.sun_path - 1);
+		const int fd = socket(AF_UNIX, SOCK_DGRAM, 0);
+		CHECK(bind(fd, (sockaddr*)&a, sizeof a) == 0);
+		fcntl(fd, F_SETFL, O_NONBLOCK);
+		// the last thing asked (and nothing before it matters)
+		auto asked = [&] { std::string last; char b[2000]; for (ssize_t n; (n = recv(fd, b, sizeof b, 0)) >= 0;) last.assign(b, (size_t)n); return last; };
+		auto faceOf = [](int k) {
+			buddies::Buddy b;
+			b.id = 1; b.name = "x"; b.hair = k * 7 % 60; b.shirt = k % 12; b.eye = k * 5 % 40; b.mouth = k * 3 % 24;
+			uint8_t raw[buddies::RECORD];
+			buddies::pack(b, 0, raw);
+			std::string s((const char*)raw, sizeof raw);
+			s += (char)(k % 5); s += (char)k; s += (char)k;
+			return near::hex(s);
+		};
+		const std::string ben = "0011223344556677", mia = "8899aabbccddeeff", folder = "/data/banana/aurora-friends/" + ben;
+		const std::string two = "friend\t" + mia + "\tMia\t" + faceOf(3) + "\t0\t0\t-\nfriend\t" + ben + "\tBen\t" + faceOf(1) + "\t1\t";
+		auto state = [&](const std::string& s) { put("/run/banana/near/state", s); };
+		state("on\t1\nsaid\t0\t\n" + two + "0\ta.0\n");
+		Shell sh(own, assets, { root + "/data/roms/nds" });
+		double now = 900;
+		CHECK(asked().rfind("me Player\t", 0) == 0);	// nobody made yet: a name and a face all the same, and nothing else
+		auto later = [&] { now += .5; sh.tick(now); };
+		later();
+		menu::Talk& t = sh.talk();
+		CHECK(t.friends().size() == 2 && t.friends()[0].name == "Ben" && t.friends()[0].here && !t.friends()[1].here && t.bell().empty());
+		{
+			// your own: how it looks goes to friends, and nothing about who made it, where and when
+			buddies::Buddy b;
+			b.id = 77; b.name = "Pia"; b.author = "Somebody"; b.month = 5; b.day = 6; b.hair = 50; b.hat = 3; b.hatColor = 2; b.outfit = 4; b.mac[0] = 9; b.system[2] = 8;
+			t.me({ b });
+			const std::string o = asked();
+			std::string raw;
+			CHECK(o.rfind("me Pia\t", 0) == 0 && near::unhex(o.substr(std::min<size_t>(o.size(), 7)), raw) && raw.size() == near::FACE);
+			raw.resize(near::FACE);
+			buddies::Buddy got;
+			CHECK(buddies::unpack((const uint8_t*)raw.data(), got) && got.hair == 50 && got.id == 1 && got.author.empty() && !got.month && !got.day && !got.mac[0] && !got.system[2]);
+			CHECK(raw[buddies::RECORD] == 3 && raw[buddies::RECORD + 1] == 2 && raw[buddies::RECORD + 2] == 4);
+		}
+		// somebody writes while the home screen is on: said there, with a sound, once
+		near::Note n; n.when = 5; n.id = "00000000000000aa"; n.text = "Hello! Are you coming to the ice rink later? Bring your console, the one with the see-through lid";
+		std::string lines = near::line(n);
+		n.mine = n.there = true; n.id = "00000000000000ab"; n.text = "Yes!"; lines += near::line(n);
+		near::Drawing d;
+		for (int y = 0; y < near::HIGH; y++) for (int x = 0; x < near::WIDE; x++) if (std::abs(std::hypot(x - 160, y - 90) - 60) < 4) d.px[(size_t)y * near::WIDE + (size_t)x] = 5;
+		n.mine = false; n.drawn = true; n.id = "00000000000000ac"; n.text.clear(); lines += near::line(n);
+		n.mine = true; n.drawn = n.there = false; n.id = "00000000000000ad"; n.text = "Not there yet"; lines += near::line(n);
+		put(folder + "/notes", lines);
+		{ std::ofstream f(root + folder + "/00000000000000ac.draw", std::ios::binary); f << near::pack(d); }
+		state("on\t1\nsaid\t0\t\n" + two + "2\tc.1\n");
+		later();
+		CHECK(t.waiting() == 2 && t.bell() == "note" && t.bell().empty() && sh.page() == Shell::Home);
+		shot(sh, "friends-home");
+		CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@friends"; }));
+		sh.key(Key::A);
+		CHECK(sh.page() == Shell::Chats && t.view() == menu::Talk::List && menu::songFor(sh, "home", "", 0) == "friends");
+		for (const char* look : { "", "-night" }) { aurora::useLook(look); shot(sh, std::string("friends-list") + look); }
+		aurora::useLook("");
+		// (each with their own face)
+		shot(sh, "friends-list");
+		int unlike = 0;
+		for (int y = 0; y < 58; y++) for (int x = 0; x < 58; x++) if (bottom.px[(size_t)(96 + y) * 640 + 26 + (size_t)x] != bottom.px[(size_t)(174 + y) * 640 + 26 + (size_t)x]) unlike++;
+		CHECK(unlike > 900);
+		asked();
+		sh.key(Key::A);	// (the one who wrote is chosen)
+		CHECK(t.view() == menu::Talk::Chat && t.chat().size() == 4 && t.chat()[2].drawn && asked() == "read " + ben);
+		shot(sh, "friends-chat");
+		press(sh, Key::Up, 9); shot(sh, "friends-chat-older"); press(sh, Key::Down, 9);
+		// written with the keys, touched and pressed
+		sh.key(Key::A);
+		CHECK(t.view() == menu::Talk::Writing && t.busy());
+		auto type = [&](int row, int col) {
+			const int k = row == 4 ? 6 : row == 2 ? 9 : 10, w = row == 4 ? 100 : 58;
+			const float x = (640 - (k * (w + 4) - 4)) / 2 + col * (w + 4) + 20, y = 130 + row * 62 + 20;
+			sh.touchDown(x, y, now); sh.touchUp(x, y, now);
+		};
+		type(2, 5); type(1, 7); type(4, 2); type(1, 6); type(4, 4); type(3, 9);	// H i space u (gone again) ?
+		CHECK(t.typed() == "Hi ?");
+		shot(sh, "friends-write");
+		sh.start();
+		CHECK(asked() == "text " + ben + "\nHi ?" && t.view() == menu::Talk::Chat && t.typed().empty() && t.bell() == "sent");
+		// no more than a message can be
+		sh.key(Key::A);
+		for (int i = 0; i < 450; i++) type(3, 1);
+		CHECK(t.typed().size() == near::TEXT);
+		for (int i = 0; i < 450; i++) type(4, 4);
+		CHECK(t.typed().empty());
+		sh.start(); CHECK(t.view() == menu::Talk::Writing && asked().empty());	// nothing to send
+		sh.key(Key::B); CHECK(t.view() == menu::Talk::Chat);
+		// drawn with the finger: a line without gaps, also when the finger is fast
+		sh.key(Key::X);
+		CHECK(t.view() == menu::Talk::Drawing);
+		sh.touchDown(100, 100, now); sh.touchMove(500, 300, now); sh.touchUp(500, 300, now);
+		for (int i = 0; i <= 40; i++) CHECK(t.paper().px[(size_t)((100 + i * 5) / 2) * near::WIDE + (size_t)((100 + i * 10) / 2)] == 1);
+		sh.touchDown(110, 392, now); sh.touchUp(110, 392, now);	// the third colour
+		sh.touchDown(400, 392, now); sh.touchUp(400, 392, now);	// the thick pen
+		sh.touchDown(300, 60, now); sh.touchMove(320, 340, now); sh.touchUp(320, 420, now);
+		CHECK(t.paper().px[(size_t)30 * near::WIDE + 150] == 2 && t.paper().px[(size_t)30 * near::WIDE + 154] == 2);
+		shot(sh, "friends-draw");
+		sh.key(Key::X); CHECK(t.paper().px[(size_t)30 * near::WIDE + 150] == 0 && t.paper().px[(size_t)50 * near::WIDE + 50] == 1);	// undone, the line before stays
+		const near::Drawing drawn = t.paper();
+		sh.key(Key::A);
+		{
+			const std::string o = asked(), at = "draw " + ben + " ";
+			CHECK(o.rfind(at, 0) == 0);
+			std::ifstream f(o.substr(std::min(o.size(), at.size())), std::ios::binary);
+			near::Drawing got;
+			CHECK(near::unpack(std::string(std::istreambuf_iterator<char>(f), {}), got) && got.px == drawn.px && t.paper().empty() && t.view() == menu::Talk::Chat);
+		}
+		sh.key(Key::B); CHECK(t.view() == menu::Talk::List);
+		// removing takes two presses, with nothing in between
+		asked();
+		sh.key(Key::L); CHECK(asked().empty()); sh.key(Key::Down); sh.key(Key::Up); sh.key(Key::L); CHECK(asked().empty());
+		sh.key(Key::L); CHECK(asked() == "remove " + ben);
+		// a new friend: asked, the same number, yes
+		sh.key(Key::X);
+		CHECK(t.view() == menu::Talk::Adding && asked() == "meet on");
+		state("on\t1\nsaid\t0\t\nmeet\t170\nseen\tcc01\tLeo\t" + faceOf(4) + "\nseen\tcc02\tZo\xc3\xab\tnot a face\n" + two + "0\tc.1\n");
+		later(); shot(sh, "friends-add");
+		sh.key(Key::A); CHECK(asked() == "ask cc01");
+		state("on\t1\nsaid\t0\t\nmeet\t160\npair\tcompare\tLeo\t" + faceOf(4) + "\t481516\t\n" + two + "0\tc.1\n");
+		later(); shot(sh, "friends-same");
+		CHECK(t.bell() == "note");
+		sh.key(Key::A); CHECK(asked() == "yes");
+		state("on\t1\nsaid\t0\t\nmeet\t160\npair\tfriends\tLeo\t" + faceOf(4) + "\t\t\n" + two + "0\tc.1\n");
+		later(); CHECK(t.bell() == "app-badges"); shot(sh, "friends-now");
+		sh.key(Key::A); CHECK(asked() == "meet off" && t.view() == menu::Talk::List);
+		// a call: it rings wherever one is, has the speakers to itself, and goes back to where one was
+		state("on\t1\nsaid\t0\t\n" + two + "0\tc.1\n"); later();
+		sh.key(Key::B); CHECK(sh.page() == Shell::Home);
+		CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@settings"; })); sh.key(Key::A); CHECK(sh.page() == Shell::Settings);
+		state("on\t1\nsaid\t0\t\n" + two + "0\tc.1\ncall\t" + ben + "\tringing\t0\n");
+		later();
+		CHECK(sh.page() == Shell::Chats && t.ringing() && menu::songFor(sh, "home", "", 0).empty());
+		int rings = 0;
+		for (int i = 0; i < 12; i++) { if (t.bell() == "ring") rings++; later(); }
+		CHECK(rings >= 2 && rings <= 4);
+		shot(sh, "friends-ring");
+		sh.start(); CHECK(sh.page() == Shell::Chats);	// (START isn't the power card now)
+		asked(); sh.key(Key::A); CHECK(asked() == "answer");
+		state("on\t1\nsaid\t0\t\n" + two + "0\tc.1\ncall\t" + ben + "\ttalking\t75\n");
+		later(); CHECK(t.talking()); shot(sh, "friends-call");
+		sh.touchDown(320, 320, now); sh.touchUp(320, 320, now); CHECK(asked() == "hang");
+		state("on\t1\nsaid\t1\tBen hung up\n" + two + "0\tc.1\n");
+		later(); CHECK(sh.page() == Shell::Settings && t.call().empty());
+		// aurora-near started again: it is told who you are once more
+		asked(); unlink((root + "/run/banana/near/state").c_str()); later();
+		state("on\t1\nsaid\t0\t\n"); later(); CHECK(asked().rfind("me ", 0) == 0);
+		// somebody removed on their side while the chat is open
+		state("on\t1\nsaid\t0\t\n" + two + "0\tc.1\n"); later();
+		press(sh, Key::B); press(sh, Key::Left, 20); press(sh, Key::Up, 2); CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@friends"; })); sh.key(Key::A); sh.key(Key::A);
+		CHECK(t.view() == menu::Talk::Chat);
+		state("on\t1\nsaid\t0\t\n"); later(); CHECK(t.view() == menu::Talk::List && t.friends().empty()); shot(sh, "friends-none");
+		// nobody there to ask: said, not waited for
+		close(fd); unlink(door.c_str());
+		sh.key(Key::X); CHECK(t.view() == menu::Talk::List && t.notice() == "Friends isn't running");
 		root = was;
 	}
 	// the widgets: put on, looked at in each size, and pressed

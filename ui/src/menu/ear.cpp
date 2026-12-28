@@ -9,7 +9,7 @@ namespace menu {
 std::string tuneFor(const std::string& key)
 {
 	if (key.empty()) return "";
-	for (const char* own : { "files", "settings", "mail", "buddies", "consoles", "badges", "media", "power", "widgets" }) if (key.compare(0, 1, "@") == 0 && key.substr(1) == own) return own;
+	for (const char* own : { "files", "settings", "mail", "buddies", "consoles", "badges", "media", "friends", "power", "widgets" }) if (key.compare(0, 1, "@") == 0 && key.substr(1) == own) return own;
 	if (key[0] == '@' || !key.compare(0, 4, "dir:")) return "";
 	const size_t slash = key.rfind('/');
 	std::string name = slash == std::string::npos ? key : key.substr(slash + 1);
@@ -48,6 +48,7 @@ static std::string opening(Shell::Page p)
 	case Shell::Systems: return "app-consoles";
 	case Shell::Badges: return "app-badges";
 	case Shell::Playing: return "app-media";
+	case Shell::Chats: return "app-friends";
 	default: return "open";
 	}
 }
@@ -64,13 +65,14 @@ static std::string appSong(Shell::Page p)
 	case Shell::Systems: return "consoles";
 	case Shell::Badges: return "badges";
 	case Shell::Playing: return "media";
+	case Shell::Chats: return "friends";
 	default: return "";
 	}
 }
 
 std::string songFor(const Shell& s, const std::string& music, const std::string& look, double quiet)
 {
-	if (music == "off" || quiet > 300 || s.media().sounding()) return "";
+	if (music == "off" || quiet > 300 || s.media().sounding() || !s.talk().call().empty()) return "";
 	if (s.singing()) return appSong(s.room());		// (an app's own song, whichever is chosen for the home screen)
 	for (const auto& m : aurora::MUSIC) if (music == m.value && music != "auto") return music;
 	return look == "-cozy" || look == "-night" ? "evening" : "home";

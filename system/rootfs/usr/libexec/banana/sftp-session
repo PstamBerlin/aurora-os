@@ -6,7 +6,8 @@
 # token and trusted certificate, the Bluetooth pairings, the parental controls' PIN, PPSSPP's RetroAchievements token,
 # the SSH host key) empty and read-only.
 # The entire SSH key directory is hidden read-only too, so a share login cannot replace root's authorized_keys, and
-# Bshare's (its identity's private key, the PINs remembered for other devices), made first if it isn't there. All
+# Bshare's (its identity's private key, the PINs remembered for other devices) and Friends' (this console's key, what
+# friends wrote), made first if they aren't there. All
 # that in a mount namespace of the session's own; then the server chroots there and becomes nobody (the card's exFAT
 # lets anyone write: uid=0,fmask=0000).
 exec unshare -m /bin/sh -c '
@@ -23,6 +24,10 @@ B=$V/banana/banana/bshare
 [ ! -L $B ] && { [ -d $B ] || mkdir $B; } &&
 mount --bind $V/empty-ssh $B &&
 mount -o remount,bind,ro $B || exit 1
+A=$V/banana/banana/aurora-friends
+[ ! -L $A ] && { [ -d $A ] || mkdir $A; } &&
+mount --bind $V/empty-ssh $A &&
+mount -o remount,bind,ro $A || exit 1
 for f in banana/accounts.conf banana/wifi.conf banana/nas.conf banana/nas.key banana/ra.token \
         banana/romsync.json banana/romsync.json.new banana/bluetooth.tar banana/parental.conf \
         banana/homesync-server.pem saves/ppsspp/PSP/SYSTEM/ppsspp_retroachievements.dat; do

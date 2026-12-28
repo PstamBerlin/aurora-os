@@ -371,15 +371,9 @@ void Mail::tap(float x, float y)
 	else read();
 }
 
-// the mail's text in lines that fit the top screen (made again when the canvas is another size)
-void Mail::wrap(aurora::Canvas& c)
+std::vector<std::string> wrapped(aurora::Art& art, FT_Face font, const std::string& text, int px, float most)
 {
-	if (lineWidth == c.w && !lines.empty()) return;
-	lineWidth = c.w;
-	lines.clear();
-	const float s = c.w / aurora::W;
-	const int px = (int)(TEXT_SIZE * s);
-	const float most = (aurora::W - 48) * s;
+	std::vector<std::string> lines;
 	std::istringstream in(text);
 	for (std::string para; std::getline(in, para);)
 	{
@@ -387,7 +381,7 @@ void Mail::wrap(aurora::Canvas& c)
 		auto put = [&](const std::string& w)
 		{
 			const std::string tried = line.empty() ? w : line + " " + w;
-			if (art->width(art->bold, tried, px) <= most) { line = tried; return; }
+			if (art.width(font, tried, px) <= most) { line = tried; return; }
 			if (!line.empty()) { lines.push_back(line); line.clear(); }
 			// a word wider than the screen (a long link) is cut where it has to be
 			std::string part;
@@ -395,7 +389,7 @@ void Mail::wrap(aurora::Canvas& c)
 			{
 				size_t n = 1;
 				while (i + n < w.size() && ((unsigned char)w[i + n] & 0xc0) == 0x80) n++;
-				if (!part.empty() && art->width(art->bold, part + w.substr(i, n), px) > most) { lines.push_back(part); part.clear(); }
+				if (!part.empty() && art.width(font, part + w.substr(i, n), px) > most) { lines.push_back(part); part.clear(); }
 				part += w.substr(i, n);
 				i += n;
 			}
@@ -406,6 +400,16 @@ void Mail::wrap(aurora::Canvas& c)
 		lines.push_back(line);
 		if (lines.size() > 4000) break;
 	}
+	return lines;
+}
+
+// the mail's text in lines that fit the top screen (made again when the canvas is another size)
+void Mail::wrap(aurora::Canvas& c)
+{
+	if (lineWidth == c.w && !lines.empty()) return;
+	lineWidth = c.w;
+	const float s = c.w / aurora::W;
+	lines = wrapped(*art, art->bold, text, (int)(TEXT_SIZE * s), (aurora::W - 48) * s);
 }
 
 void Mail::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora::Status& s)

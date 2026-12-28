@@ -84,6 +84,8 @@ APPS = {
     'mail': (Bit(1.5).play('chimes', 'C6 A5', 0, .2, .8, 0, 1.), Bit(1.7).play('chimes', 'A5 C6', 0, .14, .8, 0, 1.).play('glock', 'F7', .3, .1, .5)),
     # a curtain of harp strings that opens
     'media': (Bit(1.3).play('harp', 'F4 A4 C5 F5 A5', 0, .05, .8, 0, 1.), Bit(1.8).play('harp', 'F3 C4 F4 A4 C5 D5 F5 A5 C6 F6', 0, .038, .8, 0, 1.2, .5, 1.).play('vibes', 'F5', .4, .1, .6)),
+    # one says hello, the other says it back
+    'friends': (Bit(1.2).play('kalimba', 'C5 F5', 0, .12, .8, -.4).play('ocarina', 'F5 A5', .28, .12, .55, .4, .1, .15), Bit(1.5).play('kalimba', 'C5 F5 A5', 0, .09, .85, -.5).play('ocarina', 'A5 C6', .34, .12, .6, .5, .12, .2).play('vibes', 'F5 A5', .6, .01, .5, 0, .8)),
     # won!
     'badges': (Bit(1.3).play('glock', 'C6 F6 A6', 0, .1, .7), Bit(1.7).play('glock', 'C6 F6 A6 C7', 0, .085, .75).play('chimes', 'F5 A5 C6', .27, .02, .7, 0, 1.).hit(TRI, .27, .25, 1500, 1.2)),
     # a call goes out, farther and farther
@@ -104,6 +106,10 @@ save('clicks/pop', Bit(.42).play('marimba', 'C6', 0, .1, .8, 0, .25, .15).hit(LO
 save('clicks/open', Bit(.75).play('marimba', 'F5 A5 C6 F6', 0, .055, .8, 0, .4), -25)
 save('clicks/back', Bit(.55).play('marimba', 'A5 D5', 0, .067, .7, 0, .3), -26, .12)
 save('clicks/spin', Bit(.7).play('harp', 'F5 G5 A5 C6 D6 F6', 0, .036, .75, 0, .4, .3, .8), -26)
+# friends: somebody calls (it comes again until it is answered), somebody wrote, and what you wrote is on its way
+save('clicks/ring', Bit(1.9).play('marimba', 'F5 C6 A5 C6', 0, .13, .9).play('glock', 'F6 A6', .06, .26, .5).play('marimba', 'F5 C6 A5 C6', .72, .13, .9).play('glock', 'F6 C7', .78, .26, .5), -20)
+save('clicks/note', Bit(.9).play('kalimba', 'A5 F6', 0, .1, .85, 0, .6).play('vibes', 'C6', .1, .1, .4), -24)
+save('clicks/sent', Bit(.6).play('harp', 'F5 A5 C6 F6', 0, .04, .7, 0, .35, .3, .8).hit(SHAKE, 0, .15, 2500, .15), -26)
 save('clicks/bump', Bit(.2).hit('Bongos/BongoL_HitMuted2_v1_rr1_Mid.wav', 0, 1, 70, .18), -30, .03)
 # the start-up: a harp runs up out of the dark, then the chord it makes rings, as the picture opens (aurora/start.h)
 start = Bit(3.4).play('harp', 'F3 C4 F4 G4 A4 C5 F5 G5 A5 C6', 0, .1, .75, 0, 1.6, .6, 1.2).play('chimes', 'F4 C5 A5', 1.05, .015, .8, 0, 2., .8).play('vibes', 'F4 A4 C5 F5', 1.05, .02, .6, 0, 2., .8).play('glock', 'F7 C7 F7', 1.3, .19, .45, 0, 1., .5, 1.4)

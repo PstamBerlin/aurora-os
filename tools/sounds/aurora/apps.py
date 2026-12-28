@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The songs of Starlight's own apps: each has a room of its own to be in, all of them quieter company than a game's music.
 Real instruments (real.py), our own melodies, circles without a gap, mostly around F like the home song (home.py).
-usage: apps.py OUTDIR settings|files|mail|buddies|consoles|badges|media"""
+usage: apps.py OUTDIR settings|files|mail|buddies|consoles|badges|media|friends"""
 import sys
 from real import *
 
@@ -90,6 +90,22 @@ if which == 'badges':    # proud, but quietly: a rising call, answered higher ea
         if b % 8 in call: s.play('call', 'vibes' if b < 8 else 'chimes', call[b % 8], b, .6, 0, 0, 1.3, 1.)
         if b % 8 == 6: s.play('glitter', 'glock', 'r:1 A6:.25 C7:.25 F7:.5 r:2', b, .4, .3, 0, 1.5, .8)
     s.mix(dict(bass=.65, warm=.14, harp=.6, call=.9, glitter=.4), dict(bass=.06, warm=.6, harp=.35, call=.45, glitter=.7), out + '/badges.wav', -23)
+
+if which == 'friends':    # two who know each other well: an ocarina says something, a kalimba has an answer, and now and then both at once
+    s = Song(96, 16, 4, .06, seed=27)
+    ch = C('F2 A3 C4 E4 | D3 A3 C4 F4 | Bb2 F3 A3 D4 | C3 G3 Bb3 E4 | F2 A3 C4 G4 | A2 G3 C4 E4 | Bb2 F3 A3 D4 | C3 F3 Bb3 D4 | D3 F3 A3 C4 | A2 G3 C4 E4 | Bb2 F3 A3 D4 | F2 A3 C4 E4 | G2 F3 Bb3 D4 | Bb2 F3 G3 Db4 | F2 A3 C4 G4 | C3 F3 Bb3 D4')
+    one = {0: 'r:.5 C5:.5 F5:1 A5:2', 2: 'r:.5 D5:.5 F5:1 G5:2', 4: 'r:.5 C5:.5 F5:1 A5:.5 C6:1.5', 6: 'A5:1 F5:.5 G5:2.5', 9: 'r:1 E5:.5 G5:.5 C6:2', 11: 'r:1 A5:.5 G5:.5 E5:2', 14: 'r:.5 C5:.5 F5:1 G5:2'}
+    two = {1: 'r:1 A5:.5 F5:.5 D5:2', 3: 'r:1 G5:.5 E5:.5 C5:2', 5: 'r:1 E5:.5 G5:.5 A5:2', 7: 'r:1.5 D5:.5 F5:2', 8: 'r:.5 F5:.5 A5:1 C6:2', 10: 'r:.5 D5:.5 F5:1 A5:2', 12: 'r:.5 D5:.5 F5:.5 Bb5:2.5', 13: 'r:1 G5:.5 F5:.5 Db5:2', 15: 'r:1 G5:.5 F5:2.5'}
+    both = {12: 'r:.5 Bb4:.5 D5:.5 F5:2.5', 14: 'r:.5 A4:.5 C5:1 E5:2'}
+    for b, k in enumerate(ch):
+        for e, x, v in ((0, k[0], .7), (2.5, k[0] + 7 if k[0] < 48 else k[0] - 5, .45)): low(s, x, s.at(b, e), v, 1.3)
+        for e, v in ((1, .42), (2, .3), (3.5, .32)):
+            for j, x in enumerate(k[1:]): s.add('pluck', note('harp', x + 12, .8, v, .3), s.at(b, e) + int(j * .012 * SR), 1, -.3 + .3 * j)
+        for e in range(8): s.add('air', hit(SHAKER % ('Down', 'Up')[e % 2], 3500), s.at(b, e / 2), (.25, .1, .34, .12)[e % 4], .35)
+        if b in one: s.play('one', 'ocarina', one[b], b, .5, -.4, 0, .9, .2)
+        if b in two: s.play('two', 'kalimba', two[b], b, .6, .4, 0, 1.2, .8)
+        if b in both: s.play('one', 'vibes', both[b], b, .5, 0, 0, 1.2, .9)
+    s.mix(dict(bass=.6, pluck=.6, air=.12, one=.5, two=.85), dict(bass=.05, pluck=.25, air=.1, one=.4, two=.4), out + '/friends.wav', -23)
 
 if which == 'buddies':    # Starfolks: low-key and a little latin, by a very small band. A vibraphone says a few notes, waits,
     # and somebody answers. The same few words come back again and again, which is what stays

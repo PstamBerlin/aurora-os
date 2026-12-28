@@ -31,7 +31,7 @@ if 'home' in what:
     songs += [('home', 'home'), ('evening', 'evening')]
 if 'short' in what: run.append(start('short.py', work))
 if 'apps' in what:
-    APPS = 'settings', 'files', 'mail', 'buddies', 'consoles', 'badges', 'media'
+    APPS = 'settings', 'files', 'mail', 'buddies', 'consoles', 'badges', 'media', 'friends'
     run += [start('apps.py', work, a) for a in APPS]
     songs += [(a, a) for a in APPS]
 if 'others' in what:

@@ -23,7 +23,7 @@ SRC += src/achievements.cpp src/settings_achievements.cpp
 SRC += src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
 # (Starlight's own menu, aurora-menu: its own program, with the home screen's drawing)
 AMENU_SRC = src/menu/main.cpp src/menu/screen.cpp src/menu/panels.cpp src/menu/buttons.cpp src/menu/shell.cpp src/menu/system.cpp src/menu/wifi.cpp \
-	src/menu/files.cpp src/menu/ear.cpp src/menu/consoles.cpp src/menu/badges.cpp src/menu/widgets.cpp src/menu/media.cpp src/menu/disc.cpp src/menu/reel.cpp src/menu/mail.cpp src/menu/buddies.cpp src/buddies/buddy.cpp src/buddies/face.cpp src/buddies/solid.cpp src/buddies/dances.cpp src/glow/glow.cpp src/buddies/res.cpp src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
+	src/menu/files.cpp src/menu/ear.cpp src/menu/consoles.cpp src/menu/badges.cpp src/menu/widgets.cpp src/menu/media.cpp src/menu/disc.cpp src/menu/reel.cpp src/menu/mail.cpp src/menu/talk.cpp src/menu/buddies.cpp src/buddies/buddy.cpp src/buddies/face.cpp src/buddies/solid.cpp src/buddies/dances.cpp src/glow/glow.cpp src/buddies/res.cpp src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
 # (Starlight's own player around an emulator's core: 3DS games)
 APLAY_SRC = src/play/main.cpp src/play/core.cpp src/play/sound.cpp src/play/hands.cpp src/play/picture.cpp src/play/kms.cpp src/play/bare.cpp src/play/menu.cpp \
 	src/menu/panels.cpp src/menu/buttons.cpp src/menu/system.cpp src/aurora/prefs.cpp
@@ -131,6 +131,13 @@ MAIL_SRC = src/mail/main.cpp src/mail/mime.cpp src/mail/glue.cpp src/fetch/secre
 aurora-mail: $(MAIL_SRC) src/mail/mime.h src/fetch/servers.h
 	$(CXX) $(CXXFLAGS) -Isrc $(shell $(PKG_CONFIG) --cflags libcurl libcrypto) $(LDFLAGS) -o $@ $(MAIL_SRC) \
 		$(shell $(PKG_CONFIG) --libs libcurl libcrypto)
+# Starlight's Friends: the program beside the menu that finds friends' consoles and carries notes and calls
+NEAR_SRC = src/near/link.cpp src/near/voice.cpp
+aurora-near: src/near/main.cpp $(NEAR_SRC) src/near/link.h src/near/voice.h src/near/note.h
+	$(CXX) $(CXXFLAGS) -Isrc $(shell $(PKG_CONFIG) --cflags openssl) $(LDFLAGS) -o $@ src/near/main.cpp $(NEAR_SRC) \
+		$(shell $(PKG_CONFIG) --libs openssl) -lpthread
+tests/near-test: tests/near-test.cpp $(NEAR_SRC) src/near/link.h src/near/voice.h src/near/note.h
+	$(CXX) $(CXXFLAGS) -Isrc $(shell $(PKG_CONFIG) --cflags openssl) -o $@ tests/near-test.cpp $(NEAR_SRC) $(shell $(PKG_CONFIG) --libs openssl) -lpthread
 tests/mail-test: tests/mail-test.cpp src/mail/mime.cpp src/mail/mime.h
 	$(CXX) $(CXXFLAGS) -o $@ tests/mail-test.cpp src/mail/mime.cpp
 
@@ -192,11 +199,11 @@ tests/faces-test: tests/faces-test.cpp $(addprefix $(OBJ_DIR)/,src/buddies/res.o
 tests/figures-test: tests/figures-test.cpp $(addprefix $(OBJ_DIR)/,src/buddies/solid.o src/buddies/dances.o src/glow/glow.o src/buddies/face.o src/buddies/buddy.o)
 	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ $^ $(UI_LIBS) -lpthread
 
-tests/aurora-menu-test: tests/aurora-menu-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/menu/ear.o src/menu/system.o src/menu/wifi.o src/menu/files.o src/menu/consoles.o src/menu/badges.o src/menu/widgets.o src/menu/media.o src/menu/disc.o src/menu/reel.o src/menu/mail.o src/menu/buddies.o src/buddies/buddy.o src/buddies/face.o src/buddies/solid.o src/buddies/dances.o src/glow/glow.o src/buddies/res.o src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/menu/shell.h src/menu/ear.h src/menu/pages.h src/menu/badges.h src/menu/widgets.h src/menu/media.h src/menu/reel.h src/menu/mixer.h src/menu/beat.h src/menu/buddies.h src/menu/system.h src/aurora/draw.h src/aurora/look.h src/aurora/sprite.h
+tests/aurora-menu-test: tests/aurora-menu-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/menu/ear.o src/menu/system.o src/menu/wifi.o src/menu/files.o src/menu/consoles.o src/menu/badges.o src/menu/widgets.o src/menu/media.o src/menu/disc.o src/menu/reel.o src/menu/mail.o src/menu/talk.o src/menu/buddies.o src/buddies/buddy.o src/buddies/face.o src/buddies/solid.o src/buddies/dances.o src/glow/glow.o src/buddies/res.o src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/menu/shell.h src/menu/ear.h src/menu/pages.h src/menu/badges.h src/menu/widgets.h src/menu/media.h src/menu/reel.h src/menu/mixer.h src/menu/beat.h src/menu/talk.h src/near/note.h src/menu/buddies.h src/menu/system.h src/aurora/draw.h src/aurora/look.h src/aurora/sprite.h
 	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/aurora-menu-test.cpp $(filter %.o,$^) $(UI_LIBS)
 
 # the media player with songs, photos and videos that ffmpeg makes for it (tests/run.sh runs it)
-tests/media-test: tests/media-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/menu/ear.o src/menu/system.o src/menu/wifi.o src/menu/files.o src/menu/consoles.o src/menu/badges.o src/menu/widgets.o src/menu/media.o src/menu/disc.o src/menu/reel.o src/menu/mail.o src/menu/buddies.o src/buddies/buddy.o src/buddies/face.o src/buddies/solid.o src/buddies/dances.o src/glow/glow.o src/buddies/res.o src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/menu/shell.h src/menu/ear.h src/menu/pages.h src/menu/badges.h src/menu/widgets.h src/menu/media.h src/menu/reel.h src/menu/mixer.h src/menu/beat.h src/menu/buddies.h src/menu/system.h src/aurora/draw.h src/aurora/look.h src/aurora/sprite.h
+tests/media-test: tests/media-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/menu/ear.o src/menu/system.o src/menu/wifi.o src/menu/files.o src/menu/consoles.o src/menu/badges.o src/menu/widgets.o src/menu/media.o src/menu/disc.o src/menu/reel.o src/menu/mail.o src/menu/talk.o src/menu/buddies.o src/buddies/buddy.o src/buddies/face.o src/buddies/solid.o src/buddies/dances.o src/glow/glow.o src/buddies/res.o src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/menu/shell.h src/menu/ear.h src/menu/pages.h src/menu/badges.h src/menu/widgets.h src/menu/media.h src/menu/reel.h src/menu/mixer.h src/menu/beat.h src/menu/talk.h src/near/note.h src/menu/buddies.h src/menu/system.h src/aurora/draw.h src/aurora/look.h src/aurora/sprite.h
 	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/media-test.cpp $(filter %.o,$^) $(UI_LIBS)
 
 # the Pokémon companion's decoder on data made from the documented layouts (tests/run.sh runs it)
@@ -328,6 +335,7 @@ install:
 	install -D -m 755 banana-bshare $(DESTDIR)/usr/bin/banana-bshare
 	install -D -m 755 banana-fetch $(DESTDIR)/usr/bin/banana-fetch
 	install -D -m 755 aurora-mail $(DESTDIR)/usr/bin/aurora-mail
+	install -D -m 755 aurora-near $(DESTDIR)/usr/bin/aurora-near
 	# (Bshare's tile on the shelf: its one entry, systems.conf's [bshare])
 	mkdir -p $(DESTDIR)/usr/share/banana/apps/bshare
 	touch $(DESTDIR)/usr/share/banana/apps/bshare/Bshare.app
@@ -347,7 +355,7 @@ install:
 clean:
 	rm -rf obj rc-obj
 	rm -f tests/kms-retry-test tests/sd2-race-test tests/arcade-tile-test tests/pico8-art-test tests/portmaster-art-test tests/sound-reload-test tests/paths-test tests/vault-test tests/gamesync-test tests/guide-test tests/textfile-test tests/json-test
-	rm -f aurora-play tests/play-test tests/fake-core.so banana-ui banana-leaseshim.so libasound_module_pcm_banana_eq.so banana-scrape banana-sync banana-bshare banana-fetch aurora-cast aurora-mail tests/mail-test tests/pokemon-test tests/gamecomp-test tests/input-test tests/wav-test tests/player-test tests/buddy-test tests/faces-test tests/eq-test tests/lang-raw-test tests/lang-test tests/complink-test tests/nds-pages-test tests/nds-rom-test tests/nds-rom-dump tests/nds-ram-test tests/nds-logic-test tests/nds-romfile-test tests/nds-townmap-test tests/gba-live-test tests/gba-pages-test tests/gba-rom-test tests/gba-items-gen tests/soft-base-test tests/gba-exp-test tests/gba-expitems-gen tests/gba-hidden-items tests/ach-test tests/boxart-pick-test tests/gbarun-test tests/settings-test tests/playtime-test tests/away-test
+	rm -f aurora-play tests/play-test tests/fake-core.so banana-ui banana-leaseshim.so libasound_module_pcm_banana_eq.so banana-scrape banana-sync banana-bshare banana-fetch aurora-cast aurora-mail aurora-near tests/near-test tests/mail-test tests/pokemon-test tests/gamecomp-test tests/input-test tests/wav-test tests/player-test tests/buddy-test tests/faces-test tests/eq-test tests/lang-raw-test tests/lang-test tests/complink-test tests/nds-pages-test tests/nds-rom-test tests/nds-rom-dump tests/nds-ram-test tests/nds-logic-test tests/nds-romfile-test tests/nds-townmap-test tests/gba-live-test tests/gba-pages-test tests/gba-rom-test tests/gba-items-gen tests/soft-base-test tests/gba-exp-test tests/gba-expitems-gen tests/gba-hidden-items tests/ach-test tests/boxart-pick-test tests/gbarun-test tests/settings-test tests/playtime-test tests/away-test
 	rm -f tests/pbp-test
 	rm -f tests/colors-test
 

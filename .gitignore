@@ -76,3 +76,5 @@ ui/tests/nds-romfile-test
 /ui/aurora-cast
 /ui/aurora-mail
 /ui/tests/mail-test
+/ui/aurora-near
+/ui/tests/near-test
