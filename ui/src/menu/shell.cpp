@@ -136,7 +136,7 @@ void Shell::useZone()
 
 Shell::Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders)
 	: sys(sys), folders(folders), grid(assets), prefs(assets, true), net(sys, assets), card(sys, assets), blue(sys, assets), post(sys, assets),
-	  people(sys, assets), machines(assets), won(assets),
+	  people(sys, assets), machines(assets), won(assets), player(sys, assets),
 	  art(new aurora::Art(assets)), order(sys.card() + "/aurora-home.txt")
 {
 	useZone();
@@ -153,7 +153,7 @@ void Shell::reload()
 {
 	std::vector<aurora::Item> list = games(folders, sys);
 	addConsoleGames(sys, list);
-	aurora::Item files, set, mail, consoles, medals;
+	aurora::Item files, set, mail, consoles, medals, media;
 	files.key = "@files"; files.title = "Files"; files.folder = true;
 	set.key = "@settings"; set.title = "Settings";
 	// Mail, when this system has its helper (aurora-mail)
@@ -180,6 +180,8 @@ void Shell::reload()
 		it.icon.px = c.px;
 		list.push_back(std::move(it));
 	}
+	media.key = "@media"; media.title = "Media player";
+	list.push_back(std::move(media));
 	consoles.key = "@consoles"; consoles.title = "Consoles";
 	list.push_back(std::move(consoles));
 	medals.key = "@badges"; medals.title = "Achievements";
@@ -306,6 +308,7 @@ Do Shell::act(const aurora::Action& a)
 	if (a.key == "@power") { openPower(); return Do::Nothing; }
 	if (a.key == "@mail") { post.open(); at = Post; return Do::Nothing; }
 	if (a.key == "@buddies") { people.open(); at = People; return Do::Nothing; }
+	if (a.key == "@media") { player.open(ownBuddies()); at = Playing; return Do::Nothing; }
 	chosen = a.key;
 	return Do::Launch;
 }
@@ -428,6 +431,7 @@ Do Shell::key(Key k)
 	case Post: if (!post.key(k)) at = Home; break;
 	case Badges: if (!won.key(k)) at = Home; break;
 	case People: if (!people.key(k)) { reload(); at = Home; } break;
+	case Playing: if (!player.key(k)) at = Home; break;
 	case Power:
 		if (k == Key::Up) pick = std::max(0, pick - 1);
 		else if (k == Key::Down) pick = std::min(ROWS - 1, pick + 1);
@@ -446,6 +450,7 @@ Do Shell::touchDown(float x, float y, double now)
 	fingerX = x; fingerY = y;
 	if (at == Home) return act(grid.touchDown(x, y, now));
 	if (at == Settings) return change(prefs.touchDown(x, y));
+	if (at == Playing) player.touchDown(x, y);
 	if (at == Power && rowAt(x, y) >= 0 && rowAt(x, y) != pick) { pick = rowAt(x, y); finger = false; }
 	return Do::Nothing;
 }
@@ -455,6 +460,7 @@ Do Shell::touchMove(float x, float y, double now)
 	if (!finger) return Do::Nothing;
 	if (at == Home) return act(grid.touchMove(x, y, now));
 	if (at == Settings) return change(prefs.touchMove(x, y));
+	if (at == Playing) player.touchMove(x, y);
 	return Do::Nothing;
 }
 
@@ -473,6 +479,7 @@ Do Shell::touchUp(float x, float y, double now)
 	case Post: post.tap(x, y); break;
 	case Badges: if (!won.tap(x, y)) at = Home; break;
 	case People: people.tap(x, y); break;
+	case Playing: player.touchUp(x, y); break;
 	case Systems: if (!machines.tap(x, y)) at = Home; else if (machines.picked()) openConsole(); break;
 	case Power:
 		// a tap chooses a row, a tap on the chosen row does it
@@ -489,6 +496,7 @@ bool Shell::tick(double now)
 	if (at == Network) changed = net.tick(now);
 	if (at == Post && post.tick()) changed = true;
 	if (at == People && people.tick(now)) changed = true;
+	if (player.tick(now, at == Playing)) changed = true;	// (always: a song goes on behind the other pages)
 	if (card.busy() && card.tick()) changed = true;
 	if (blue.busy() && blue.tick()) changed = true;
 	if (at == Settings && prefs.page() != Prefs::Main && now >= nextInfo)
@@ -556,6 +564,8 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 	if (shown == Network) net.draw(top, bottom, s);
 	if (at != People) people.stale();
 	if (shown == People) people.draw(top, bottom, s);
+	if (at != Playing) player.stale();
+	if (shown == Playing) player.draw(top, bottom, s);
 	if (shown == Post) post.draw(top, bottom, s);
 	if (shown == Card) card.draw(top, bottom, s);
 	if (shown == Devices) blue.draw(top, bottom, s);

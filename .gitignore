@@ -6,6 +6,7 @@
 /ui/tests/play-test
 /ui/tests/fake-core.so
 /ui/tests/aurora-menu-test
+/ui/tests/media-test
 /ui/tests/buddy-test
 /ui/tests/faces-test
 /ui/tests/player-test

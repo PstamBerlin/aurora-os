@@ -17,6 +17,10 @@ keyboard there. Or put your network in banana/wifi.conf on a computer:
         psk="password"
     }
 
+Media player (a tile on the home screen): songs go in music (.mp3, .m4a, .flac, .ogg, .opus, .wav), photos in
+pictures (.jpg, .png, .webp), videos in videos (.mp4, .mkv, .mov, .webm); folders inside them are fine. What you
+record there is in recordings, as .wav files.
+
 Files (a tile on the home screen): copy, move, rename and delete files and folders on this card and the second
 SD card, and make folders. Y marks, X says what can be done. The card's own folders stay where they are.
 A copy keeps Files open till it is done; Y twice stops it.

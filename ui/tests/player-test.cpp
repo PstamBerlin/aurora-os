@@ -173,6 +173,43 @@ int main(int argc, char** argv)
 		p.song("missing"); p.click("pop"); CHECK(soon([] { return fake::open == 1; }));	// (not there: no harm)
 	}
 	CHECK(fake::open == 0);
+	// The beat of the songs that have a drum, and a sound of the media player's own: the menu's song makes room for it,
+	// it can wait, and it is over at its end
+	{
+		const struct { const char* n; float bpm; } SONGS[] = { { "bubbles", 96 }, { "plaza", 112 }, { "weekend", 112 } };
+		for (const auto& s : SONGS)
+		{
+			const auto c = readClip(music + "/" + s.n + ".wav");
+			CHECK(c != nullptr);
+			if (!c) continue;
+			Beat b;
+			Reader r(c);
+			std::vector<float> mono(480);
+			while (!r.done()) { int n = 0; for (float l, x; n < 480 && !r.done(); n++) { r.next(l, x); mono[(size_t)n] = (l + x) / 65536; } b.feed(mono.data(), n); }
+			const double want = (double)c->frames / RATE * s.bpm / 60;
+			if (std::abs(b.bpm() - s.bpm) > 1.5f || std::abs(b.beats() - want) > 8) { printf("%s: %.1f a minute, %.1f beats of %.1f\n", s.n, b.bpm(), b.beats(), want); CHECK(!"its beat"); }
+		}
+		struct Tone : Source
+		{
+			size_t left = RATE;
+			size_t take(int16_t* o, size_t n) override { n = std::min(n, left); left -= n; for (size_t i = 0; i < 2 * n; i++) o[i] = 9000; return n; }
+			bool done() override { return !left; }
+		};
+		Mixer m;
+		m.song(readClip(music + "/home.wav"));
+		play(m, RATE);
+		m.own(std::make_shared<Tone>());
+		play(m, RATE / 4);
+		auto v = play(m, 480);
+		CHECK(top(v) > 8900 && top(v) < 9200 && m.sounding() && std::abs(m.played().at - .26) < .001);
+		m.hold(true);
+		play(m, RATE / 2);
+		{ const int t = top(play(m, RATE / 2)); if (t <= 300) printf("menu song at %d, own at %.2f\n", t, m.played().at); CHECK(t > 300 && std::abs(m.played().at - .26) < .08); }	// (the menu's song again)
+		m.hold(false);
+		play(m, RATE);
+		CHECK(m.played().over && m.own(nullptr) != nullptr && !m.played().over);
+	}
+
 	printf(fails ? "%d checks failed\n" : "the menu's music and clicks: ok\n", fails);
 	return fails ? 1 : 0;
 }

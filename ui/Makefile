@@ -23,7 +23,7 @@ SRC += src/achievements.cpp src/settings_achievements.cpp
 SRC += src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
 # (Starlight's own menu, aurora-menu: its own program, with the home screen's drawing)
 AMENU_SRC = src/menu/main.cpp src/menu/screen.cpp src/menu/panels.cpp src/menu/buttons.cpp src/menu/shell.cpp src/menu/system.cpp src/menu/wifi.cpp \
-	src/menu/files.cpp src/menu/ear.cpp src/menu/consoles.cpp src/menu/badges.cpp src/menu/mail.cpp src/menu/buddies.cpp src/buddies/buddy.cpp src/buddies/face.cpp src/buddies/res.cpp src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
+	src/menu/files.cpp src/menu/ear.cpp src/menu/consoles.cpp src/menu/badges.cpp src/menu/media.cpp src/menu/disc.cpp src/menu/reel.cpp src/menu/mail.cpp src/menu/buddies.cpp src/buddies/buddy.cpp src/buddies/face.cpp src/buddies/res.cpp src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
 # (Starlight's own player around an emulator's core: 3DS games)
 APLAY_SRC = src/play/main.cpp src/play/core.cpp src/play/sound.cpp src/play/hands.cpp src/play/picture.cpp src/play/kms.cpp src/play/bare.cpp src/play/menu.cpp \
 	src/menu/panels.cpp src/menu/buttons.cpp src/menu/system.cpp src/aurora/prefs.cpp
@@ -188,8 +188,12 @@ tests/buddy-test: tests/buddy-test.cpp src/buddies/buddy.cpp src/buddies/buddy.h
 tests/faces-test: tests/faces-test.cpp $(addprefix $(OBJ_DIR)/,src/buddies/res.o src/buddies/face.o src/buddies/buddy.o)
 	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ $^ $(UI_LIBS)
 
-tests/aurora-menu-test: tests/aurora-menu-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/menu/ear.o src/menu/system.o src/menu/wifi.o src/menu/files.o src/menu/consoles.o src/menu/badges.o src/menu/mail.o src/menu/buddies.o src/buddies/buddy.o src/buddies/face.o src/buddies/res.o src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/menu/shell.h src/menu/ear.h src/menu/pages.h src/menu/badges.h src/menu/buddies.h src/menu/system.h src/aurora/draw.h src/aurora/look.h src/aurora/sprite.h
+tests/aurora-menu-test: tests/aurora-menu-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/menu/ear.o src/menu/system.o src/menu/wifi.o src/menu/files.o src/menu/consoles.o src/menu/badges.o src/menu/media.o src/menu/disc.o src/menu/reel.o src/menu/mail.o src/menu/buddies.o src/buddies/buddy.o src/buddies/face.o src/buddies/res.o src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/menu/shell.h src/menu/ear.h src/menu/pages.h src/menu/badges.h src/menu/media.h src/menu/reel.h src/menu/mixer.h src/menu/beat.h src/menu/buddies.h src/menu/system.h src/aurora/draw.h src/aurora/look.h src/aurora/sprite.h
 	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/aurora-menu-test.cpp $(filter %.o,$^) $(UI_LIBS)
+
+# the media player with songs, photos and videos that ffmpeg makes for it (tests/run.sh runs it)
+tests/media-test: tests/media-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/menu/ear.o src/menu/system.o src/menu/wifi.o src/menu/files.o src/menu/consoles.o src/menu/badges.o src/menu/media.o src/menu/disc.o src/menu/reel.o src/menu/mail.o src/menu/buddies.o src/buddies/buddy.o src/buddies/face.o src/buddies/res.o src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/menu/shell.h src/menu/ear.h src/menu/pages.h src/menu/badges.h src/menu/media.h src/menu/reel.h src/menu/mixer.h src/menu/beat.h src/menu/buddies.h src/menu/system.h src/aurora/draw.h src/aurora/look.h src/aurora/sprite.h
+	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/media-test.cpp $(filter %.o,$^) $(UI_LIBS)
 
 # the Pokémon companion's decoder on data made from the documented layouts (tests/run.sh runs it)
 tests/aurora-home-test: tests/aurora-home-test.cpp $(addprefix $(OBJ_DIR)/,src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/aurora/home.h src/aurora/prefs.h
@@ -259,7 +263,7 @@ tests/wav-test: tests/wav-test.cpp src/sound.cpp src/sound.h
 	$(CXX) $(CXXFLAGS) -Isrc -o $@ tests/wav-test.cpp -lpthread
 
 # Starlight's music and clicks, with a made-up ALSA (tests/run.sh runs it)
-tests/player-test: tests/player-test.cpp src/menu/player.cpp src/menu/player.h src/menu/mixer.h tests/fake-alsa/alsa/asoundlib.h
+tests/player-test: tests/player-test.cpp src/menu/player.cpp src/menu/player.h src/menu/mixer.h src/menu/beat.h tests/fake-alsa/alsa/asoundlib.h
 	$(CXX) $(CXXFLAGS) -DBANANA_ALSA -Itests/fake-alsa -Isrc -o $@ tests/player-test.cpp -lpthread
 
 # theme sound reload through ALSA's file/null plugins (requires ALSA development files)

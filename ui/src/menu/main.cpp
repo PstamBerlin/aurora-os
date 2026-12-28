@@ -193,6 +193,7 @@ int main()
 	aurora::Canvas top(screen.width(), screen.height()), bottom(screen.width(), screen.height());
 
 	menu::Player sound("/usr/share/banana/themes/aurora/music");
+	shell.media().speaker(&sound);
 	menu::Ear ear;
 	std::string music;
 	auto loudness = [&] {	// (asked after a press only: Settings may have changed it)
@@ -230,7 +231,7 @@ int main()
 		std::vector<pollfd> p;
 		p.push_back({ screen.fd(), POLLIN, 0 });
 		for (int f : buttons.fds()) p.push_back({ f, POLLIN, 0 });
-		if (poll(p.data(), p.size(), moving ? 8 : held >= 0 ? 30 : shell.lively() ? 40 : touching ? 100 : 500) < 0 && errno != EINTR) break;
+		if (poll(p.data(), p.size(), moving ? 8 : held >= 0 ? 30 : std::min(touching ? 100 : 500, shell.pace())) < 0 && errno != EINTR) break;
 		const double now = seconds();
 		if (woke) { woke = 0; screen.restore(); dirty = true; }
 		if (p[0].revents & POLLIN) screen.events();
@@ -271,7 +272,7 @@ int main()
 		const menu::Ear::Heard h = ear.listen(shell, hand, what == menu::Do::Launch);
 		hand = menu::Touch::None;
 		if (!h.click.empty()) sound.click(h.click);
-		if (h.newTune) sound.tune(h.tune);
+		if (h.newTune) sound.tune(shell.media().sounding() ? "" : h.tune);	// (not over your own music)
 		sound.away(shell.page() != menu::Shell::Home && !shell.singing());
 		sound.song(menu::songFor(shell, music, aurora::lookName(), now - pressedAt));
 		// a pad or touchscreen that came late or went away: a Bluetooth controller connects long after the menu
@@ -287,6 +288,7 @@ int main()
 			if (!l.problem.empty()) shell.say(l.problem);
 			else
 			{
+				shell.media().rest();
 				while (screen.busy()) { pollfd f = { screen.fd(), POLLIN, 0 }; if (poll(&f, 1, 100) <= 0) break; screen.events(); }
 				buttons.close();
 				sound.release();	// the game wants the speakers to itself
@@ -305,6 +307,8 @@ int main()
 		}
 		if (what == menu::Do::PowerOff || what == menu::Do::Restart) break;
 	}
+	shell.media().rest();
+	shell.media().speaker(nullptr);
 	if (!ending && (what == menu::Do::PowerOff || what == menu::Do::Restart))
 	{
 		aurora::Art art("/usr/share/banana/themes/aurora");

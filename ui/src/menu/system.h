@@ -71,6 +71,7 @@ public:
 
 	int brightness() const;			// percent
 	void setBrightness(int percent) const;
+	bool dark() const;			// the lid is shut on what goes on: the upper screen's light is off
 	int volume() const;			// percent; -1: no sound card to ask
 	void setVolume(int percent) const;
 	int sleepMinutes() const;
@@ -98,6 +99,8 @@ public:
 	void addPlayed(const std::string& game, long seconds, long when = 0) const;	// when it ended, 0: now
 	std::vector<PlayDay> playDays() const;		// the oldest first
 	std::map<std::string, std::string> earned() const;	// the achievements there are: id, and the date
+	std::map<std::string, std::string> rares() const;	// the rare dance moves (buddies/rare.h)
+	void setRares(const std::map<std::string, std::string>& all) const;
 	void setEarned(const std::map<std::string, std::string>& all) const;
 	std::string lastPlayed(long& when) const;	// the game started last ("" for none yet), and when: seconds since 1970
 

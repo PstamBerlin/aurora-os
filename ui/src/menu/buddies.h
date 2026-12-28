@@ -7,6 +7,7 @@
 #include <vector>
 #include "system.h"
 #include "../buddies/buddy.h"
+#include "../buddies/rare.h"
 
 namespace menu {
 
@@ -42,6 +43,7 @@ private:
 	System& sys;
 	std::unique_ptr<aurora::Art> art;
 	std::vector<buddies::Buddy> list;
+	std::map<std::string, std::string> rares;	// who knows which rare dance moves
 	std::vector<uint8_t> db;		// the file as it was read: what isn't ours in it stays
 	buddies::Buddy now, before;		// the one being made; as it was when it was opened
 	std::vector<buddies::Buddy> undo;

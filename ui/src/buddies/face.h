@@ -79,6 +79,12 @@ std::vector<Point> headOutline(int face, float grow = 0);	// from the chin round
 void drawHead(Brush& b, const Buddy& who, bool blink = false);
 // head and body in a box w x h whose top left is x,y (640x480 units)
 void drawBuddy(aurora::Canvas& c, const Buddy& who, float x, float y, float w, float h, bool blink = false, float bob = 0);
+// One that dances, the same way, with the feet's middle at x and the floor at y. hop: up from the floor; lean: the head
+// to one side; both in the units of the drawing (500 high). paint false: only if this pose has been painted before
+enum class Pose { Rest, ArmsUp, LeftUp, RightUp, Clap, PumpLeft, PumpRight };	// (Pump: both fists in front, one higher)
+// turn: head over heels, 1 is all the way round; slim: from 1 (facing us) over 0 to -1, for one that spins
+struct Move { Pose pose = Pose::Rest; float hop = 0, lean = 0, bob = 0; bool blink = false; float turn = 0, slim = 1; };
+bool drawDancer(aurora::Canvas& c, const Buddy& who, float x, float y, float h, const Move& m, bool paint = true);
 // only the head, filling a square. paint false: only if it has been painted before; returns whether it is there
 bool drawPortrait(aurora::Canvas& c, const Buddy& who, float x, float y, float size, bool paint = true);
 

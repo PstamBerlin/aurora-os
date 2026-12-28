@@ -48,6 +48,8 @@ sh "$HERE/tests/systems-merge.sh" || fail=1
 mkdir -p "$OUT/aurora"
 make -s -C "$HERE" tests/aurora-home-test >/dev/null && "$HERE/tests/aurora-home-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora" "$HERE/../system/rootfs/usr/share/aurora/games" "$OUT/aurora/" || { echo "FAIL Starlight's home screen"; fail=1; }
 make -s -C "$HERE" tests/aurora-menu-test >/dev/null && "$HERE/tests/aurora-menu-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora" "$OUT/aurora/" || { echo "FAIL Starlight's own menu"; fail=1; }
+mkdir -p "$OUT/media"
+make -s -C "$HERE" tests/media-test >/dev/null && "$HERE/tests/media-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora" "$OUT/media/" || { echo "FAIL Starlight's media player"; fail=1; }
 mkdir -p "$OUT/player"
 make -s -C "$HERE" tests/player-test >/dev/null && "$HERE/tests/player-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora/music" "$OUT/player" || { echo "FAIL Starlight's music and clicks"; fail=1; }
 mkdir -p "$OUT/play"

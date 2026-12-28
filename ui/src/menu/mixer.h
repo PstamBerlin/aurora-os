@@ -10,6 +10,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "beat.h"
 
 namespace menu {
 
@@ -136,10 +137,50 @@ private:
 	}
 };
 
+// a sound that is still being read while it plays (the media player's songs): always left and right
+class Source
+{
+public:
+	virtual ~Source() = default;
+	virtual size_t take(int16_t* out, size_t frames) = 0;	// how many there were: fewer when it isn't read fast enough
+	virtual bool done() = 0;				// nothing more will come
+};
+
+// how far the media player's sound is
+struct Played { double at = 0; bool over = false; };
+
+// what the media player asks of whoever plays its sounds (Player; the tests have their own)
+class Speaker
+{
+public:
+	virtual ~Speaker() = default;
+	virtual void own(std::shared_ptr<Source> s) = 0;	// from now on, or none; the menu's songs keep quiet meanwhile
+	virtual void hold(bool on) = 0;
+	virtual Played played() = 0;				// seconds of it that were heard
+	virtual void hear(Heard& h) = 0;
+};
+
 class Mixer
 {
 public:
 	float clicks = 1, songs = 1;	// how loud (Settings)
+
+	// the media player's; the one before comes back, to be let go where nothing waits for it
+	std::shared_ptr<Source> own(std::shared_ptr<Source> s)
+	{
+		std::swap(mine, s);
+		taken = 0; over = held = false; gain = 0;
+		beat = Beat();
+		std::fill(wave.begin(), wave.end(), 0.f);
+		return s;
+	}
+	void hold(bool on) { held = on; }
+	Played played() const { return { (double)taken / RATE, over }; }
+	void hear(Heard& h) const
+	{
+		for (int i = 0; i < Heard::WAVE; i++) h.wave[i] = wave[(newest + (size_t)i) % Heard::WAVE];
+		h.beats = beat.beats(); h.bpm = beat.bpm();
+	}
 
 	// The song from now on, or none. It comes softly while the one before it goes; one as long as that goes on at the
 	// same place (day and evening are two mixes of one song).
@@ -184,11 +225,12 @@ public:
 		before.to = 0; before.speed = s;
 	}
 	void drop() { ringing.clear(); playing = going = Voice(); }	// the short ones forgotten (no device to play them)
-	bool sounding() const { return now.sound.clip || before.sound.clip || playing.sound.clip || going.sound.clip || !ringing.empty(); }
+	bool sounding() const { return (mine && !over && (!held || gain > 0)) || now.sound.clip || before.sound.clip || playing.sound.clip || going.sound.clip || !ringing.empty(); }
 
 	void render(int16_t* out, int frames)	// left and right
 	{
 		const float slow = 1 / (.14f * RATE), quick = 1 / (.05f * RATE), back = 1 / (.35f * RATE);
+		const size_t own = ownBlock(frames);
 		for (int i = 0; i < frames; i++)
 		{
 			float l = 0, r = 0;
@@ -206,7 +248,9 @@ public:
 			const Clip* t = playing.sound.clip.get();
 			const bool room = t && wait < (size_t)RATE / 12 && playing.sound.at + (size_t)RATE * 2 / 5 < t->frames;
 			duck += ((room ? .22f : 1.f) - duck) * (room ? quick : back);
-			l = low[0][1] * near * duck * songs; r = low[1][1] * near * duck * songs;
+			yield += ((mine && !over && !held ? 0.f : 1.f) - yield) * quick;
+			l = low[0][1] * near * duck * songs * yield; r = low[1][1] * near * duck * songs * yield;
+			if ((size_t)i < own) { l += block[2 * (size_t)i]; r += block[2 * (size_t)i + 1]; }
 			float cl = 0, cr = 0;
 			going.add(cl, cr, false);
 			if (wait) wait--; else playing.add(cl, cr, false);
@@ -240,6 +284,34 @@ private:
 	size_t wait = 0;
 	bool far = false;
 	float air = 1, near = .8f, duck = 1, low[2][2] = {};
+
+	std::shared_ptr<Source> mine;
+	bool held = false, over = false;
+	size_t taken = 0, newest = 0;
+	float gain = 0, yield = 1;	// it comes and goes within a moment, so nothing cracks
+	std::vector<int16_t> block;
+	std::vector<float> mono, wave = std::vector<float>(Heard::WAVE, 0.f);
+	Beat beat;
+	size_t ownBlock(int frames)	// the next piece of it, into block
+	{
+		if (!mine || over || (held && gain <= 0)) return 0;
+		block.resize((size_t)frames * 2);
+		// (held: only as much as it takes to fade, so it goes on where it stopped)
+		const size_t want = held ? std::min((size_t)frames, (size_t)(gain * .06f * RATE) + 1) : (size_t)frames, n = mine->take(block.data(), want);
+		if (n < want && mine->done()) over = true;
+		mono.resize(n);
+		for (size_t i = 0; i < n; i++)
+		{
+			gain = held ? std::max(0.f, gain - 1 / (.06f * RATE)) : std::min(1.f, gain + 1 / (.03f * RATE));
+			for (size_t k = 2 * i; k < 2 * i + 2; k++) block[k] = (int16_t)(block[k] * gain);
+			mono[i] = (block[2 * i] + block[2 * i + 1]) / 65536.f;
+			wave[newest] = mono[i];
+			newest = (newest + 1) % Heard::WAVE;
+		}
+		beat.feed(mono.data(), (int)n);
+		taken += n;
+		return n;
+	}
 };
 
 }

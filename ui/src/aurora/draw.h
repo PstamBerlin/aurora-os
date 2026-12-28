@@ -143,6 +143,7 @@ struct Scenery
 	}
 	static void stretch(Canvas& c, const Picture& p)
 	{
+		if (p.w == c.w && p.h == c.h) { std::copy(p.px.begin(), p.px.end(), c.px.begin()); return; }
 		for (int y = 0; y < c.h; y++)
 			for (int x = 0; x < c.w; x++)
 				c.px[(size_t)y * c.w + x] = p.empty() ? PAPER : p.px[(size_t)(y * p.h / c.h) * p.w + x * p.w / c.w];

@@ -66,8 +66,20 @@ void Player::click(const std::string& name)
 	cv.notify_all();
 }
 
+void Player::own(std::shared_ptr<Source> s)
+{
+	std::shared_ptr<Source> before;	// (let go at the end, without the lock: a song's program is ended then)
+	{ std::lock_guard<std::mutex> l(m); before = mix.own(std::move(s)); }
+	cv.notify_all();
+}
+
+void Player::hold(bool on) { { std::lock_guard<std::mutex> l(m); mix.hold(on); } cv.notify_all(); }
+Played Player::played() { std::lock_guard<std::mutex> l(m); return mix.played(); }
+void Player::hear(Heard& h) { std::lock_guard<std::mutex> l(m); mix.hear(h); }
+
 void Player::release()
 {
+	own(nullptr);
 	std::unique_lock<std::mutex> l(m);
 	songWanted.clear(); songAsked.clear(); tuneAsked.clear();
 	songNew = tuneNew = false;

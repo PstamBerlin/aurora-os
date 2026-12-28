@@ -10,16 +10,20 @@
 
 namespace menu {
 
-class Player
+class Player : public Speaker
 {
 public:
 	explicit Player(const std::string& dir);
-	~Player();
+	~Player() override;
 	void song(const std::string& name);		// "": none. Asked again it just plays on
 	void away(bool on);
 	void tune(const std::string& name);		// "": none
 	void click(const std::string& name);
 	void levels(float clicks, float songs);		// 0 to 1
+	void own(std::shared_ptr<Source> s) override;	// (the media player's: see mixer.h)
+	void hold(bool on) override;
+	Played played() override;
+	void hear(Heard& h) override;
 	// The device closed, as a game wants it: what plays goes away first. The next song opens it again.
 	void release();
 	bool has(const std::string& tune) const;	// there is a tune of that name

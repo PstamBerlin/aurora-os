@@ -253,6 +253,7 @@ void Buddies::sign(Buddy& b)
 void Buddies::open()
 {
 	message.clear();
+	rares = sys.rares();
 	load();
 	giveFaces();
 	at = List;
@@ -650,6 +651,15 @@ void Buddies::drawTop(aurora::Canvas& c, const aurora::Status& s)
 		const std::string name = at == Typing && !field ? typed + "_" : who->name.empty() ? "New buddy" : who->name;
 		p.box(W / 2 - 120, 378, 240, 44, 22, faded(CARD, .92f), 2, EDGE);
 		art->text(c, art->heavy, name, W / 2, 387, 24, INK, 1, 220);
+		// the rare move that was their first dance in the media player
+		const auto it = rares.find(rareKey(*who));
+		const int rare = it == rares.end() || at != List ? -1 : rareOf(it->second);
+		if (rare >= 0)
+		{
+			p.box(478, 196, 146, 60, 22, ACCENT);
+			art->text(c, art->bold, "Rare move", 551, 203, 14, ON_ACCENT, 1);
+			art->text(c, art->heavy, RARES[rare].name, 551, 223, 20, ON_ACCENT, 1, 134);
+		}
 	}
 	else
 	{

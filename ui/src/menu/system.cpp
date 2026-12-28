@@ -196,6 +196,12 @@ void System::setBrightness(int percent) const
 	writeWhole(card() + "/backlight", std::to_string(percent * 10) + " " + std::to_string(percent * 10) + "\n");
 }
 
+bool System::dark() const
+{
+	const std::string l = firstLine(root + "/sys/class/backlight/backlight1/bl_power");
+	return !l.empty() && l != "0";
+}
+
 int System::volume() const
 {
 	int level = -1;
@@ -616,6 +622,8 @@ std::vector<PlayDay> System::playDays() const
 }
 
 std::map<std::string, std::string> System::earned() const { return readPairs(card() + "/aurora-badges.txt"); }
+std::map<std::string, std::string> System::rares() const { return readPairs(card() + "/starfolks-moves.txt"); }
+void System::setRares(const std::map<std::string, std::string>& all) const { writePairs(card() + "/starfolks-moves.txt", all); }
 void System::setEarned(const std::map<std::string, std::string>& all) const { writePairs(card() + "/aurora-badges.txt", all); }
 
 void System::addPlayed(const std::string& game, long seconds, long when) const

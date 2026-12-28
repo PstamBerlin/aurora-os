@@ -6,6 +6,7 @@
 #include <vector>
 #include "badges.h"
 #include "buddies.h"
+#include "media.h"
 #include "pages.h"
 
 namespace menu {
@@ -18,7 +19,7 @@ std::vector<aurora::Item> games(const std::vector<std::string>& folders, const S
 class Shell
 {
 public:
-	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People, Systems, Badges };
+	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People, Systems, Badges, Playing };
 	Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders);
 	~Shell();
 
@@ -41,9 +42,12 @@ public:
 	Bluetooth& bluetooth() { return blue; }
 	Mail& mail() { return post; }
 	Buddies& buddies() { return people; }
+	Media& media() { return player; }
+	const Media& media() const { return player; }
 	bool singing() const { return at == People || (at == Power && before == People); }	// Starfolks has music
 	std::string music() const;	// Settings' choice of song, a value of aurora::MUSIC
-	bool lively() const { return at == People; }	// something moves by itself: draw often
+	// how long the menu may wait for the next picture, in thousandths of a second: less while something moves by itself
+	int pace() const { return at == People ? 40 : at == Playing && player.lively() ? 10 : 500; }
 	void animate(bool on) { grid.animate(on); }	// the home screen hops and glides (off: all in its place at once)
 	Consoles& consoles() { return machines; }
 	Medals& medals() { return won; }
@@ -62,6 +66,7 @@ private:
 	Buddies people;
 	Consoles machines;
 	Medals won;
+	Media player;
 	int streak = 0;	// 0 too while Settings has it off
 	long streakDay = 0;	// the day it was counted on
 	void countStreak();
