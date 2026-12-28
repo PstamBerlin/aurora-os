@@ -1,17 +1,26 @@
 # Aurora OS's own 3DS core: built on its own, so a change to it doesn't need a whole image build
-name: Azahar core
+name: 3DS core
 on:
   workflow_dispatch:
   push:
     paths: [tools/azahar/**, .github/workflows/azahar.yml]
 jobs:
   core:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
+      - id: kept
+        uses: actions/cache@v4
+        with:
+          path: core
+          key: azahar-${{ hashFiles('tools/azahar/**') }}
       - name: Build
-        run: tools/azahar/build.sh "$RUNNER_TEMP/azahar"
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy ninja-build
+          tools/azahar/build.sh "$RUNNER_TEMP/azahar"
+          mkdir -p core && cp "$RUNNER_TEMP/azahar/azahar_libretro.so" core/
       - uses: actions/upload-artifact@v4
         with:
           name: azahar-core
-          path: ${{ runner.temp }}/azahar/azahar_libretro.so
+          path: core/azahar_libretro.so
