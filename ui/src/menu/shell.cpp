@@ -11,6 +11,7 @@
 #include <iterator>
 #include "../aurora/draw.h"
 #include "../buddies/face.h"
+#include "../buddies/hats.h"
 
 namespace menu {
 
@@ -208,7 +209,9 @@ std::vector<buddies::Buddy> Shell::ownBuddies()
 {
 	std::ifstream f(people.ownFile(), std::ios::binary);
 	const std::vector<uint8_t> db(std::istreambuf_iterator<char>(f), {});
-	return buddies::dbOk(db) ? buddies::readDb(db) : std::vector<buddies::Buddy>();
+	std::vector<buddies::Buddy> all = buddies::dbOk(db) ? buddies::readDb(db) : std::vector<buddies::Buddy>();
+	buddies::putHatsOn(all, sys.hats());
+	return all;
 }
 
 // What was earned stays earned: aurora-badges.txt has it with its date, whatever happens to the games later

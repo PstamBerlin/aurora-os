@@ -100,6 +100,8 @@ public:
 	std::vector<PlayDay> playDays() const;		// the oldest first
 	std::map<std::string, std::string> earned() const;	// the achievements there are: id, and the date
 	std::map<std::string, std::string> rares() const;	// the rare dance moves (buddies/rare.h)
+	std::map<std::string, std::string> hats() const;	// who wears what (buddies/hats.h)
+	void setHats(const std::map<std::string, std::string>& all) const;
 	void setRares(const std::map<std::string, std::string>& all) const;
 	void setEarned(const std::map<std::string, std::string>& all) const;
 	std::string lastPlayed(long& when) const;	// the game started last ("" for none yet), and when: seconds since 1970

@@ -9,6 +9,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include "../aurora/draw.h"
+#include "../buddies/dances.h"
 #include "../buddies/face.h"
 #include "../buddies/res.h"
 
@@ -20,8 +21,8 @@ using namespace buddies;
 
 namespace {
 
-enum Tab { Face, Hair, Eyes, Brows, Nose, Mouth, Beard, Glasses, Mole, Body, About, TABS };
-const char* const TAB_NAME[TABS] = { "Face", "Hair", "Eyes", "Eyebrows", "Nose", "Mouth", "Beard", "Glasses", "Beauty mark", "Body", "About" };
+enum Tab { Face, Hair, Eyes, Brows, Nose, Mouth, Beard, Glasses, Hat, Mole, Body, About, TABS };
+const char* const TAB_NAME[TABS] = { "Face", "Hair", "Eyes", "Eyebrows", "Nose", "Mouth", "Beard", "Glasses", "Hat", "Beauty mark", "Body", "About" };
 
 // the list
 const int COLS = 5, SHOWN = 3;
@@ -29,7 +30,7 @@ const float CELL_X = 14, CELL_Y = 10, CELL_W = 118, CELL_H = 130, STEP_X = 123.5
 const char* const ACTIONS[] = { "Edit", "Main", "Copy", "Delete" };
 const float ACT_Y = 424, ACT_H = 46;
 // the editor
-const float TAB_X = 8, TAB_Y = 8, TAB_STEP = 56.8f, TAB_W = 52, TAB_H = 48;
+const float TAB_X = 8, TAB_Y = 8, TAB_STEP = 52, TAB_W = 48, TAB_H = 48;
 const float GRID_X = 14, GRID_Y = 66, GRID_W = 94, GRID_H = 98, GRID_SX = 99, GRID_SY = 103, TURN_Y = 377, TURN_H = 44;
 const float SIDE_X = 420, SIDE_W = 206, INK_SIZE = 46, INK_STEP = 53, ADJ_Y = 176, ADJ_H = 44, ADJ_STEP = 49.5f;
 const float BAR_Y = 430, BAR_H = 42, BAR_STEP = 206;
@@ -52,6 +53,7 @@ const std::vector<Adjust>& adjusts(int tab)
 		{ { "Up", &Buddy::mouthY, -1 }, { "Down", &Buddy::mouthY, 1 }, { "Smaller", &Buddy::mouthSize, -1 }, { "Bigger", &Buddy::mouthSize, 1 }, { "Flatter", &Buddy::mouthTall, -1 }, { "Taller", &Buddy::mouthTall, 1 } },
 		{ { "Up", &Buddy::mustacheY, -1 }, { "Down", &Buddy::mustacheY, 1 }, { "Smaller", &Buddy::mustacheSize, -1 }, { "Bigger", &Buddy::mustacheSize, 1 } },
 		{ { "Up", &Buddy::glassY, -1 }, { "Down", &Buddy::glassY, 1 }, { "Smaller", &Buddy::glassSize, -1 }, { "Bigger", &Buddy::glassSize, 1 } },
+		{},
 		{ { "Up", &Buddy::moleY, -1 }, { "Down", &Buddy::moleY, 1 }, { "Left", &Buddy::moleX, -1 }, { "Right", &Buddy::moleX, 1 }, { "Smaller", &Buddy::moleSize, -1 }, { "Bigger", &Buddy::moleSize, 1 } },
 		{ { "Smaller", &Buddy::height, -8 }, { "Taller", &Buddy::height, 8 }, { "Slimmer", &Buddy::width, -8 }, { "Wider", &Buddy::width, 8 } },
 		{} };
@@ -70,11 +72,12 @@ Inks inks(int tab)
 	case Mouth: return { LIP, MOUTH_COLORS, &Buddy::mouthColor };
 	case Beard: return { HAIR_COLOR, HAIR_COLORS, &Buddy::beardColor };
 	case Glasses: return { GLASS_COLOR, GLASS_COLORS, &Buddy::glassColor };
+	case Hat: return { SHIRT, SHIRTS, &Buddy::hatColor };
 	default: return { nullptr, 0, nullptr };
 	}
 }
 
-int pages(int tab) { static const int n[TABS] = { 3, 11, 5, 2, 2, 3, 2, 1, 1, 1, 1 }; return n[tab]; }
+int pages(int tab) { static const int n[TABS] = { 3, 11, 5, 2, 2, 3, 2, 1, 3, 1, 2, 1 }; return n[tab]; }
 int Buddy::*slot(int tab, int page)
 {
 	switch (tab)
@@ -87,8 +90,9 @@ int Buddy::*slot(int tab, int page)
 	case Mouth: return &Buddy::mouth;
 	case Beard: return page ? &Buddy::beard : &Buddy::mustache;
 	case Glasses: return &Buddy::glasses;
+	case Hat: return &Buddy::hat;
 	case Mole: return &Buddy::mole;
-	default: return &Buddy::shirt;
+	default: return page ? &Buddy::outfit : &Buddy::shirt;
 	}
 }
 // the part offered in a cell, -1 none
@@ -107,7 +111,8 @@ int offered(int tab, int page, int cell)
 	case Beard: return cell < 6 ? cell : -1;
 	case Glasses: return cell < GLASSES ? cell : -1;
 	case Mole: return cell < 2 ? cell : -1;
-	case Body: return cell;
+	case Hat: return i < HATS ? i : -1;
+	case Body: return !page || cell < OUTFITS ? cell : -1;
 	default: return -1;
 	}
 }
@@ -178,6 +183,7 @@ void Buddies::load()
 	if (!fromGames) db = bytes(ownFile());
 	if (!dbOk(db)) db = emptyDb();
 	list = readDb(db);
+	putHatsOn(list, sys.hats());
 	if (!fromGames && !games.empty() && !list.empty()) save();	// (3DS games came after the buddies)
 }
 
@@ -206,6 +212,7 @@ bool Buddies::save()
 	writeDb(db, list);
 	folders(sys.card() + "/buddies");
 	bool ok = putBytes(ownFile(), db.data(), db.size());
+	sys.setHats(hatsOf(list));
 	const std::string games = gamesFile();
 	if (!ok) message = "The card didn't take it: is it full?";
 	else if (games.empty()) message = "Saved. Games see them after the first 3DS game";
@@ -274,6 +281,7 @@ void Buddies::make(int place)
 		if (!list.empty()) now.author = list[0].author;
 		now.girl = dice(2);
 		randomFace(now, dice);
+		now.outfit = dice(OUTFITS);
 		now.name.clear();
 		sign(now);
 	}
@@ -322,7 +330,7 @@ void Buddies::showTab(int t)
 	page = 0; side = -1; cell = 0;
 	if (tab == About) return;
 	// the page with the part it has
-	if (tab != Face && tab != Beard)
+	if (tab != Face && tab != Beard && tab != Body)
 		for (int p = 0; p < pages(tab); p++) for (int i = 0; i < 12; i++) if (offered(tab, p, i) >= 0 && offered(tab, p, i) == now.*slot(tab, p)) { page = p; cell = i; return; }
 	toPart();
 }
@@ -336,6 +344,7 @@ void Buddies::take(int c)
 	if (v == part) return;
 	keep();
 	v = part;
+	if (tab == Hat && part == FOIL_CAP) now.hatColor = BLACK;	// (as Foil wears it; any other colour after that)
 }
 
 void Buddies::press(int b)
@@ -539,12 +548,12 @@ bool Buddies::key(Key k)
 	if (k == Key::Down)
 	{
 		if (cell + 4 < 12 && offered(tab, page, cell + 4) >= 0) take(cell + 4);
-		else if (page + 1 < pages(tab)) { page++; cell %= 4; if (tab == Face || tab == Beard) toPart(); else take(cell); }
+		else if (page + 1 < pages(tab)) { page++; cell %= 4; if (tab == Face || tab == Beard || tab == Body) toPart(); else take(cell); }
 	}
 	if (k == Key::Up)
 	{
 		if (cell >= 4) take(cell - 4);
-		else if (page) { page--; if (tab == Face || tab == Beard) toPart(); else take(offered(tab, page, 8 + cell) >= 0 ? 8 + cell : cell); }
+		else if (page) { page--; if (tab == Face || tab == Beard || tab == Body) toPart(); else take(offered(tab, page, 8 + cell) >= 0 ? 8 + cell : cell); }
 	}
 	return true;
 }
@@ -598,7 +607,7 @@ void Buddies::tap(float x, float y)
 		return;
 	}
 	const int colors = inks(tab).count, n = (int)adjusts(tab).size();
-	if (y < ADJ_Y && colors)
+	if ((y < ADJ_Y || !n) && colors)
 	{
 		const int i = std::min(3, (int)((x - SIDE_X) / INK_STEP)) + 4 * (int)((y - GRID_Y) / INK_STEP);
 		if (i >= 0 && i < colors) { side = i; press(i); }
@@ -650,9 +659,22 @@ void Buddies::drawTop(aurora::Canvas& c, const aurora::Status& s)
 		// looking around a little; while their hair is chosen they turn all the way, to show the back too
 		Move m;
 		m.blink = blink; m.bob = std::max(0.f, bob); m.hop = std::max(0.f, -bob);
-		m.yaw = at == Edit && tab == Hair ? (float)std::fmod(clock * .8, 6.2831853) : .32f * (float)std::sin(clock * .7);
+		m.time = (float)std::fmod(clock, 600.);
+		const bool round = at == Edit && (tab == Hair || tab == Hat || (tab == Body && page));
+		m.yaw = round ? (float)std::fmod(clock * .8, 6.2831853) : .32f * (float)std::sin(clock * .7);
 		m.look = -.35f * m.yaw;
-		if (at == Edit && tab == Hair) m.look = 0;
+		if (round) m.look = 0;
+		// glad about something new; and left alone on the list they dance a little by themselves
+		if (hop >= 0 && hop < 1.3f) m.mood = at == Edit && tab == Hat ? Mood::Love : Mood::Happy;
+		else if (at == List && message.empty())
+		{
+			const double part = std::fmod(clock, 13) - 6;
+			const int which = (int)(clock / 13) * 11 % DANCES;
+			float aside = 0;
+			if (part >= 0 && part < 4) { const float b = m.bob; m = danceMove(which, -1, part * 2, aside); m.mood = danceFace(which, (int)part); m.bob += b; m.time = (float)std::fmod(clock, 600.); }
+			else if (part >= 4 && part < 4.3) { float x = 0; m.was = danceMove(which, -1, 7.99, x).pose; m.go = (float)(part - 4) / .3f; m.mood = Mood::Happy; }
+			else if (part >= 4 && part < 5.5) m.mood = Mood::Happy;
+		}
 		drawBuddy(c, *who, W / 2 - 160, 42, 320, 334, m);
 		const std::string name = at == Typing && !field ? typed + "_" : who->name.empty() ? "New buddy" : who->name;
 		p.box(W / 2 - 120, 378, 240, 44, 22, faded(CARD, .92f), 2, EDGE);
@@ -691,10 +713,10 @@ void Buddies::drawTop(aurora::Canvas& c, const aurora::Status& s)
 
 // Painting a face takes a few frames' time on the console: a page full of new ones comes in two by two instead of all at
 // once after a wait
-void Buddies::portrait(aurora::Canvas& c, const Buddy& who, float x, float y, float size)
+void Buddies::portrait(aurora::Canvas& c, const Buddy& who, float x, float y, float size, bool whole)
 {
-	if (drawPortrait(c, who, x, y, size, false)) return;
-	if (painted < atOnce) { painted++; drawPortrait(c, who, x, y, size); return; }
+	if (drawPortrait(c, who, x, y, size, false, whole)) return;
+	if (painted < atOnce) { painted++; drawPortrait(c, who, x, y, size, true, whole); return; }
 	waiting = true;
 	Pen p(c);
 	p.box(x + size * .2f, y + size * .2f, size * .6f, size * .66f, size * .3f, aurora::faded(aurora::CARD, .5f));
@@ -754,6 +776,7 @@ void Buddies::drawEdit(aurora::Canvas& c)
 		Brush b = at2(mx, my, 1);
 		if (i == Face) { b.oval(0, 0, 15, 17).stroke(3.2f, ink); }
 		if (i == Hair) { b.move(-15, 13).curve(-20, -22, 20, -22, 15, 13).bend(10, -4, 6, -4).bend(-4, 0, -9, -5).bend(-12, 0, -15, 13).fill(ink); }
+		if (i == Hat) { b.move(-18, 9).bend(0, 16, 18, 9).stroke(4.5f, ink); b.move(-10, 8).curve(-9, -19, 9, -19, 10, 8).bend(0, 12, -10, 8).fill(ink); }
 		if (i == Mole) b.oval(6, 5, 4.5f, 4.5f).fill(ink), b.move(-14, 10).bend(-2, 16, 4, 12).stroke(3, ink);
 		if (i == Body) { b.move(-7, -14).bend(0, -7, 7, -14).line(19, -6).line(14, 3).line(10, 1).line(10, 15).line(-10, 15).line(-10, 1).line(-14, 3).line(-19, -6).fill(ink); }
 		if (i == About) { b.oval(0, -11, 3.2f, 3.2f).fill(ink); b.move(0, -2).line(0, 13).stroke(5.4f, ink); }
@@ -789,14 +812,16 @@ void Buddies::drawEdit(aurora::Canvas& c)
 			if (part < 0) continue;
 			const bool has = part == now.*slot(tab, page), on = has && side < 0;
 			const bool skin = tab >= Eyes && tab <= Mouth;	// (parts of the face lie on its skin)
-			p.box(x, y, GRID_W, GRID_H, 18, tab == Body ? SHIRT[part] : skin ? SKIN[now.skin] : has ? PICK : CARD, has ? on ? 5 : 3 : 2, has ? ACCENT : EDGE);
+			p.box(x, y, GRID_W, GRID_H, 18, tab == Body && !page ? SHIRT[part] : skin ? SKIN[now.skin] : has ? PICK : CARD, has ? on ? 5 : 3 : 2, has ? ACCENT : EDGE);
 			Buddy look = now;
 			look.*slot(tab, page) = part;
-			const bool none = !part && (tab == Glasses || (tab == Face && page) || tab == Beard || tab == Mole);
+			if (tab == Hat && part == FOIL_CAP && now.hat != FOIL_CAP) look.hatColor = BLACK;
+			const bool none = !part && (tab == Glasses || (tab == Face && page) || tab == Beard || tab == Mole || tab == Hat);
 			if (none) { art->text(c, art->heavy, "None", mx, my - 12, 19, INK, 1); continue; }
 			switch (tab)
 			{
 			case Face: if (!page) { look.hair = 0x45; look.glasses = 0; } portrait(c, look, x + 2, y + 4, 90); break;
+			case Hat: portrait(c, look, x + 2, y + 4, 90); break;
 			case Hair: portrait(c, look, x + 2, y + 4, 90); break;
 			case Eyes: for (int e = -1; e <= 1; e += 2) { Brush b = at2(mx + e * 21, my, 20); EyeInk k; k.iris = EYE_COLOR[now.eyeColor]; drawEye(b, part, e, k); } break;
 			case Brows: for (int e = -1; e <= 1; e += 2) { Brush b = at2(mx + e * 21, my, 18); drawBrow(b, part, e, HAIR_COLOR[now.browColor]); } break;
@@ -805,7 +830,9 @@ void Buddies::drawEdit(aurora::Canvas& c)
 			case Beard: portrait(c, look, x + 2, y + 4, 90); break;
 			case Glasses: { Brush b = at2(mx, my, 40); drawGlasses(b, part, GLASS_COLOR[now.glassColor], 0x30ffffff); break; }
 			case Mole: look.mole = 1; portrait(c, look, x + 2, y + 4, 90); break;
-			default: art->text(c, art->heavy, SHIRT_NAME[part], mx, my - 11, 17, part == 2 || part == 3 || part == 6 || part == 7 || part == 10 ? 0xff2a1c50 : 0xfff3efff, 1); break;
+			default:
+				if (page) { look.hat = 0; portrait(c, look, x + 2, y + 3, 92, true); break; }
+				art->text(c, art->heavy, SHIRT_NAME[part], mx, my - 11, 17, part == 2 || part == 3 || part == 6 || part == 7 || part == 10 ? 0xff2a1c50 : 0xfff3efff, 1); break;
 			}
 		}
 		if (pages(tab) > 1)
@@ -813,7 +840,7 @@ void Buddies::drawEdit(aurora::Canvas& c)
 			p.box(GRID_X, TURN_Y, 193, TURN_H, 18, CARD);
 			p.box(GRID_X + 198, TURN_Y, 193, TURN_H, 18, CARD);
 			const char* const kinds[] = { "Shape", "Lines", "Make-up" };
-			const std::string n = tab == Face ? kinds[page] : tab == Beard ? page ? "Beard" : "Moustache" : std::to_string(page + 1) + " of " + std::to_string(pages(tab));
+			const std::string n = tab == Face ? kinds[page] : tab == Beard ? page ? "Beard" : "Moustache" : tab == Body ? page ? "Outfit" : "Colour" : std::to_string(page + 1) + " of " + std::to_string(pages(tab));
 			Brush b = at2(GRID_X + 26, TURN_Y + TURN_H / 2, 1);
 			b.move(5, -9).line(-5, 0).line(5, 9).stroke(4, INK);
 			Brush d = at2(GRID_X + 391 - 26, TURN_Y + TURN_H / 2, 1);
@@ -828,6 +855,15 @@ void Buddies::drawEdit(aurora::Canvas& c)
 			const bool has = now.*k.what == i, on = side == i;
 			p.box(x, y, INK_SIZE, INK_SIZE, 23, k.colors[i], has ? 5 : 2, has ? ACCENT : EDGE);
 			if (on) p.box(x - 3, y - 3, INK_SIZE + 6, INK_SIZE + 6, 26, 0, 2, INK);
+		}
+		if (tab == Hat || (tab == Body && page))
+		{
+			// its name, and an honest word: a game's own people have no place for either
+			const float y = tab == Hat ? 246 : 280;
+			p.box(SIDE_X, y, SIDE_W, 92, 18, CARD, 1, EDGE);
+			art->text(c, art->heavy, tab == Hat ? HAT_NAME[now.hat] : OUTFIT_NAME[now.outfit], SIDE_X + SIDE_W / 2, y + 12, 21, INK, 1, SIDE_W - 20);
+			art->text(c, art->bold, "Only in Starlight:", SIDE_X + SIDE_W / 2, y + 42, 15, SUB, 1);
+			art->text(c, art->bold, tab == Hat ? "games have no hats" : "games show the colour", SIDE_X + SIDE_W / 2, y + 61, 15, SUB, 1);
 		}
 		const std::vector<Adjust>& a = adjusts(tab);
 		for (int i = 0; i < (int)a.size(); i++)

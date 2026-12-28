@@ -7,7 +7,7 @@
 #include <vector>
 #include "system.h"
 #include "../buddies/buddy.h"
-#include "../buddies/rare.h"
+#include "../buddies/hats.h"
 
 namespace menu {
 
@@ -72,7 +72,7 @@ private:
 	void type(int r, int c);
 	void act(const std::string& what);	// on the chosen one in the list
 	void drawTop(aurora::Canvas& c, const aurora::Status& s);
-	void portrait(aurora::Canvas& c, const buddies::Buddy& who, float x, float y, float size);
+	void portrait(aurora::Canvas& c, const buddies::Buddy& who, float x, float y, float size, bool whole = false);
 	int painted = 0;
 	bool waiting = false;	// for faces still to be painted
 	void drawList(aurora::Canvas& c);

@@ -623,6 +623,8 @@ std::vector<PlayDay> System::playDays() const
 
 std::map<std::string, std::string> System::earned() const { return readPairs(card() + "/aurora-badges.txt"); }
 std::map<std::string, std::string> System::rares() const { return readPairs(card() + "/starfolks-moves.txt"); }
+std::map<std::string, std::string> System::hats() const { return readPairs(card() + "/starfolks-hats.txt"); }
+void System::setHats(const std::map<std::string, std::string>& all) const { writePairs(card() + "/starfolks-hats.txt", all); }
 void System::setRares(const std::map<std::string, std::string>& all) const { writePairs(card() + "/starfolks-moves.txt", all); }
 void System::setEarned(const std::map<std::string, std::string>& all) const { writePairs(card() + "/aurora-badges.txt", all); }
 

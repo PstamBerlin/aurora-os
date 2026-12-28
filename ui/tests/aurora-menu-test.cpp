@@ -602,7 +602,7 @@ int main(int argc, char** argv)
 		CHECK(b.view() == menu::Buddies::Edit && b.making().name.empty());
 		press(sh, Key::Right);
 		sh.tick(2); shot(sh, "buddies-face");
-		for (const char* n : { "hair", "eyes", "brows", "nose", "mouth", "beard", "glasses", "mole", "body", "about" }) { press(sh, Key::R); sh.tick(3); shot(sh, std::string("buddies-") + n); }
+		for (const char* n : { "hair", "eyes", "brows", "nose", "mouth", "beard", "glasses", "hat", "mole", "body", "about" }) { press(sh, Key::R); sh.tick(3); shot(sh, std::string("buddies-") + n); }
 		press(sh, Key::R);
 		CHECK(b.tabNow() == 0);
 		press(sh, Key::R, 2);
@@ -628,7 +628,8 @@ int main(int argc, char** argv)
 			CHECK(b.view() == menu::Buddies::Edit && !std::memcmp(x, y, sizeof x));
 			if (fails) break;
 		}
-		// saving asks for the name first
+		// saving asks for the name first (and all that pressing may have left the heart off)
+		const bool liked = b.making().favourite;
 		sh.start();
 		CHECK(b.view() == menu::Buddies::Typing || !b.making().name.empty());
 		auto type = [&](int row, int col, int n) { tap(12 + (col + .5f) * 616 / n, 116 + row * 70 + 20); };
@@ -638,7 +639,7 @@ int main(int argc, char** argv)
 			sh.tick(4); shot(sh, "buddies-name");
 			type(4, 3, 4);
 		}
-		CHECK(b.view() == menu::Buddies::List && b.all().size() == 1 && b.all()[0].name == "Pet" && b.all()[0].favourite && b.notice() == "Saved");
+		CHECK(b.view() == menu::Buddies::List && b.all().size() == 1 && b.all()[0].name == "Pet" && b.all()[0].favourite == liked && b.notice() == "Saved");
 		const std::string mine = read("/data/banana/buddies/CFL_DB.dat"), user = "/data/aurora-play/save/Azahar/nand/data/00000000000000000000000000000000/extdata/00048000/F000000B/user/";
 		CHECK(mine.size() == 310560 && read(user + "CFL_DB.dat") == mine && read(user + "gamecoin.dat").size() == 20 && there(user + "../boss") && there(user + "../metadata"));
 		CHECK(!there(user + "CFL_DB.dat.before-buddies"));	// (there was none)
@@ -676,6 +677,39 @@ int main(int argc, char** argv)
 			sh.draw(top, bottom, s); CHECK(one != two && two != all && bottom.px == all);
 			b.atOnce = 1000; b.stale(); sh.draw(top, bottom, s); CHECK(bottom.px == all);
 			press(sh, Key::B); CHECK(b.view() == menu::Buddies::List);
+		}
+		// a hat and an outfit: kept in a file of their own, seen on the home screen's people too, and a copy has them as well
+		{
+			press(sh, Key::A); press(sh, Key::R, 8);	// (to the hats)
+			CHECK(b.view() == menu::Buddies::Edit && b.tabNow() == 8);
+			press(sh, Key::Down);
+			sh.tick(9); shot(sh, "buddies-hats");
+			const int hat = b.making().hat;
+			CHECK(hat > 0);
+			tap(425 + 53, 70);
+			CHECK(b.making().hatColor == 1);
+			tap(380, 400); tap(60, 115);	// (the third page begins with Foil's cap, and that is black to begin with)
+			if (b.making().hat != buddies::FOIL_CAP) { tap(380, 400); tap(60, 115); }
+			CHECK(b.making().hat == buddies::FOIL_CAP && b.making().hatColor == buddies::BLACK);
+			tap(425 + 53, 70);
+			CHECK(b.making().hatColor == 1);
+			press(sh, Key::Y); CHECK(b.making().hatColor == buddies::BLACK);
+			sh.tick(9.5);
+			shot(sh, "buddies-foil");
+			press(sh, Key::R, 2); tap(380, 400); tap(360, 115);
+			CHECK(b.making().outfit == 3);
+			sh.tick(9.8); shot(sh, "buddies-outfits");
+			sh.start();
+			const buddies::Buddy& one = b.all()[0];
+			CHECK(b.view() == menu::Buddies::List && one.hat == buddies::FOIL_CAP && one.hatColor == buddies::BLACK && one.outfit == 3);
+			CHECK(sys.hats()[buddies::rareKey(one)] == "24 11 3");
+			press(sh, Key::R);
+			CHECK(b.all().size() == 9 && b.all()[1].hat == b.all()[0].hat && b.all()[1].outfit == b.all()[0].outfit && b.all()[1].id != b.all()[0].id);
+			press(sh, Key::L, 2);
+			CHECK(b.all().size() == 8 && sys.hats().size() == 8);
+			menu::Buddies again(sys, "");
+			again.open();
+			CHECK(again.all()[0].hat == b.all()[0].hat);
 		}
 		// leaving a changed one asks; X leaves it as it was
 		press(sh, Key::A); press(sh, Key::X); press(sh, Key::B);
