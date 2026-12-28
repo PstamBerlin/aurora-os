@@ -22,7 +22,7 @@ SRC += src/achievements.cpp src/settings_achievements.cpp
 # (Aurora OS's home screen)
 SRC += src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
 # (Aurora OS's own menu, aurora-menu: its own program, with the home screen's drawing)
-AMENU_SRC = src/menu/main.cpp src/menu/screen.cpp src/menu/buttons.cpp src/menu/shell.cpp src/menu/system.cpp src/menu/wifi.cpp \
+AMENU_SRC = src/menu/main.cpp src/menu/screen.cpp src/menu/panels.cpp src/menu/buttons.cpp src/menu/shell.cpp src/menu/system.cpp src/menu/wifi.cpp \
 	src/menu/files.cpp src/menu/ear.cpp src/menu/consoles.cpp src/menu/mail.cpp src/menu/buddies.cpp src/buddies/buddy.cpp src/buddies/face.cpp src/buddies/res.cpp src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
 PKGS = freetype2 libdrm zlib
 # zstd, when it is there: the icon of a .zcci game (src/aurora/gameicon.cpp); without it such a game has none

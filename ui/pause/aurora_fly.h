@@ -3,23 +3,6 @@
  * where they are by then, which is cheap enough for every frame. Nothing here waits: a button pressed on the way in
  * counts at once. Only closing the menu holds the game back, for the moment the picture needs to grow. */
 
-/* Peter's two springs, the curves of his Springy set: one for what travels (8 % too far, then back), a livelier one for
- * small things (16 %) */
-static const float AU_TRAVEL[33] = { 0, .037f, .131f, .258f, .398f, .539f, .669f, .783f, .878f, .953f, 1.008f, 1.047f, 1.07f, 1.081f, 1.083f, 1.079f,
-	1.07f, 1.06f, 1.048f, 1.036f, 1.025f, 1.016f, 1.009f, 1.003f, .998f, .996f, .994f, .993f, .993f, .994f, .994f, .995f, 1 };
-static const float AU_POP[33] = { 0, .055f, .193f, .374f, .566f, .746f, .899f, 1.017f, 1.098f, 1.145f, 1.162f, 1.158f, 1.138f, 1.11f, 1.078f, 1.048f,
-	1.022f, 1.001f, .987f, .978f, .974f, .974f, .977f, .981f, .986f, .991f, .995f, .999f, 1.002f, 1.003f, 1.004f, 1.004f, 1 };
-#define AU_MS 540	/* how long a spring takes */
-#define AU_STEP 28	/* each piece this much after the one before */
-
-static float au_curve(const float *k, float t)
-{
-	if (t <= 0) return 0;
-	if (t >= 1) return 1;
-	int i = (int)(t * 32);
-	return k[i] + (k[i + 1] - k[i]) * (t * 32 - i);
-}
-
 enum { AF_NONE, AF_OPEN, AF_DEEPER, AF_BACK, AF_ASK, AF_HOP };
 typedef struct { rect r; int side; } au_part;	/* side: which way it comes from, for the upper screen (0: below, 1: the right) */
 static struct {
