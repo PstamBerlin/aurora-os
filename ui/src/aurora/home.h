@@ -27,6 +27,12 @@ struct Item
 	std::string group;	// the folder it goes into the first time it is seen, "" for the home screen
 	bool folder = false;
 	bool away = false;	// its folder (group) has no tile here: the page of consoles opens it (openFolder)
+	// A widget: a tile that shows something by itself. It is only there once it was put there (X, or its small button),
+	// what is on it comes from outside (setFace, setShow), and a press gives its key to Launch, as any other tile's does.
+	bool widget = false;
+	std::string about, verb;	// a widget's line on the top screen, and what A does there
+	uint32_t light = 0, strong = 0;	// its tile's two colours
+	int size = 0;			// 0 one place, 1 wide: two beside each other, 2 big: two by two (wide where there is one row)
 };
 
 enum class Key { Up, Down, Left, Right, A, B, Y, L, R, X };
@@ -85,6 +91,23 @@ public:
 
 	void drawTop(Canvas& c, const Status& s);
 	void drawBottom(Canvas& c);
+	// a widget's picture, colours multiplied: on its tile (face() is how big, for a canvas w wide), in its row of the card
+	// with all of them (a square), and on the big card over the top screen (showWidth x showHeight) while it is chosen
+	void face(const std::string& key, int w, int& fw, int& fh) const;
+	int sizeOf(const std::string& key) const;			// as it is shown now
+	Action resize(const std::string& key, int size);		// one that isn't put on keeps it for when it is
+	static int showWidth(int w) { return (int)(452.f * w / 640) - 2 * (int)(23.f * w / 640); }
+	static int showHeight(int w) { return (int)(270.f * w / 640) - 2 * (int)(23.f * w / 640); }
+	void setFace(const std::string& key, Sprite picture);
+	void setRow(const std::string& key, Sprite picture);
+	void setShow(const std::string& key, Sprite picture);
+	const std::vector<Item>& widgets() const { return kinds; }	// all there are
+	bool has(const std::string& key) const;				// that tile is on the home screen
+	bool picking() const { return pick >= 0; }			// the card with all widgets is up
+	void pickWidgets();
+	const Item* shown() const { return pick >= 0 ? &kinds[pick] : chosen(); }	// what the top screen is about
+	std::vector<std::string> games() const;				// the keys of all games, also in folders
+	bool reveal(const std::string& key);				// chooses it, its folder opened first
 	void stale() { topFor.clear(); }		// another page drew on the top canvas: it is drawn whole again
 
 	const std::vector<Item>& items() const { return list; }	// (an empty place has no key)
@@ -113,8 +136,18 @@ private:
 	std::vector<std::pair<std::string, std::string>> tools;
 	Item last;				// the wide tile's game, no key for none
 	std::string lastWhen;
+	std::vector<Item> kinds;		// every widget there is
+	std::map<std::string, Sprite> faces, rowFaces, shows;
+	bool sizing = false;			// the finger has the chosen widget's corner
+	float pullX = 0, pullY = 0;		// where that tile's other corner was then
+	// where everything is, worked out again when a size or a place is another: the first slot of each tile, and whose
+	// each slot is (-1 the wide tile, -2 nobody's)
+	mutable std::vector<int> layFor, slots, owners;
+	bool renewed = false;			// the big card has a new picture
+	int pick = -1;				// the widgets' card: its chosen row
 	int ask = -1, hover = -1;		// the card's chosen row; the folder a dragged game is over
 	int sel = 0, nrows = 3, from = -1, rootSel = 0;
+	int cell = -1;				// the place in a bigger tile the pad came in by: it goes on from there
 	bool carry = false;
 	float scroll = 0, goal = 0;		// where the grid is, and where it is going
 	// the finger
@@ -136,6 +169,14 @@ private:
 	std::unique_ptr<Sprite> model, before, title;
 
 	bool wide() const { return !last.key.empty() && inside.empty(); }
+	int sizeOf(const Item& it) const { return nrows == 1 ? std::min(it.size, 1) : it.size; }
+	int spanX(int i) const { return i < 0 || (i < (int)list.size() && list[i].size) ? 2 : 1; }
+	int spanY(int i) const { return i >= 0 && i < (int)list.size() && sizeOf(list[i]) == 2 ? 2 : 1; }
+	float tileW(int i) const, tileH(int i) const;
+	bool corner(float& x, float& y) const;	// of the chosen widget, to pull at
+	bool lay() const;			// false: all are of one place, the plain rule does
+	std::map<std::string, std::pair<float, float>> places() const;
+	void slideFrom(const std::map<std::string, std::pair<float, float>>& was);
 	int slotOf(int i) const;
 	int indexAt(int slot) const;	// -1 for the wide tile; may be past the last
 	int columns() const;
@@ -157,6 +198,8 @@ private:
 	void enter(const std::string& name);
 	void leave();
 	void offer();
+	void toggleWidget();
+	Action donePicking();
 	Action putInto(std::string where);
 	const std::vector<Item>& contents(const std::string& name) const;
 
@@ -169,11 +212,13 @@ private:
 	void bubble(Canvas& c);
 };
 
+// a tile's colour at night: dark, but still that colour (how: 0 nothing of it, 1 all)
+uint32_t atNight(uint32_t colour, float how);
 // for the page of consoles, which draws tiles as these are: a tile in the two colours with a picture on it, size
 // pixels wide and with room for its shadow round it (tileRoom); and the two colours that go with a picture
-Sprite makeTile(const Sprite& inner, uint32_t a, uint32_t b, int w, int h, float s);
+Sprite makeTile(const Sprite& inner, uint32_t a, uint32_t b, int w, int h, float s, int like = 0);	// (with the edge and the corners of one this big)
 int tileRoom(float s);
-Sprite makeRing(int w, int h, float s);
+Sprite makeRing(int w, int h, float s, int like = 0);
 void colorsOf(const Picture& p, const std::string& name, uint32_t& a, uint32_t& b);
 
 }

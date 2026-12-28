@@ -8,6 +8,7 @@
 #include "buddies.h"
 #include "media.h"
 #include "pages.h"
+#include "widgets.h"
 
 namespace menu {
 
@@ -47,7 +48,7 @@ public:
 	bool singing() const { return at == People || (at == Power && before == People); }	// Starfolks has music
 	std::string music() const;	// Settings' choice of song, a value of aurora::MUSIC
 	// how long the menu may wait for the next picture, in thousandths of a second: less while something moves by itself
-	int pace() const { return at == People ? 40 : at == Playing && player.lively() ? 10 : 500; }
+	int pace() const { return at == People ? 40 : at == Playing && player.lively() ? 10 : at == Home && live.lively() ? 40 : 500; }
 	void animate(bool on) { grid.animate(on); }	// the home screen hops and glides (off: all in its place at once)
 	Consoles& consoles() { return machines; }
 	Medals& medals() { return won; }
@@ -67,6 +68,7 @@ private:
 	Consoles machines;
 	Medals won;
 	Media player;
+	Widgets live;
 	int streak = 0;	// 0 too while Settings has it off
 	long streakDay = 0;	// the day it was counted on
 	void countStreak();

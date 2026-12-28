@@ -65,6 +65,12 @@ public:
 	const std::string& song() const { return current; }
 	double position() const;
 	double length();
+	// for the home screen's widgets: the song there is, "Artist - Title"; play or pause (false: there is none); how many
+	// photos there are; one of them made to fit (nullptr while it isn't ready)
+	std::string songName();
+	bool playPause();
+	int photos();
+	std::shared_ptr<const aurora::Picture> photoOf(int i, int w, int h);
 	const std::string& notice() const { return message; }
 	bool waiting() { return shelf.busy(); }
 	int luck = 1;				// in a hundred: that somebody's first dance is a rare move

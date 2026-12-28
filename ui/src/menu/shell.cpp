@@ -137,13 +137,13 @@ void Shell::useZone()
 
 Shell::Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders)
 	: sys(sys), folders(folders), grid(assets), prefs(assets, true), net(sys, assets), card(sys, assets), blue(sys, assets), post(sys, assets),
-	  people(sys, assets), machines(assets), won(assets), player(sys, assets),
+	  people(sys, assets), machines(assets), won(assets), player(sys, assets), live(assets),
 	  art(new aurora::Art(assets)), order(sys.card() + "/aurora-home.txt")
 {
 	useZone();
 	aurora::useLook(sys.setting("aurora_look", ""));
 	// the small buttons over the grid
-	grid.setTools({ { "@consoles", "consoles" }, { "@buddies", "buddies" }, { "@files", "files" }, { "@settings", "settings" }, { "@power", "power" } });
+	grid.setTools({ { "@consoles", "consoles" }, { "@buddies", "buddies" }, { "@files", "files" }, { "@settings", "settings" }, { "@power", "power" }, { "@widgets", "widgets" } });
 	grid.load(order);
 	reload();
 }
@@ -170,15 +170,22 @@ void Shell::reload()
 		aurora::Item it;
 		it.key = "@buddies"; it.title = "Starfolks";
 		const std::vector<buddies::Buddy> all = ownBuddies();
-		lookForBadges((int)all.size());
+		live.news(all, sys.playDays(), lookForBadges((int)all.size()));
 		buddies::Buddy ours;
 		ours.hair = 0x46; ours.hairColor = 6; ours.mouth = 0x1b; ours.mouthColor = 2; ours.makeup = 1;
 		const int n = 96;
-		aurora::Canvas c(n, n);
-		std::fill(c.px.begin(), c.px.end(), 0xffa6d5fdu);	// (as its tile)
-		buddies::drawPortrait(c, all.empty() ? ours : all[0], 0, 0, aurora::W);
+		// Drawn once on black and once on white: where the two differ, the tile shows through, whatever the look
+		aurora::Canvas c(n, n), white(n, n);
+		std::fill(c.px.begin(), c.px.end(), 0xff000000u);
+		std::fill(white.px.begin(), white.px.end(), 0xffffffffu);
+		for (aurora::Canvas* one : { &c, &white }) buddies::drawPortrait(*one, all.empty() ? ours : all[0], 0, 0, aurora::W);
 		it.icon.w = it.icon.h = n;
 		it.icon.px = c.px;
+		for (size_t i = 0; i < c.px.size(); i++)
+		{
+			const uint32_t through = std::min(255u, (white.px[i] >> 8 & 255) - std::min(white.px[i] >> 8 & 255, c.px[i] >> 8 & 255));
+			it.icon.px[i] = (255 - through) << 24 | (c.px[i] & 0xffffff);
+		}
 		list.push_back(std::move(it));
 	}
 	media.key = "@media"; media.title = "Media player";
@@ -187,7 +194,9 @@ void Shell::reload()
 	list.push_back(std::move(consoles));
 	medals.key = "@badges"; medals.title = "Achievements";
 	list.push_back(std::move(medals));
+	for (aurora::Item& w : Widgets::all()) list.push_back(std::move(w));
 	grid.setItems(std::move(list));
+	if (grid.has("w:photo")) player.photos();
 	wasPlayed.clear();
 	showLast();
 }
@@ -304,6 +313,13 @@ Do Shell::act(const aurora::Action& a)
 	if (a.type == aurora::Action::Changed) grid.save(order);
 	if (a.type == aurora::Action::OpenFolder) { card.open(); at = Card; }
 	if (a.type != aurora::Action::Launch) return Do::Nothing;
+	if (a.key == "@widgets") { grid.pickWidgets(); player.photos(); return Do::Nothing; }
+	if (a.key.rfind("w:", 0) == 0)
+	{
+		const std::string to = live.press(a.key, grid, player);
+		if (!live.line().empty()) say(live.line());
+		return to.empty() ? Do::Nothing : act({ aurora::Action::Launch, to });
+	}
 	if (a.key == "@settings") { openSettings(); return Do::Nothing; }
 	if (a.key == "@consoles") { openConsoles(); return Do::Nothing; }
 	if (a.key == "@badges") { won.open(lookForBadges((int)ownBuddies().size())); at = Badges; return Do::Nothing; }
@@ -421,6 +437,8 @@ Do Shell::key(Key k)
 	{
 		// B in a console's folder goes back to the page it was opened from
 		const std::string was = grid.folder();
+		live.still();
+		if (k == Key::X) player.photos();	// (the card with the widgets shows one)
 		const Do d = act(grid.key(k));
 		const Consoles::Entry* c = machines.chosen();
 		if (k == Key::B && !was.empty() && grid.folder().empty() && c && c->name == was) openConsoles();
@@ -496,6 +514,7 @@ bool Shell::tick(double now)
 {
 	bool changed = false;
 	if (at == Home) { const bool was = grid.moving(); changed = grid.tick(now) || was != grid.moving(); }
+	if (at == Home && live.tick(now, grid, player)) { changed = true; if (!live.line().empty()) { say(live.line()); live.quiet(); } }
 	if (at == Network) changed = net.tick(now);
 	if (at == Post && post.tick()) changed = true;
 	if (at == People && people.tick(now)) changed = true;
@@ -560,7 +579,7 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 	s.streak = streak;
 	const Page shown = at == Power ? before : at;
 	if (shown != Home) grid.stale();
-	if (shown == Home) { showLast(); grid.drawTop(top, s); grid.drawBottom(bottom); }
+	if (shown == Home) { showLast(); live.paint(grid, player, s, top.w); grid.drawTop(top, s); grid.drawBottom(bottom); }
 	if (shown == Systems) machines.draw(top, bottom, s);
 	if (shown == Badges) won.draw(top, bottom, s);
 	if (shown == Settings) { prefs.drawTop(top, s); prefs.drawBottom(bottom); }

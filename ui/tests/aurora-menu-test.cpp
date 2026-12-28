@@ -1,6 +1,7 @@
 // Starlight's own menu on a made-up handheld (a folder with the tools, backlights and card a real one has): every
 // page driven by buttons and touch, what it writes checked, the screens drawn.
 // aurora-menu-test <theme assets> <out folder, ending in />
+#include <set>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -743,6 +744,59 @@ int main(int argc, char** argv)
 		put(user + "CFL_DB.dat", std::string(db.begin(), db.end()));
 		b.open();
 		CHECK(b.all().size() == 1 && b.all()[0].name == "Game");
+	}
+	// the widgets: put on, looked at in each size, and pressed
+	{
+		const std::string was = root;
+		root = was + "/widgets";
+		mkdir(root.c_str(), 0755);
+		put("/data/roms/nds/Apple.nds", "x"); put("/data/roms/nds/Moon.nds", "x"); put("/data/banana/x", "");
+		menu::System own(root);
+		std::string sets[2];
+		{
+			Shell sh(own, assets, { root + "/data/roms/nds" });
+			const std::vector<aurora::Item> all = sh.home().widgets();
+			CHECK(all.size() == 9);
+			double t = 1;
+			sh.tick(t);
+			// (the button for them along the top)
+			for (float x = 200; x < 560 && !sh.home().picking(); x += 20) { sh.touchDown(x, 28, t += .1); sh.touchUp(x, 28, t += .05); if (sh.page() != Shell::Home) sh.key(Key::B); }
+			CHECK(sh.home().picking());
+			while (sh.home().shown()->key != all[0].key) sh.key(Key::Down);
+			for (size_t i = 0; i < all.size(); i++) { if (!sh.home().has(sh.home().shown()->key)) sh.key(Key::A); sh.key(Key::Down); }
+			for (const aurora::Item& w : all) CHECK(sh.home().has(w.key));
+			for (int n = 0; n < 3; n++) { sh.key(Key::Right); sh.tick(t += 1); shot(sh, "widgets-card-" + std::to_string(n)); }
+			sh.key(Key::B);
+			CHECK(!sh.home().picking());
+			// (find() knows small tiles only; aurora-home-test walks among the others)
+			auto to = [&](const std::string& key) { return const_cast<aurora::Home&>(sh.home()).choose(key); };
+			// each in all three sizes, without two pictures the same; X in the hand is the next size
+			std::set<std::vector<uint32_t>> seen;
+			int wrong = 0;
+			for (const aurora::Item& w : all) for (int n = 0; n < 3; n++)
+			{
+				if (!to(w.key)) { wrong++; break; }
+				const int before = sh.home().sizeOf(w.key);
+				sh.key(Key::Y); sh.key(Key::X); sh.key(Key::A);
+				if (sh.home().sizeOf(w.key) != (before + 1) % 3) wrong++;
+				sh.tick(t += .1);
+				shot(sh, "widget-" + w.key.substr(2) + "-" + std::to_string(sh.home().sizeOf(w.key)));
+				if (!seen.insert(bottom.px).second) wrong++;
+			}
+			CHECK(wrong == 0);
+			const struct { const char* key; Shell::Page page; } pages[] = { { "w:clock", Shell::Settings }, { "w:day", Shell::Badges }, { "w:badges", Shell::Badges }, { "w:music", Shell::Playing } };
+			for (const auto& p : pages) { CHECK(to(p.key)); sh.key(Key::A); CHECK(sh.page() == p.page); for (int i = 0; i < 3 && sh.page() != Shell::Home; i++) sh.key(Key::B); CHECK(sh.page() == Shell::Home); }
+			CHECK(to("w:buddy")); sh.key(Key::A); CHECK(sh.page() == Shell::Home);
+			// the die lies still after a second, on one of the games
+			CHECK(to("w:die")); sh.key(Key::A);
+			for (int i = 0; i < 30; i++) sh.tick(t += .1);
+			CHECK(sh.home().chosen() && sh.home().chosen()->key.find("/nds/") != std::string::npos);
+			for (const aurora::Item& w : all) sets[0] += std::to_string(sh.home().sizeOf(w.key));
+		}
+		Shell again(own, assets, { root + "/data/roms/nds" });
+		for (const aurora::Item& w : again.home().widgets()) { CHECK(again.home().has(w.key)); sets[1] += std::to_string(again.home().sizeOf(w.key)); }
+		CHECK(sets[0] == sets[1]);	// they are where they were, as big as they were, after turning it off and on
+		root = was;
 	}
 	printf(fails ? "%d checks failed\n" : "all checks passed\n", fails);
 	return fails ? 1 : 0;

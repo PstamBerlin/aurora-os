@@ -304,6 +304,36 @@ void Media::pauseSong()
 	fresh = false;
 }
 
+std::string Media::songName()
+{
+	if (current.empty()) return "";
+	std::string who;
+	const std::string title = titleOf(current, &who);
+	return who.empty() ? title : who + " - " + title;
+}
+
+bool Media::playPause()
+{
+	if (mic.on()) return true;
+	endClip();
+	if (lists[Music].empty()) scan(Music);
+	if (lists[Music].empty() && current.empty()) return false;
+	toggle();
+	return true;
+}
+
+int Media::photos()
+{
+	if (lists[Photos].empty()) scan(Photos);
+	return (int)lists[Photos].size();
+}
+
+std::shared_ptr<const Picture> Media::photoOf(int i, int w, int h)
+{
+	const int n = (int)lists[Photos].size();
+	return n ? shelf.picture(lists[Photos][(size_t)(i % n)].path, Shelf::Thumb, w, h) : nullptr;	// (cut to fill it)
+}
+
 void Media::toggle()
 {
 	fresh = false;

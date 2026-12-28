@@ -11,6 +11,7 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <algorithm>
+#include <fstream>
 #include <set>
 #include "../src/aurora/home.h"
 #include "../src/aurora/prefs.h"
@@ -371,6 +372,134 @@ int main(int argc, char** argv)
 				}
 			CHECK(is.px == should.px);
 		}
+	}
+	// widgets: tiles of three sizes among the others
+	{
+		Home g(assets);
+		std::vector<Item> all = fake(17);
+		for (int i = 0; i < 5; i++) { Item w; w.key = "w:" + std::to_string(i); w.title = w.key; w.widget = true; w.size = i % 3; w.light = 0xffefeaff; w.strong = 0xffb9a9f7; all.push_back(w); }
+		g.setItems(all);
+		CHECK(g.items().size() == 18 && g.widgets().size() == 5);	// none is there until it is put on
+		const std::string file = out + "widgets.txt";
+		auto at = [&](const std::string& key) { for (int i = 0; i < (int)g.items().size(); i++) if (g.items()[i].key == key) return i; return -99; };
+		// every tile lies in the rows there are and on no other, and each can be reached with the pad alone
+		auto fits = [&]()
+		{
+			Home plain(assets);
+			plain.setItems(fake(17));
+			while (plain.rows() != g.rows()) plain.key(plain.rows() > g.rows() ? Key::L : Key::R);
+			float x0, y0, x1, y1;
+			plain.middle(0, x0, y0); plain.middle(g.rows(), x1, y1);
+			const float across = x1 - x0;
+			float down = 1000;
+			if (g.rows() > 1) { plain.middle(1, x1, y1); down = y1 - y0; }
+			const float top = y0, big = 1.01f;
+			struct Box { float x, y, w, h; };
+			std::vector<Box> b;
+			for (int i = 0; i < (int)g.items().size(); i++)
+			{
+				const int n = g.items()[i].key.empty() ? 0 : g.sizeOf(g.items()[i].key);
+				float x, y;
+				g.middle(i, x, y);
+				b.push_back({ x - across * (n ? 1 : .5f), y - down * (n == 2 ? 1 : .5f), across * (n ? 2 : 1), down * (n == 2 ? 2 : 1) });
+				if (b.back().y < top - down * .5f - big || b.back().y + b.back().h > top + down * (g.rows() - .5f) + big) return false;
+			}
+			for (size_t i = 0; i < b.size(); i++)
+				for (size_t k = i + 1; k < b.size(); k++)
+					if (b[i].x + b[i].w > b[k].x + big && b[k].x + b[k].w > b[i].x + big && b[i].y + b[i].h > b[k].y + big && b[k].y + b[k].h > b[i].y + big) return false;
+			// (somebody wandering about on it)
+			std::set<int> seen;
+			unsigned way = 3;
+			for (int i = 0; i < 6000; i++)
+			{
+				way = way * 1103515245u + 12345u;
+				g.key(std::vector<Key>{ Key::Up, Key::Down, Key::Left, Key::Right }[way >> 16 & 3]);
+				seen.insert(g.selected());
+			}
+			for (int i = 0; i < (int)g.items().size(); i++) if (!g.items()[i].key.empty() && !seen.count(i)) { printf("  not reached: %s\n", g.items()[i].key.c_str()); return false; }
+			return true;
+		};
+		g.pickWidgets();
+		CHECK(g.picking());
+		for (int i = 0; i < 5; i++) { if (i) g.key(Key::Down); CHECK(g.key(Key::A).type == Action::Changed); }
+		for (int i = 0; i < 5; i++) CHECK(g.has("w:" + std::to_string(i)) && g.sizeOf("w:" + std::to_string(i)) == i % 3);
+		CHECK(g.key(Key::Right).type == Action::Changed);	// the size, on the card too
+		CHECK(g.sizeOf("w:4") == 2 && g.key(Key::Left).type == Action::Changed && g.sizeOf("w:4") == 1);
+		g.key(Key::B);
+		CHECK(!g.picking() && g.items().size() == 23);
+		for (int r = 0; r < 4; r++) { CHECK(fits()); g.key(Key::R); }
+		while (g.rows() != 3) g.key(Key::L);
+		// any sizes in any order
+		unsigned dice = 7;
+		auto roll = [&](unsigned n) { dice = dice * 1103515245u + 12345u; return (dice >> 16) % n; };
+		for (int i = 0; i < 60; i++)
+		{
+			g.resize("w:" + std::to_string(roll(5)), roll(3));
+			g.choose(g.items()[roll(g.items().size())].key);
+			if (g.chosen() && !g.chosen()->key.empty()) { g.key(Key::Y); for (int k = 0; k < 4; k++) g.key(std::vector<Key>{ Key::Up, Key::Down, Key::Left, Key::Right }[roll(4)]); if (g.moving()) g.key(Key::A); }
+			if (i % 20 == 19) g.key(i % 40 == 19 ? Key::R : Key::L);
+			if (!fits()) { CHECK(!"the tiles fit beside each other"); break; }
+		}
+		std::set<std::string> keys;
+		for (const Item& i : g.items()) if (!i.key.empty()) keys.insert(i.key);
+		CHECK(keys.size() == 23);	// and none got lost
+		// pulling at the corner, there and back; a tap on it is the next size
+		while (g.rows() != 3) g.key(g.rows() > 3 ? Key::L : Key::R);
+		g.resize("w:1", 0); g.choose("w:1");
+		float x, y;
+		double t = 50;
+		auto edge = [&](float& cx, float& cy)
+		{
+			// (the ring's button sits on the tile's lower right corner)
+			const int n = g.sizeOf("w:1");
+			g.middle(at("w:1"), x, y);
+			cx = x + (n ? 135 : 59) - 3 + (n ? .5f : 0); cy = y + (n == 2 ? 128 : 59) - 3;
+		};
+		float cx, cy;
+		edge(cx, cy);
+		g.touchDown(cx, cy, t); g.touchMove(cx + 90, cy, t += .1); CHECK(g.sizeOf("w:1") == 1);
+		g.touchMove(cx + 90, cy + 90, t += .1); CHECK(g.sizeOf("w:1") == 2);
+		g.touchMove(cx + 2, cy + 2, t += .1); CHECK(g.sizeOf("w:1") == 0);
+		g.touchMove(cx + 90, cy, t += .1);
+		CHECK(g.touchUp(cx + 90, cy, t += .1).type == Action::Changed && g.sizeOf("w:1") == 1 && g.chosen()->key == "w:1");
+		edge(cx, cy);
+		g.touchDown(cx, cy, t += 1); g.touchUp(cx, cy, t += .1); CHECK(g.sizeOf("w:1") == 2);
+		// X while it is in the hand is the next size too
+		g.key(Key::Y); g.key(Key::X); CHECK(g.moving() && g.sizeOf("w:1") == 0); g.key(Key::X); g.key(Key::A);
+		// what was saved comes back: the places and the sizes, also with more games
+		CHECK(g.save(file));
+		{
+			Home again(assets);
+			again.load(file);
+			again.setItems(all);
+			CHECK(again.items().size() == g.items().size());
+			for (size_t i = 0; i < std::min(again.items().size(), g.items().size()); i++) CHECK(again.items()[i].key == g.items()[i].key && (g.items()[i].key.empty() || again.sizeOf(g.items()[i].key) == g.sizeOf(g.items()[i].key)));
+			CHECK(again.sizeOf("w:1") == 1);
+		}
+		// a layout from before there were sizes
+		{ std::ofstream(file) << "nds/3\nw:0\nnds/1\n"; }
+		Home old(assets);
+		old.load(file);
+		old.setItems(all);
+		CHECK(old.items()[1].key == "w:0" && old.items()[2].key == "nds/1");
+		// taking one off leaves the games as they are
+		g.choose("nds/2");
+		g.pickWidgets(); CHECK(g.shown()->key == "w:0"); g.key(Key::A); g.key(Key::B);
+		CHECK(!g.has("w:0") && g.has("w:1") && fits());
+		// at night the tiles are dark, by day they are light
+		Status st;
+		for (const char* look : { "", "-night" })
+		{
+			useLook(look);
+			Canvas b(640, 480);
+			g.choose("w:1"); g.tick(t += 3);
+			g.drawBottom(b);
+			g.middle(at("w:1"), x, y);
+			const uint32_t q = b.px[(size_t)y * 640 + (size_t)x];
+			CHECK(((q >> 8 & 255) < 90) == (std::string(look) == "-night"));
+			png(out + "widgets" + look + ".png", b);
+		}
+		useLook("");
 	}
 	// the menu inside a game (ui/pause) has the same looks
 	CHECK(sizeof AURORA_LOOKS / sizeof *AURORA_LOOKS == sizeof LOOK_COLORS / sizeof *LOOK_COLORS);
