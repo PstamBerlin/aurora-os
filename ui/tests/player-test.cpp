@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <dirent.h>
 #include <fstream>
+#include <sys/stat.h>
 #include "../src/menu/player.cpp"
 using namespace menu;
 
@@ -161,13 +162,14 @@ int main(int argc, char** argv)
 		CHECK(soon([] { return heard().size() > 200000; }) && fake::opened == 1 && top(heard()) > 9000);
 		forget(); p.click("pop"); p.click("nothing");
 		CHECK(soon([] { return top(heard()) > 15000; }));
-		CHECK(p.has("x") && !p.has("y"));
+		CHECK(p.has("x") && !p.has("none of that name"));
 		p.song(""); CHECK(soon(endsSilent));
 		forget(); p.tune("x"); CHECK(soon([] { return top(heard()) == 4000; }));
 		// a game that opens: all of its tune is heard before jingle() returns, a long one isn't waited for, none at all neither
 		wav(dir + "/tunes/y.wav", std::vector<int16_t>(24000, 4100)); wav(dir + "/tunes/long.wav", std::vector<int16_t>(300000, 4200));
 		CHECK(soon(endsSilent)); forget(); p.jingle("y");
-		CHECK(std::count(heard().begin(), heard().end(), (int16_t)4100) >= 2 * 20000);
+		const auto all = heard();	// (one copy: heard() gives a new one each time)
+		CHECK(std::count(all.begin(), all.end(), (int16_t)4100) >= 2 * 20000);
 		const auto began = std::chrono::steady_clock::now();
 		p.jingle("none of that name"); p.jingle(""); CHECK(std::chrono::steady_clock::now() - began < std::chrono::milliseconds(100));
 		p.jingle("long"); CHECK(std::chrono::steady_clock::now() - began < std::chrono::milliseconds(Player::JINGLE + 900));
