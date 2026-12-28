@@ -768,6 +768,17 @@ int main(int argc, char** argv)
 			for (int n = 0; n < 3; n++) { sh.key(Key::Right); sh.tick(t += 1); shot(sh, "widgets-card-" + std::to_string(n)); }
 			sh.key(Key::B);
 			CHECK(!sh.home().picking());
+			// a bottom screen that isn't as fine as the top one has its widgets too: their pictures fit its tiles
+			{
+				aurora::Canvas fine(1440, 1080), low(1024, 768), same(1024, 768);
+				aurora::Status st; st.date = "Wed 23 Dec"; st.clock = "18:30"; st.battery = 80;
+				sh.draw(fine, low, st);
+				sh.draw(same, same, st);
+				sh.draw(same, same, st);
+				aurora::Canvas both(1024, 768);
+				sh.draw(same, both, st);
+				CHECK(low.px == both.px);
+			}
 			// (find() knows small tiles only; aurora-home-test walks among the others)
 			auto to = [&](const std::string& key) { return const_cast<aurora::Home&>(sh.home()).choose(key); };
 			// each in all three sizes, without two pictures the same; X in the hand is the next size

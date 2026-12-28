@@ -579,7 +579,7 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 	s.streak = streak;
 	const Page shown = at == Power ? before : at;
 	if (shown != Home) grid.stale();
-	if (shown == Home) { showLast(); live.paint(grid, player, s, top.w); grid.drawTop(top, s); grid.drawBottom(bottom); }
+	if (shown == Home) { showLast(); live.paint(grid, player, s, top.w, bottom.w); grid.drawTop(top, s); grid.drawBottom(bottom); }
 	if (shown == Systems) machines.draw(top, bottom, s);
 	if (shown == Badges) won.draw(top, bottom, s);
 	if (shown == Settings) { prefs.drawTop(top, s); prefs.drawBottom(bottom); }

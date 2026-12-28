@@ -254,7 +254,7 @@ std::string Widgets::state(const std::string& key, bool big, const Status& s, Me
 	return std::to_string(pips) + (rolling >= 0 ? std::to_string(clock) : "");
 }
 
-void Widgets::paint(Home& grid, Media& player, const Status& s, int w)
+void Widgets::paint(Home& grid, Media& player, const Status& s, int topWide, int w)
 {
 	const Item* const it = grid.shown();
 	const std::string look = lookName();
@@ -284,7 +284,7 @@ void Widgets::paint(Home& grid, Media& player, const Status& s, int w)
 		}
 		if (it && it->key == k.key)
 		{
-			const int cw = Home::showWidth(w), ch = Home::showHeight(w);
+			const int cw = Home::showWidth(topWide), ch = Home::showHeight(topWide);
 			if (again("card " + k.key, cw, ch, state(k.key, true, s, player))) { Canvas c(cw, ch); draw(c, k.key, Card, s, player); grid.setShow(k.key, sprite(c)); }
 		}
 	}

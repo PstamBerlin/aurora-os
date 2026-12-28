@@ -27,7 +27,7 @@ public:
 	std::string press(const std::string& key, aurora::Home& grid, Media& player);
 	void still() { rolling = -1; }				// another button: the die lies where it is
 	bool tick(double now, aurora::Home& grid, Media& player);	// true: draw again
-	void paint(aurora::Home& grid, Media& player, const aurora::Status& s, int w);	// before the home screen is drawn, w wide
+	void paint(aurora::Home& grid, Media& player, const aurora::Status& s, int topWide, int w);	// before the home screen is drawn, w wide
 	bool lively() const { return moving; }
 	const std::string& line() const { return said; }	// what the die says, once
 	void quiet() { said.clear(); }
