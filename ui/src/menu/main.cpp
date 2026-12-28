@@ -1,6 +1,5 @@
-// Aurora OS's own menu (aurora-menu), written for this handheld: the home screen of DS and 3DS games. It is on trial:
-// banana-ui-session starts it only when the card has an empty file banana/try-aurora, and goes back to the old menu
-// when it ends with anything but 0. Exit codes: 0 the handheld is going down, 10 "Old menu", 1 it couldn't start.
+// Aurora OS's own menu (aurora-menu), written for this handheld: the home screen of DS and 3DS games. banana-ui-session
+// starts it, and again when it ends with anything but 0. Exit codes: 0 the handheld is going down, 1 it couldn't start.
 #include <algorithm>
 #include <cerrno>
 #include <csignal>
@@ -11,6 +10,7 @@
 #include <dirent.h>
 #include <fstream>
 #include <fcntl.h>
+#include <functional>
 #include <poll.h>
 #include <sys/prctl.h>
 #include <sys/stat.h>
@@ -130,7 +130,7 @@ static std::string play(menu::System& sys, const menu::Launch& l, const std::str
 	if (pid < 0) return "The game couldn't be started";
 	const double lasted = seconds() - from;
 	if (lasted < 3 && !(WIFEXITED(status) && WEXITSTATUS(status) == 0))
-		return "The game didn't start (see banana/logs/game.log)";
+		return "The game didn't start";
 	sys.addPlayed(rom, (long)(time(nullptr) - began < 0 || time(nullptr) - began > 86400 ? lasted : time(nullptr) - began));
 	// a DS game's saves as it left them, told to nds-saves
 	if (l.system == "nds" || l.system == "petersgames")
@@ -148,8 +148,6 @@ static const char* env(const char* name, const char* otherwise)
 	return v && *v ? v : otherwise;
 }
 
-// The start-up animation, once after a boot (not again when the menu comes back from the old one). Any button or a
-// touch skips it.
 // the input devices there are now, by name: a different string when one came or went
 static std::string inputNodes()
 {
@@ -166,20 +164,16 @@ static std::string inputNodes()
 	return out;
 }
 
-static void startUp(menu::Screen& screen, menu::Buttons& buttons, menu::Player& sound, aurora::Canvas& top, aurora::Canvas& bottom)
+// Something that plays on both screens for so many seconds; skips: a button or a touch ends it early.
+static void film(menu::Screen& screen, menu::Buttons& buttons, float length, bool skips, const std::function<void(float)>& draw, aurora::Canvas& top, aurora::Canvas& bottom)
 {
-	const char* const shown = "/run/banana/aurora-started";
-	if (access(shown, F_OK) == 0) return;
-	if (FILE* f = fopen(shown, "w")) fclose(f);
-	aurora::Art art("/usr/share/banana/themes/aurora");
 	const double from = seconds();
-	sound.click("start");
 	bool skip = false;
-	while (!ending && !skip && seconds() - from < aurora::START_SECONDS)
+	while (!ending && !skip && seconds() - from < length)
 	{
 		if (!screen.busy())
 		{
-			aurora::drawStart(art, top, bottom, (float)(seconds() - from));
+			draw((float)(seconds() - from));
 			const uint32_t* const both[2] = { top.px.data(), bottom.px.data() };
 			screen.show(both);
 		}
@@ -190,8 +184,20 @@ static void startUp(menu::Screen& screen, menu::Buttons& buttons, menu::Player& 
 		if (p[0].revents & POLLIN) screen.events();
 		for (size_t i = 1; i < p.size(); i++)
 			if (p[i].revents & POLLIN)
-				buttons.read(p[i].fd, [&](const menu::Event& e) { if (e.type == menu::Event::Press || e.type == menu::Event::Start || e.type == menu::Event::TouchDown) skip = true; });
+				buttons.read(p[i].fd, [&](const menu::Event& e) { if (skips && (e.type == menu::Event::Press || e.type == menu::Event::Start || e.type == menu::Event::TouchDown)) skip = true; });
 	}
+}
+
+// The start-up animation, once after a boot (not again when the menu was started a second time).
+static void startUp(menu::Screen& screen, menu::Buttons& buttons, menu::Player& sound, const std::string& look, aurora::Canvas& top, aurora::Canvas& bottom)
+{
+	const char* const shown = "/run/banana/aurora-started";
+	if (access(shown, F_OK) == 0) return;
+	if (FILE* f = fopen(shown, "w")) fclose(f);
+	aurora::useLook(look);
+	aurora::Art art("/usr/share/banana/themes/aurora");
+	sound.click("start");
+	film(screen, buttons, aurora::START_SECONDS, true, [&](float t) { aurora::drawStart(art, top, bottom, t); }, top, bottom);
 }
 
 int main()
@@ -230,7 +236,7 @@ int main()
 	};
 	loudness();
 
-	startUp(screen, buttons, sound, top, bottom);
+	startUp(screen, buttons, sound, sys.setting("aurora_look", ""), top, bottom);
 
 	shell.animate(true);
 	bool dirty = true, heard = false, confirmed = false, touching = false, moving = false;
@@ -269,7 +275,7 @@ int main()
 			buttons.read(p[i].fd, [&](const menu::Event& e)
 			{
 				// a button or a touch got here: the screen and the buttons work, so the trial's guard is let go
-				if (!heard) { heard = true; unlink((data + "/try-aurora.running").c_str()); }
+				if (!heard) { heard = true; unlink((data + "/menu.running").c_str()); }
 				menu::Do d = menu::Do::Nothing;
 				const float x = e.x * 640, y = e.y * 480;
 				if (e.type == menu::Event::Press)
@@ -330,11 +336,18 @@ int main()
 			dirty = true;
 			continue;
 		}
-		if (what == menu::Do::OldMenu) return 10;
-		if (what == menu::Do::PowerOff) { sync(); kill(1, SIGUSR2); break; }	// busybox init powers off
-		if (what == menu::Do::Restart) { sync(); kill(1, SIGTERM); break; }	// and restarts
+		if (what == menu::Do::PowerOff || what == menu::Do::Restart) break;
 	}
-	// going down: the screens stay as they are until the system ends this program
+	if (!ending && (what == menu::Do::PowerOff || what == menu::Do::Restart))
+	{
+		aurora::Art art("/usr/share/banana/themes/aurora");
+		sound.song("");
+		sound.click("back");
+		film(screen, buttons, aurora::STOP_SECONDS, false, [&](float t) { aurora::drawStop(art, top, bottom, t); }, top, bottom);
+		sync();
+		kill(1, what == menu::Do::PowerOff ? SIGUSR2 : SIGTERM);	// busybox init: powers off, or restarts
+	}
+	// going down: the screens stay dark until the system ends this program
 	while (!ending) pause();
 	return 0;
 }

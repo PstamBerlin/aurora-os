@@ -172,7 +172,7 @@ if [ -f $A ]; then
     [ -n "$u" ] && export BANANADS_RA_USER="$u" BANANADS_RA_PASSWORD="$w"
 fi
 # the DS's user name: Settings > Nintendo DS > DS name's (bananads.conf's firmware.nickname, #30), else the handheld's
-grep -q '^ *firmware\.nickname *= *[^ ]' $D/bananads.conf 2>/dev/null || export BANANADS_FIRMWARE_NICKNAME=${BANANADS_FIRMWARE_NICKNAME:-Banana}
+grep -q '^ *firmware\.nickname *= *[^ ]' $D/bananads.conf 2>/dev/null || export BANANADS_FIRMWARE_NICKNAME=${BANANADS_FIRMWARE_NICKNAME:-Aurora}
 # anything else for one run: /data/banana/bananads.env (KEY=value lines, BANANADS_* and MELONDS_*, exported; read,
 # never run: kv-env), e.g. BANANADS_KMS_STATS=600
 . /usr/libexec/banana/kv-env

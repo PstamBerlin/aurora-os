@@ -15,6 +15,10 @@
 #include "../src/aurora/home.h"
 #include "../src/aurora/prefs.h"
 #include "../src/aurora/draw.h"
+#include "../src/aurora/start.h"
+extern "C" {
+#include "../pause/aurora_look.h"
+}
 #define STB_IMAGE_IMPLEMENTATION
 #include "../third_party/stb_image.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
@@ -368,6 +372,31 @@ int main(int argc, char** argv)
 			CHECK(is.px == should.px);
 		}
 	}
+	// the menu inside a game (ui/pause) has the same looks
+	CHECK(sizeof AURORA_LOOKS / sizeof *AURORA_LOOKS == sizeof LOOK_COLORS / sizeof *LOOK_COLORS);
+	for (size_t i = 0; i < sizeof LOOK_COLORS / sizeof *LOOK_COLORS; i++)
+	{
+		const aurora_look& a = AURORA_LOOKS[i];
+		const Look& b = LOOK_COLORS[i];
+		const uint32_t there[] = { a.paper, a.dot, a.tab, a.card, a.line, a.ink, a.soft, a.accent, a.on_accent, a.slot }, here[] = { b.paper, b.dot, b.tab, b.card, b.line, b.ink, b.soft, b.accent, b.onAccent, b.slot };
+		CHECK(!strcmp(a.value, b.value));
+		for (int n = 0; n < 10; n++) CHECK((there[n] | 0xff000000u) == here[n]);
+	}
+	// starting and turning off, in every look at both consoles' sizes
+	for (const Look& l : LOOK_COLORS) for (int wide : { 640, 1024 })
+	{
+		useLook(l.value);
+		Art art(assets);
+		Canvas a(wide, wide * 3 / 4), b(wide, wide * 3 / 4), a2 = a, b2 = b;
+		const std::string name = out + "start" + l.value + "-" + std::to_string(wide);
+		drawStart(art, a, b, 1.3f); png(name + "-a-top.png", a); png(name + "-a-low.png", b);
+		drawStart(art, a, b, START_SECONDS); png(name + "-b-top.png", a); png(name + "-b-low.png", b);
+		drawStart(art, a2, b2, START_SECONDS + .5f); CHECK(b.px == b2.px);	// nothing is still moving at its end
+		drawStop(art, a, b, .5f); png(name + "-c-top.png", a); png(name + "-c-low.png", b);
+		drawStop(art, a, b, STOP_SECONDS);
+		for (uint32_t v : a.px) if (v & 0xffffff) { CHECK(!"the screen is dark when it goes off"); break; }
+	}
+	useLook("");
 	// how long a picture takes here (the handheld is several times slower)
 	h.animate(true);
 	double now = 100;

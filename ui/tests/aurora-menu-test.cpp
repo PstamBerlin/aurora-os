@@ -282,15 +282,14 @@ int main(int argc, char** argv)
 		CHECK(sh.key(Key::A) == Do::Launch && sh.game() == root + "/data/roms/nds/Apple.3dsx");
 		shot(sh, "home");
 		// the power card
-		sh.start(); CHECK(sh.page() == Shell::Power && sh.choice() == 3);
+		sh.start(); CHECK(sh.page() == Shell::Power && sh.choice() == 2);
 		CHECK(sh.key(Key::A) == Do::Nothing && sh.page() == Shell::Home);
 		sh.start(); press(sh, Key::Up, 4); CHECK(sh.key(Key::A) == Do::PowerOff);
 		press(sh, Key::Down); CHECK(sh.key(Key::A) == Do::Restart);
-		press(sh, Key::Down); CHECK(sh.key(Key::A) == Do::OldMenu);
 		shot(sh, "power");
 		sh.start(); CHECK(sh.page() == Shell::Home);
-		sh.start(); sh.touchDown(320, 100, now); CHECK(sh.touchUp(320, 100, now) == Do::Nothing);	// chooses
-		sh.touchDown(320, 100, now); CHECK(sh.touchUp(320, 100, now) == Do::PowerOff);		// does it
+		sh.start(); sh.touchDown(320, 130, now); CHECK(sh.touchUp(320, 130, now) == Do::Nothing);	// chooses
+		sh.touchDown(320, 130, now); CHECK(sh.touchUp(320, 130, now) == Do::PowerOff);		// does it
 		sh.key(Key::B);
 
 		// Settings: the tile after Files

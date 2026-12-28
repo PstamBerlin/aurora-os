@@ -20,9 +20,9 @@ using aurora::Prefs;
 
 namespace {
 
-const int ROWS = 4;
-const char* const NAMES[ROWS] = { "Turn off", "Restart", "Old menu", "Back" };
-const float ROW_X = 120, ROW_Y = 64, ROW_W = 400, ROW_H = 72, ROW_STEP = 92;
+const int ROWS = 3;
+const char* const NAMES[ROWS] = { "Turn off", "Restart", "Back" };
+const float ROW_X = 120, ROW_Y = 100, ROW_W = 400, ROW_H = 72, ROW_STEP = 92;
 
 int rowAt(float x, float y)
 {
@@ -256,7 +256,7 @@ void Shell::openPower()
 {
 	if (at != Power) before = at;
 	at = Power;
-	pick = 3;
+	pick = ROWS - 1;
 }
 
 // (a folder item is the home screen's "open folder": here that is Files)
@@ -316,7 +316,7 @@ Do Shell::change(const Change& c)
 		// ("up" says 2 when the card has no Tailscale: the page may not have asked how it is yet)
 		const int went = std::system((shellWord(sys.tool("tailscale")) + (c.value ? " up" : " down") + " >/dev/null 2>&1").c_str());
 		const bool missing = c.value && WIFEXITED(went) && WEXITSTATUS(went) == 2;
-		if (missing) say("Tailscale's programs go in banana/tailscale on the card");
+		if (missing) say("Put Tailscale's programs on the card first");
 		else if (c.value && went != 0) say("Tailscale didn't start");
 		sys.setSetting("tailscale", c.value && went == 0 ? "on" : "off");
 		nextInfo = 0;
@@ -351,7 +351,6 @@ Do Shell::choose(int row)
 	if (card.busy()) { at = before; notice = "Wait for the copy to finish"; return Do::Nothing; }
 	if (row == 0) return Do::PowerOff;
 	if (row == 1) return Do::Restart;
-	if (row == 2) return Do::OldMenu;
 	at = before;
 	return Do::Nothing;
 }

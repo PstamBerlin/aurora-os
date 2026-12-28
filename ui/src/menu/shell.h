@@ -9,7 +9,7 @@
 
 namespace menu {
 
-enum class Do { Nothing, PowerOff, Restart, OldMenu, Launch };	// Launch: the game is game()
+enum class Do { Nothing, PowerOff, Restart, Launch };	// Launch: the game is game()
 
 // the DS and 3DS games in these folders, by name; a folder that isn't there has none
 std::vector<aurora::Item> games(const std::vector<std::string>& folders, const System& sys);

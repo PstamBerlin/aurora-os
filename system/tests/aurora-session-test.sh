@@ -1,5 +1,5 @@
 #!/bin/sh
-# banana-ui-session's trial of aurora-menu: when it starts, and when the old menu comes back.
+# banana-ui-session: our menu starts, and when BananaOS's is there instead.
 S=$(cd "$(dirname "$0")/.." && pwd)/rootfs/usr/bin/banana-ui-session
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 fail=0
@@ -12,13 +12,18 @@ END
 }
 check() { got=$(tr '\n' ' ' < "$T/ran" 2>/dev/null); [ "$got" = "$2" ] || { echo "FAIL $1: ran '$got', not '$2'"; fail=1; }; }
 
-menu 0;  run; check "no try file" "old "
-: > "$T/data/banana/try-aurora"
-run; check "a trial, then power off" "new "
-menu 10; run; check "Old menu" "new old "
-menu 0;  run; check "the old menu stays until the next boot" "old "
-rm "$T/run/banana/old-menu"; : > "$T/data/banana/try-aurora.running"
-run; check "nothing reached it last time" "old "
-[ -e "$T/data/banana/try-aurora" ] && { echo "FAIL the trial is still on"; fail=1; }
+G=$T/data/banana/menu.running
+menu 0;  run; check "the usual" "new "
+rm -f "$G"; menu 1; run; check "ours fails twice" "new new old "
+[ -e "$G" ] && { echo "FAIL the next boot doesn't try ours afresh"; fail=1; }
+menu 0;  run; check "the next boot" "new "
+[ "$(cat "$G")" = 1 ] || { echo "FAIL one start is counted"; fail=1; }
+run; check "turned off without a press, once" "new "
+run; check "and twice" "old "
+run; check "ours again after that" "new "
+: > "$T/data/banana/old-menu"; run; check "the card asks for the old one" "old "
+rm "$T/data/banana/old-menu"
+rm -f "$G"; : > "$G"; run; check "an empty count (the power went while it was written)" "new "
+echo x > "$G"; run; check "nonsense in the count" "new "
 [ $fail = 0 ] && echo "aurora session: all checks passed"
 exit $fail
