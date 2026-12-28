@@ -4,7 +4,7 @@
    target_link_libraries(citra_libretro PRIVATE log)
  endif()
  
-+# Aurora OS: OpenGL ES on Linux too, what the console's graphics driver (Panfrost) has 3.1 of; of the desktop's
++# Starlight: OpenGL ES on Linux too, what the console's graphics driver (Panfrost) has 3.1 of; of the desktop's
 +# OpenGL it has no 4.3, which this asks for otherwise
 +option(LIBRETRO_GLES "OpenGL ES in the libretro core on Linux" OFF)
 +if(LIBRETRO_GLES AND NOT ANDROID)

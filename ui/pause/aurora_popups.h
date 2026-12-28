@@ -1,4 +1,4 @@
-/* Aurora OS: what a game shows over itself: an achievement or a message, the volume or brightness after its key, and the
+/* Starlight: what a game shows over itself: an achievement or a message, the volume or brightness after its key, and the
  * speed. menu.c's bmenu_overlay (BananaDS's and BananaFront's) slides them in; here is how they look. */
 static void ov_card(canvas *c, int x0, int y0, int x1, int y1, float rad)
 {

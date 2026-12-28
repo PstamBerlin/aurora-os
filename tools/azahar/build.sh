@@ -1,5 +1,5 @@
 #!/bin/sh
-# Aurora OS's 3DS core: Azahar (GPL-2.0-or-later, github.com/azahar-emu/azahar), its own published source and the
+# Starlight's 3DS core: Azahar (GPL-2.0-or-later, github.com/azahar-emu/azahar), its own published source and the
 # patches beside this file, nothing else. Only OpenGL ES, no Vulkan, and none of Nintendo's keys: it reads games
 # that are already decrypted, your own dumps and homebrew.
 # Runs on an ARM Linux PC (GitHub's: .github/workflows/azahar.yml). build.sh <work folder>

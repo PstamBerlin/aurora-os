@@ -1,4 +1,4 @@
-# Aurora OS's own 3DS core: built on its own, so a change to it doesn't need a whole image build
+# Starlight's own 3DS core: built on its own, so a change to it doesn't need a whole image build
 name: 3DS core
 on:
   workflow_dispatch:

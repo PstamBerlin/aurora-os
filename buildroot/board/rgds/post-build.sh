@@ -19,10 +19,10 @@ else
 fi
 # who we are, for programs that ask (PortMaster names the firmware from it)
 V=$(cat "$(dirname "$0")/../../../VERSION")
-printf 'NAME="Aurora OS"\nID=bananaos\nID_LIKE=buildroot\nVERSION="%s"\nVERSION_ID=%s\nPRETTY_NAME="Aurora OS %s"\nHOME_URL="https://github.com/PstamBerlin/aurora-os"\n' \
+printf 'NAME="Starlight"\nID=bananaos\nID_LIKE=buildroot\nVERSION="%s"\nVERSION_ID=%s\nPRETTY_NAME="Starlight %s"\nHOME_URL="https://github.com/PstamBerlin/aurora-os"\n' \
     "$V" "$V" "$V" > "$T/usr/lib/os-release"
 ln -sf ../usr/lib/os-release "$T/etc/os-release"
-# Aurora OS ships its own look only: BananaOS's other themes are left out of the image (the sources keep them)
+# Starlight ships its own look only: BananaOS's other themes are left out of the image (the sources keep them)
 for t in "$T"/usr/share/banana/themes/*; do
     case ${t##*/} in aurora|aurora-os.json|README.txt|theme-builder.html) ;; *) rm -rf "$t" ;; esac
 done

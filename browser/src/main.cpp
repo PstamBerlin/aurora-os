@@ -1,4 +1,4 @@
-// Chalkboard mini: Aurora OS's own browser, written here. The part that understands web pages is WebKit (WPE,
+// Chalkboard mini: Starlight's own browser, written here. The part that understands web pages is WebKit (WPE,
 // Debian's package), as Chalkboard on a computer has Chromium inside it; everything around it is ours: the page on
 // the top screen with a pointer, the address bar, the keyboard, the trackpad and the tabs on the bottom one.
 // WebKit draws each page into plain memory (wpebackend-fdo's shared-memory buffers): no graphics chip is needed, so
@@ -68,7 +68,7 @@ const char* const START_PAGE =
 	".grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;padding:6px 28px}"
 	"a{display:block;padding:22px 10px;border-radius:16px;background:#2a2150;color:#f3efff;text-decoration:none;text-align:center;font-weight:bold}"
 	"a:hover{background:#ffd86b;color:#17122e}small{display:block;padding:20px 28px;color:#c4bbe4}"
-	"</style></head><body><h1>Chalkboard mini</h1><p>Aurora OS's own browser</p><div class='grid'>"
+	"</style></head><body><h1>Chalkboard mini</h1><p>Starlight's own browser</p><div class='grid'>"
 	"<a href='https://duckduckgo.com/'>Search</a><a href='https://en.wikipedia.org/'>Wikipedia</a><a href='https://de.wikipedia.org/'>Wikipedia DE</a>"
 	"<a href='https://www.openstreetmap.org/'>Maps</a><a href='https://www.tagesschau.de/'>News</a><a href='https://wttr.in/Berlin'>Weather</a>"
 	"</div><small>X types an address &nbsp; A clicks &nbsp; L and R scroll &nbsp; START opens the menu</small></body></html>";

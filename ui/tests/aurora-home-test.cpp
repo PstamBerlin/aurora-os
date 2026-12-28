@@ -1,4 +1,4 @@
-// Aurora OS's home screen: the grid's moves, arranging, saving, and the icons read from game files; then both screens
+// Starlight's home screen: the grid's moves, arranging, saving, and the icons read from game files; then both screens
 // drawn to PNG. aurora-home-test <theme assets> <games folder> <out prefix>
 #ifdef HAVE_ZSTD
 #include <zstd.h>

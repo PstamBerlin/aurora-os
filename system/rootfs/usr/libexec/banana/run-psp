@@ -28,7 +28,7 @@ ini_set() {
         END { if (!seen) print s; if (!done) print k " = " v }' $INI > $INI.new && mv $INI.new $INI
 }
 
-# PPSSPP's menu in Aurora OS's look: the theme follows the look chosen in Settings; that PPSSPP uses it is set once
+# PPSSPP's menu in Starlight's look: the theme follows the look chosen in Settings; that PPSSPP uses it is set once
 # (another theme chosen in its menu afterwards is kept)
 /usr/libexec/banana/aurora-colours ppsspp ${S%/SYSTEM}/THEMES/aurora.ini
 [ -f $S/.aurora-theme-1 ] || { ini_set Theme ThemeName Aurora; touch $S/.aurora-theme-1; }

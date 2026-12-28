@@ -220,7 +220,7 @@ void Prefs::drawTop(Canvas& c, const Status& s)
 		{
 			const std::string& in = info.install;
 			line = installing() ? "Installing the update" : !in.compare(0, 4, "done") ? "Update ready" :
-				!in.compare(0, 6, "failed") ? "The update failed" : "You have Aurora OS " + info.version;
+				!in.compare(0, 6, "failed") ? "The update failed" : "You have Starlight " + info.version;
 			more = installing() ? "Don't turn it off. This takes a minute or two." : !in.compare(0, 4, "done") ?
 				"Restart to use it" : !in.compare(0, 6, "failed") ? in.substr(std::min<size_t>(8, in.size())) :
 				info.packages.empty() ? "No update file on the card" : "";

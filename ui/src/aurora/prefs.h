@@ -1,4 +1,4 @@
-// Aurora OS's own Settings: brightness and volume as sliders, sleep and the lid, and a tile for each of the other
+// Starlight's own Settings: brightness and volume as sliders, sleep and the lid, and a tile for each of the other
 // groups; Wi-Fi and Updates have pages of ours, the rest open the menu's own until ours do them. It only says
 // what was chosen: the menu changes it, and tells us how things are (info).
 #pragma once

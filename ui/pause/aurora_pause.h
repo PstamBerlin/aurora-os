@@ -1,4 +1,4 @@
-/* Aurora OS's menu inside a game: how the emulators' menus look. SuperDrastic's, BananaDS's and BananaFront's menu.c
+/* Starlight's menu inside a game: how the emulators' menus look. SuperDrastic's, BananaDS's and BananaFront's menu.c
  * keep what they do (pausing, saves, the buttons); this draws every page of theirs, so all of them are one menu to
  * whoever plays, and it is the home screen's: the look chosen in Settings, its cards, letters and icons. Their packages
  * copy it beside menu.c, which includes it after its helpers (tools/aurora-menus.py); AURORA_SD: SuperDrastic's.

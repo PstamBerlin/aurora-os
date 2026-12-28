@@ -155,7 +155,7 @@ Buddies::Buddies(System& sys, const std::string& assets) : sys(sys), art(new aur
 Buddies::~Buddies() { if (faces.joinable()) faces.join(); }
 
 // 3DS games' own memory is in the 3DS core's save folder: run-3ds looks in the same places, in the same order (the first
-// two are from before Aurora OS had its own player)
+// two are from before Starlight had its own player)
 std::string Buddies::gamesFile() const
 {
 	std::string save;

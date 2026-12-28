@@ -1,4 +1,4 @@
-// Aurora OS's own menu: the buttons, the d-pad, the left stick and the bottom touchscreen, read from the kernel (evdev).
+// Starlight's own menu: the buttons, the d-pad, the left stick and the bottom touchscreen, read from the kernel (evdev).
 #pragma once
 #include <functional>
 #include <string>

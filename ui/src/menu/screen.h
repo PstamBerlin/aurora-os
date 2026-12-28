@@ -1,4 +1,4 @@
-// Aurora OS's own menu: both panels through the kernel's display interface (KMS), no compositor and no GPU. Each panel
+// Starlight's own menu: both panels through the kernel's display interface (KMS), no compositor and no GPU. Each panel
 // has two buffers; show() fills the hidden one and flips to it.
 #pragma once
 #include <cstdint>

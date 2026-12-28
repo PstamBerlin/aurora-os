@@ -1,4 +1,4 @@
-/* Aurora OS's menu inside a game: how it moves (aurora_pause.h draws it). A page is drawn once, whole, and says which
+/* Starlight's menu inside a game: how it moves (aurora_pause.h draws it). A page is drawn once, whole, and says which
  * rectangles of it are pieces (au_piece); while it arrives, each picture shown is the paper with the pieces copied to
  * where they are by then, which is cheap enough for every frame. Nothing here waits: a button pressed on the way in
  * counts at once. Only closing the menu holds the game back, for the moment the picture needs to grow. */

@@ -1,6 +1,6 @@
 name: Chalkboard mini
 
-# Aurora OS's own browser (browser/): built for the handheld's kind of chip in Debian, and its test page drawn to a
+# Starlight's own browser (browser/): built for the handheld's kind of chip in Debian, and its test page drawn to a
 # picture, which is kept so it can be looked at.
 on:
   workflow_dispatch:

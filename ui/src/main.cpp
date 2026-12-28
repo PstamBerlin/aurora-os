@@ -21,7 +21,7 @@
 #include "soft.h"
 #include "splash.h"
 #ifdef __GLIBC__
-#include <malloc.h>	// malloc_trim (Aurora OS)
+#include <malloc.h>	// malloc_trim (Starlight)
 #endif
 #include "arrival.h"
 #include "lang.h"
@@ -685,12 +685,12 @@ struct LowBattery
 		if (step <= 5)
 		{
 			title = "Battery nearly empty: " + std::to_string(percent) + "%";
-			body = "Save your game now. At " + off + " Aurora OS closes it and shuts down.";
+			body = "Save your game now. At " + off + " Starlight closes it and shuts down.";
 		}
 		else
 		{
 			title = "Battery low: " + std::to_string(percent) + "%";
-			body = step == 10 ? "Plug in the charger soon. At " + off + " Aurora OS closes the game and shuts down."
+			body = step == 10 ? "Plug in the charger soon. At " + off + " Starlight closes the game and shuts down."
 				: "Time to find the charger.";
 		}
 		return true;
@@ -2452,7 +2452,7 @@ static void grab(SoftBackend& be, std::vector<uint32_t>* pic)
 static void playArrival(Display& disp, SoftBackend& be, const Options& o, Input& input, Sound& sound, Settings& sv, int sig,
 	const std::function<void()>& frameTick)
 {
-	// Aurora OS: no first-boot banana flight (its bananas and word are BananaOS's pixel art): straight to the setup
+	// Starlight: no first-boot banana flight (its bananas and word are BananaOS's pixel art): straight to the setup
 	if (getenv("AURORA_ARRIVAL") == nullptr) return;
 	Arrival a;
 	if (!a.load(o.splash, be.width(), be.height())) { logf("arrival: no pictures in %s", o.splash.c_str()); return; }
@@ -3032,7 +3032,7 @@ int main(int argc, char** argv)
 	};
 	bottomReload();
 
-	// Aurora OS's home screen (aurora/front.h): in front of the menu unless settings.conf says aurora_home = off
+	// Starlight's home screen (aurora/front.h): in front of the menu unless settings.conf says aurora_home = off
 	// (there from the start, so they're found on the card: put your own pictures in)
 	mkdir((o.data + "/icons").c_str(), 0755);
 	mkdir((o.data + "/pictures").c_str(), 0755);
@@ -3094,7 +3094,7 @@ int main(int argc, char** argv)
 		if (front.stale) frontSync();
 		return front.act(front.home.key(to));
 	};
-	// Aurora OS's Settings (aurora/prefs.h). With Parental controls on, the menu's own, which asks for the PIN.
+	// Starlight's Settings (aurora/prefs.h). With Parental controls on, the menu's own, which asks for the PIN.
 	auto openPrefs = [&]
 	{
 		settingsView.setVariant(settings["theme"]);
@@ -3411,7 +3411,7 @@ int main(int argc, char** argv)
 			}
 			return;
 		}
-		// Aurora OS's Settings, in front of its home screen
+		// Starlight's Settings, in front of its home screen
 		if (front.inFront() && front.settings)
 		{
 			std::lock_guard<std::mutex> l(worker.uiLock);
@@ -3436,7 +3436,7 @@ int main(int argc, char** argv)
 			else prefsDo(front.prefs.touchUp(x, y));
 			return;
 		}
-		// Aurora OS's home screen takes everything; START there is its Settings
+		// Starlight's home screen takes everything; START there is its Settings
 		if (front.inFront() && ev.type == InputEvent::PRESS && ev.key == Key::START)
 		{
 			std::lock_guard<std::mutex> l(worker.uiLock);
@@ -3596,7 +3596,7 @@ int main(int argc, char** argv)
 		std::lock_guard<std::mutex> l(worker.uiLock);
 		ui->update(now);
 		auto before = ui->view();
-		// B on the folder's home row: back to Aurora OS's home screen
+		// B on the folder's home row: back to Starlight's home screen
 		if (b == rnds::UI::B && front.folder && before == rnds::UI::HOME && lib.openGroup().empty())
 		{
 			front.folder = false;
@@ -3921,7 +3921,7 @@ int main(int argc, char** argv)
 			ui->trim();
 		}
 #ifdef __GLIBC__
-		// Aurora OS: the caches just freed go back to the system, so the game has the memory (glibc keeps freed memory
+		// Starlight: the caches just freed go back to the system, so the game has the memory (glibc keeps freed memory
 		// for the menu otherwise; the RG DS Plus has 1 GB, and the 3DS emulator needs most of it)
 		malloc_trim(0);
 #endif

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Aurora OS home music, calm: 20 bars at 75 bpm = exactly 64 s, a circle, so it loops without a gap.
+"""Starlight home music, calm: 20 bars at 75 bpm = exactly 64 s, a circle, so it loops without a gap.
 Water drops tuned to the chords, slow pads, a few bells that hum the start of the bouncy song. usage: water.py OUTDIR (make.py does it)"""
 import os,sys; os.environ['SONG_BPM']='75'; os.environ['SONG_BARS']='20'; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from instruments import *

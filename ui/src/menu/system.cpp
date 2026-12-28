@@ -622,7 +622,7 @@ void System::addPlayed(const std::string& game, long seconds, long when) const
 {
 	if (!when) when = (long)time(nullptr);
 	// The day too, for the achievements and the streak: not for an app, not for a look of a few seconds, and not while
-	// the clock was never set (it starts long before there was an Aurora OS)
+	// the clock was never set (it starts long before there was a Starlight)
 	const long today = dayOf(when);
 	if (seconds >= 60 && today >= 20454 && game.find("/roms/ports/") == std::string::npos)
 	{

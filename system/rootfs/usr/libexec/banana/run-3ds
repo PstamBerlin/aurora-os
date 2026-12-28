@@ -11,7 +11,7 @@
 #   run-3ds <roms/3ds/Pocket Native/game.sh>
 L=$1
 [ -f "$L" ] || { echo "run-3ds: no $L" >&2; exit 1; }
-# Aurora OS: a game file (your own decrypted game, homebrew: .3ds .cci .zcci .3dsx .cxi; .zcci is a .cci packed
+# Starlight: a game file (your own decrypted game, homebrew: .3ds .cci .zcci .3dsx .cxi; .zcci is a .cci packed
 # smaller, which the emulator reads as it is) plays with our own player (aurora-play) and Azahar's core, built from its
 # own source (package aurora-3ds)
 case "$L" in *.sh) ;; *)
@@ -20,7 +20,7 @@ case "$L" in *.sh) ;; *)
         echo "run-3ds: no 3DS emulator in this build" >&2
         exit 1
     fi
-    # what games saved before Aurora OS had its own player stays where it is and goes on being used
+    # what games saved before Starlight had its own player stays where it is and goes on being used
     # (Buddies::gamesFile looks in the same places, in the same order)
     S=/data/aurora-play/save
     for d in /data/3ds-dev/save /data/peel/save; do [ -d "$d" ] && { S=$d; break; }; done

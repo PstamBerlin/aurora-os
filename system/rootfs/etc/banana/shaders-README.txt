@@ -1,4 +1,4 @@
-(This file comes with Aurora OS and every update replaces it: keep notes of your own in another file.)
+(This file comes with Starlight and every update replaces it: keep notes of your own in another file.)
 DS SHADERS OF YOUR OWN
 ======================
 

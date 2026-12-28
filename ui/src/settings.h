@@ -52,13 +52,13 @@ namespace banana
 		// the library's systems.conf and ROM folder (Files: the card is the ROM folder's parent, the systems' folders stay put)
 		void setLibraryPaths(const std::string& systems, const std::string& roms) { systemsConf = systems; romRoot = roms; }
 		void open();
-		// Aurora OS's Settings (aurora/prefs.h): one group's list, B there closing back to it ("*": the grid of
+		// Starlight's Settings (aurora/prefs.h): one group's list, B there closing back to it ("*": the grid of
 		// groups); and its own few settings read and written the way their rows here do. Keys: brightness, volume
 		// (percent, "-1": no sound card), and bananad.conf's
 		void openQuick(const std::string& section);
 		std::string quickGet(const std::string& key);
 		void quickSet(const std::string& key, const std::string& value);
-		// for Aurora OS's Wi-Fi and Updates pages: the connection (asked in the background: call again for news), the
+		// for Starlight's Wi-Fi and Updates pages: the connection (asked in the background: call again for news), the
 		// card's update files, and installing one
 		void quickWifi(bool& on, bool& connected, std::string& ssid, std::string& ip);
 		std::string quickVersion() const { return version.empty() ? "dev" : version; }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The pictures of Aurora OS's home screen: the icons' models (models.html), the small buttons and the scenery.
+"""The pictures of Starlight's home screen: the icons' models (models.html), the small buttons and the scenery.
 
     python3 tools/aurora-art/make.py            all of them
     python3 tools/aurora-art/make.py files mail only these models

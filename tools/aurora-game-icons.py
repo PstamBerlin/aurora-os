@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Aurora OS: give the built-in DS games their own icons (32x32, written into each .nds file's banner).
+"""Starlight: give the built-in DS games their own icons (32x32, written into each .nds file's banner).
 
     python3 tools/aurora-game-icons.py <little one atlas.png> <little one 2 atlas.png>
 """

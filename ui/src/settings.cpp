@@ -251,7 +251,7 @@ namespace banana
 	// measured, all stayed (1 to 9 MB a name at 1x, 2 to 19 at 1.6x) until the RAM ran out
 	static const size_t CACHE_1X = 8u << 20;
 
-	// Aurora OS comes without DraStic (/etc/banana/no-drastic)
+	// Starlight comes without DraStic (/etc/banana/no-drastic)
 	static bool noDrastic() { static const bool no = access("/etc/banana/no-drastic", F_OK) == 0; return no; }
 
 	Settings::Settings(rnds::Backend* b, const std::string& a, const std::string& d, float scale, const std::string& variant)
@@ -664,7 +664,7 @@ namespace banana
 		add(P, "moon", "Waking up", "How the handheld wakes from sleep.",
 			power, "fast_resume", { "Fast", "Careful" }, { "yes", "no" });
 		items.back().hints = { "Wakes up quickly.", "Wakes up a little slower, the safest way. Chosen by itself if waking ever goes wrong." };
-		// Aurora OS: every game at the top clocks (banana-perf reads it)
+		// Starlight: every game at the top clocks (banana-perf reads it)
 		add(P, "moon", "Game speed", "How fast the handheld runs games.", menu, "game_speed", { "Normal", "Fast" }, { "normal", "fast" });
 		items.back().hints = { "Each system at the speed it needs: the battery lasts longest.",
 			"Top speed for every game but the DS: smoother heavy games (PSP, N64, Dreamcast), more battery, a warmer handheld." };
@@ -677,8 +677,8 @@ namespace banana
 		const char* N = "Nintendo DS";
 		add(N, "nds", "Emulator", "Which emulator plays DS games. X on a game picks one for that game only.",
 			menu, "nds_emulator", { "SuperDrastic", "Aurora DS" }, { "superdrastic", "bananads" });
-		items.back().hints = { "DraStic: the fastest. Its own settings are in Emulator configurations.", "Aurora OS's own, built on melonDS: the most accurate. Its own settings are in Emulator configurations." };
-		if (noDrastic())	// Aurora OS comes without DraStic: BananaDS is the only choice
+		items.back().hints = { "DraStic: the fastest. Its own settings are in Emulator configurations.", "Starlight's own, built on melonDS: the most accurate. Its own settings are in Emulator configurations." };
+		if (noDrastic())	// Starlight comes without DraStic: BananaDS is the only choice
 		{
 			items.back().names = { "Aurora DS" };
 			items.back().values = { "bananads" };
@@ -803,7 +803,7 @@ namespace banana
 		items.back().hints = { "Quitting ends the game. Next time it starts from its title screen.", "Quitting keeps your place. Next time the game carries on from there (not in Hardcore)." };
 		add(O, "gamepad", "Frontend", "What runs the systems other than the DS, N64 and PlayStation.",
 			menu, "ra_frontend", { "Auto", "Aurora Front", "RetroArch" }, { "auto", "bananafront", "retroarch" });
-		items.back().hints = { "Aurora Front for the systems tested on it, RetroArch for the rest.", "Aurora OS's own: lighter on the battery and quicker to start, with RetroArch's saves and settings.", "Always RetroArch, with its own menu and Core Downloader." };
+		items.back().hints = { "Aurora Front for the systems tested on it, RetroArch for the rest.", "Starlight's own: lighter on the battery and quicker to start, with RetroArch's saves and settings.", "Always RetroArch, with its own menu and Core Downloader." };
 		add(O, "gamepad", "Second screen", "What the other screen shows while a game plays.", "", "ra_second", {}, {}, Item::PAGE);
 		add(O, "picture", "Picture & sound", "Shader, screen border, VSync and audio latency for RetroArch games.", "", "ra_picture", {}, {}, Item::PAGE);
 		{
@@ -887,7 +887,7 @@ namespace banana
 				{
 					const char* help = id == "gba"
 						? "The emulator for GBA games. gpSP: the fastest. mGBA: the most accurate, and the one RetroAchievements accepts for hardcore. Cores downloaded with RetroArch's Core Downloader (its Online Updater) are listed here too."
-						: "The emulator (RetroArch core) for this system's games: the first is Aurora OS's own. Cores downloaded with RetroArch's Core Downloader (its Online Updater) are listed here too.";
+						: "The emulator (RetroArch core) for this system's games: the first is Starlight's own. Cores downloaded with RetroArch's Core Downloader (its Online Updater) are listed here too.";
 					add(S, "gamepad", "Emulator", help, menu, ("core." + id).c_str(), names, values);
 				}
 				// a value of its own, or the general one (general: that row's key)
@@ -1037,7 +1037,7 @@ namespace banana
 		add(S, "gear", "Apps in play time", "Whether the time spent in apps (the Store, Activity, Aurora Player, PortMaster and the other Store apps) counts as play time, in the menu and in Activity. Games and ports always count.",
 			menu, "playtime_apps", { "Counted", "Not counted" }, { "on", "off" });
 		items.back().hints = { "Apps count as play time, as games do.", "Only games count. Time already counted stays." };
-		add(S, "gear", "Updates", "New versions of Aurora OS: checking, installing, and going back.", "", "sys_updates", {}, {}, Item::PAGE);
+		add(S, "gear", "Updates", "New versions of Starlight: checking, installing, and going back.", "", "sys_updates", {}, {}, Item::PAGE);
 		add(D, "picture", "Scrape artworks", "Covers, logos and title screens: fetch them, for the systems you pick.", "", "sys_boxart", {}, {}, Item::PAGE);
 		// the account the first-time setup asks for, here too (#56: skipped there, logging in meant the whole setup again):
 		// A types its name, then its password, and the site says at once whether they work (startRaCheck)
@@ -1050,7 +1050,7 @@ namespace banana
 			add(UP, "gear", "Test versions", "Whether the update check counts test versions.",
 				menu, "update_prerelease", { "Included", "Left out" }, { "on", "off" });
 			items.back().hints = { "Test versions count. Every release so far is one.", "Only stable versions." };
-			add(UP, "gear", "Update check", "When Aurora OS looks for a new version. Nothing downloads without you.",
+			add(UP, "gear", "Update check", "When Starlight looks for a new version. Nothing downloads without you.",
 				menu, "update_daily", { "When asked", "Daily" }, { "off", "on" });
 			items.back().hints = { "Only when you choose Check for updates.", "Also once a day, when Wi-Fi connects." };
 			add(UP, "gear", "Previous version", "Restarts into the version from before the last update. Press A twice.", "", "switch", { "" }, { "" }, Item::ACTION);
@@ -1105,7 +1105,7 @@ namespace banana
 			}
 		add(S, "gear", "About", "The model, the versions, the storage, the battery and the network.", "", "about", {}, {}, Item::INFO);
 		if (!readCredits().empty())
-			add(S, "gear", "Credits", "The people behind Aurora OS and BananaOS, which it is built on.", "", "credits", {}, {}, Item::PAGE);
+			add(S, "gear", "Credits", "The people behind Starlight and BananaOS, which it is built on.", "", "credits", {}, {}, Item::PAGE);
 		add(S, "gear", "Hotkeys", "The buttons that do something everywhere, and in the menu.", "", "hotkeys", {}, {}, Item::PAGE);
 		// (PR #94, swouapiy) last in System, and there only once unlocked: A seven times on About (settings.conf's
 		// developer); groupEnd leaves it out until then
@@ -1176,7 +1176,7 @@ namespace banana
 			add(DB, "nds", "Swap X and Y", "Swaps X and Y in both DS emulators, for hands used to the other layout.",
 				menu, "nds_swap_xy", { "Off", "On" }, { "off", "on" });
 			items.back().hints = { "X and Y as printed.", "X presses Y, Y presses X." };
-			add(DB, "nds", "Reset buttons", "L2, R2, L3 and R3 back to Aurora OS's, A, B, X and Y as printed. Press A twice.",
+			add(DB, "nds", "Reset buttons", "L2, R2, L3 and R3 back to Starlight's, A, B, X and Y as printed. Press A twice.",
 				"", "nds-reset-ds-buttons", { "" }, { "" }, Item::ACTION);
 		}
 		const char* PW = "Power";
@@ -1466,7 +1466,7 @@ namespace banana
 			if (fd >= 0) ::close(fd);
 		}
 		std::ostringstream a;
-		a << "Aurora OS " << (version.empty() ? "dev" : version) << (slot.empty() ? "" : " (slot " + slot + ")") << " on the " << (model.empty() ? "handheld" : model) << ". ";
+		a << "Starlight " << (version.empty() ? "dev" : version) << (slot.empty() ? "" : " (slot " + slot + ")") << " on the " << (model.empty() ? "handheld" : model) << ". ";
 		if (battery >= 0) a << "Battery " << battery << "%. ";
 		if (space[0]) a << "Card: " << space << ". ";
 		// the kernel too (#70): its version as uname gives it
@@ -1474,7 +1474,7 @@ namespace banana
 		if (uname(&un) == 0) a << "Linux " << un.release << ".";
 		// RetroArch's version: it comes with BananaOS's updates (its Online Updater doesn't update RetroArch itself)
 		std::string ra = readLine("/usr/share/retroarch/version");
-		if (!ra.empty()) a << " RetroArch " << ra << ", updated with Aurora OS.";
+		if (!ra.empty()) a << " RetroArch " << ra << ", updated with Starlight.";
 		about = a.str();
 
 		// System > About's facts, as a phone's About lists them: a line each, the label then its value
@@ -1972,7 +1972,7 @@ namespace banana
 				build();
 				for (auto& x : items) load(x);
 				for (size_t i = 0; i < items.size(); i++) if (items[i].key == key) sel = (int)i;
-				message = rc == 0 ? (key == "nds-reset-buttons" ? "DraStic's buttons are Aurora OS's again." : key == "nds-reset-ds-buttons" ? "L2, R2, L3 and R3 are Aurora OS's again." : "Back to Aurora OS's settings.")
+				message = rc == 0 ? (key == "nds-reset-buttons" ? "DraStic's buttons are Starlight's again." : key == "nds-reset-ds-buttons" ? "L2, R2, L3 and R3 are Starlight's again." : "Back to Starlight's settings.")
 					: out.empty() ? "Couldn't reset: the card may be read-only." : out;
 				return CHANGED;
 			}
@@ -1984,7 +1984,7 @@ namespace banana
 				if (p) { char ln[256]; while (fgets(ln, sizeof ln, p)) out += ln; }
 				bool ok = p && pclose(p) == 0;
 				while (!out.empty() && out.back() == '\n') out.pop_back();
-				message = ok ? "RetroArch is back to Aurora OS's settings. The old ones are in " + out + " on the card." : out.empty() ? "RetroArch couldn't be reset." : out;
+				message = ok ? "RetroArch is back to Starlight's settings. The old ones are in " + out + " on the card." : out.empty() ? "RetroArch couldn't be reset." : out;
 				for (auto& x : items) if (x.file.find("retroarch.cfg") != std::string::npos) load(x);
 				return MOVED;
 			}
@@ -3261,7 +3261,7 @@ namespace banana
 		if (cur.kind == Item::INFO && cur.key != "hk") help = about;	// (Hotkeys' rows have their own)
 		if (cur.key == "wifi") help = "Wi-Fi: " + wifiInfo + ". Network, below, joins one; networks can also be written in banana/wifi.conf on a computer (see banana/README.txt).";
 		if (cur.key == "ssh")
-			help = "For working on Aurora OS itself: ssh root@" + (ip.empty() ? std::string("<address>") : ip) +
+			help = "For working on Starlight itself: ssh root@" + (ip.empty() ? std::string("<address>") : ip) +
 				", with the public keys in banana/ssh/authorized_keys on the card (no passwords). Files: sftp and scp too, or File sharing.";
 		if (cur.key == "hs_server")
 		{
@@ -4970,7 +4970,7 @@ namespace banana
 			int pc = t > 0 ? (int)std::min<long long>(100, a * 100 / t) : 0;
 			tag = std::to_string(pc) + "% · " + mb(a) + " of " + mb(t) + " MB";
 			act = "Cancel";
-			return "Downloading Aurora OS " + online.latest;
+			return "Downloading Starlight " + online.latest;
 		}
 		if (onlineNewer())
 		{
@@ -4978,12 +4978,12 @@ namespace banana
 			{
 				tag = armed == 2000 ? "Press A again" : "Downloaded";
 				act = armed == 2000 ? "Confirm" : "Install";
-				return "Install Aurora OS " + online.latest;
+				return "Install Starlight " + online.latest;
 			}
 			long long have = partialBytes();
 			tag = have > 0 && online.size > 0 ? "Resume: " + mb(have) + " of " + mb(online.size) + " MB" : mb(online.size) + " MB";
 			act = "Download";
-			return "Download Aurora OS " + online.latest;
+			return "Download Starlight " + online.latest;
 		}
 		act = "Check";
 		if (online.state == "current") tag = "Up to date";
@@ -5629,7 +5629,7 @@ namespace banana
 			if (armed != 4000 + i) { armed = 4000 + i; return MOVED; }
 			armed = -1;
 			std::string v = pkgs[i].version;
-			message = deletePkg(i) ? "Aurora OS " + v + "'s package deleted from banana/updates." : "Aurora OS " + v + "'s package couldn't be deleted.";
+			message = deletePkg(i) ? "Starlight " + v + "'s package deleted from banana/updates." : "Starlight " + v + "'s package couldn't be deleted.";
 			listPkgs();
 			usel = std::min(usel, 1 + (int)pkgs.size()); utop = std::min(utop, std::max(0, usel - ROWS + 1));
 			return MOVED;
@@ -5748,7 +5748,7 @@ namespace banana
 			else
 			{
 				const Pkg& k = pkgs[i - 2];
-				name = "Aurora OS " + k.version;
+				name = "Starlight " + k.version;
 				hot = armed == 1000 + i - 2 || armed == 4000 + i - 2 || (armed == 5000 && pkgOld(k));
 				tag = armed == 1000 + i - 2 ? "Press A again" : armed == 4000 + i - 2 ? "Press Y again: delete" : armed == 5000 && pkgOld(k) ? "Press X again: remove" : (k.board == board || board.empty() || k.board == "universal" ? (k.board == "universal" ? std::string("for both handhelds") : "for the " + k.board) : "not for this handheld");
 			}
@@ -5854,7 +5854,7 @@ namespace banana
 		box("hero", false, 18, 20, 604, 436);
 		icon("gear", 50, 56, 3);
 		text("Credits", true, 17, 170, 62, p.muted, true, 1.4f);
-		text(fit("Aurora OS " + (ver.empty() ? std::string("dev") : ver), true, 30, 420), true, 30, 170, 88, p.ink);	// (built on BananaOS)
+		text(fit("Starlight " + (ver.empty() ? std::string("dev") : ver), true, 30, 420), true, 30, 170, 88, p.ink);	// (built on BananaOS)
 		text("Thank you", true, 22, 170, 130, p.accent);
 		if (!credits.empty())
 		{
@@ -7065,7 +7065,7 @@ namespace banana
 		else if (ustatus == "verifying") { pct = 94; step = "Checking what was written"; }
 		else { pct = 3; step = "Unpacking and checking the package"; }
 		const std::string title = updated ? "Update ready" : failed ? "Update failed" : "Installing update";
-		const std::string ver = "Aurora OS " + (installVersion.empty() ? std::string("update") : installVersion);
+		const std::string ver = "Starlight " + (installVersion.empty() ? std::string("update") : installVersion);
 		auto centred = [&](const std::string& t, bool medium, float size, float top, const Color& c)
 		{
 			float w = text(t, medium, size, 0, 0, c, false, 0, true);
@@ -7111,9 +7111,9 @@ namespace banana
 	static const char* GAME_EMUS[] = { "", "superdrastic", "bananads" };
 	static const char* GAME_EMU_NAMES[] = { "", "SuperDrastic", "Aurora DS" };
 	// a Game Boy Advance game's own emulator (banana/gba-per-game.conf, read by banana-ui as it starts the game: gbarun.h,
-	// #322): the list's line, Aurora OS's own (RetroArch, the game panel and its companions), or GBA DS (kyannon/gba-ds)
+	// #322): the list's line, Starlight's own (RetroArch, the game panel and its companions), or GBA DS (kyannon/gba-ds)
 	static const char* GBA_EMUS[] = { "", "banana", "gbads" };
-	static const char* GBA_EMU_NAMES[] = { "", "Aurora OS's (game panel)", "GBA DS" };
+	static const char* GBA_EMU_NAMES[] = { "", "Starlight's (game panel)", "GBA DS" };
 	// GBA DS on the card (the Store's, or unzipped into roms/ports by hand): the row is there only then
 	static bool gbadsOnCard()
 	{
@@ -7665,11 +7665,11 @@ namespace banana
 		const bool plus = board_() == "rgds-plus";
 		if (row >= PG_RA && row - PG_RA < (int)pgRa.size()) return pgRa[row - PG_RA].help;
 		return row == PG_GBA
-				? "GBA DS: kyannon's emulator, its map or HUD on the bottom screen for the games it supports. Aurora OS's: RetroArch "
+				? "GBA DS: kyannon's emulator, its map or HUD on the bottom screen for the games it supports. Starlight's: RetroArch "
 				  "on one screen and the game panel on the other, with the Pokémon and game companions. As the list: the Game Boy "
-				  "Advance list's own way; with GBA DS switched on there, a game a companion is for still gets Aurora OS's."
+				  "Advance list's own way; with GBA DS switched on there, a game a companion is for still gets Starlight's."
 				: row == PG_EMU
-				? "SuperDrastic: DraStic onto both panels, the fastest. Aurora DS: Aurora OS's own emulator (melonDS's core), the most "
+				? "SuperDrastic: DraStic onto both panels, the fastest. Aurora DS: Starlight's own emulator (melonDS's core), the most "
 				  "accurate. The choice is for this game only; the others follow Settings > Nintendo DS > Emulator."
 				: row == PG_SHADER ? (plus ? joinTr(GAME_SHADER_HELP, PLUS_SHADER_NOTE) : std::string(GAME_SHADER_HELP))
 				: row == PG_3D ? "SuperDrastic (DraStic) only. On draws the DS's 3D beside the game, the faster way; Off draws it in step with "

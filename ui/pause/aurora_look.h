@@ -1,4 +1,4 @@
-/* Aurora OS's colours for the menu inside a game, the same four looks as the home screen's (ui/src/aurora/look.h; the
+/* Starlight's colours for the menu inside a game, the same four looks as the home screen's (ui/src/aurora/look.h; the
  * menu's test compares them). C, because the emulators' menus are. */
 #ifndef AURORA_LOOK_H
 #define AURORA_LOOK_H

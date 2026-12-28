@@ -5,7 +5,7 @@
  void DefaultMiiSelector::Setup(const Frontend::MiiSelectorConfig& config) {
      MiiSelector::Setup(config);
 -    Finalize(0, HLE::Applets::MiiSelector::GetStandardMiiResult().selected_mii_data);
-+    // Aurora OS: a libretro core has no window to choose in. The one the game had before, or the first
++    // Starlight: a libretro core has no window to choose in. The one the game had before, or the first
 +    // (the owner's own in Aurora Buddies); the built-in one only where there are none.
 +    const auto miis = LoadMiis();
 +    if (miis.empty()) {

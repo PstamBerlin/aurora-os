@@ -13,7 +13,7 @@ const int COLS = 5;
 const float SIZE = 92, LEFT = 30, STEP_X = 122, TOP = 66, STEP_Y = 138, BAR = 52;
 const long MINUTE = 60, HOUR = 3600;
 
-// the console a game is for: its folder in roms/, "" for one that is none (apps, and the games Aurora OS brings)
+// the console a game is for: its folder in roms/, "" for one that is none (apps, and the games Starlight brings)
 std::string consoleOf(const std::string& game)
 {
 	const size_t at = game.rfind("/roms/");
@@ -82,7 +82,7 @@ std::vector<Badge> badges(const std::map<std::string, long>& played, const std::
 		{ "hour", "Warmed up", "Play for one hour in all", all, HOUR, true, "" },
 		{ "ten", "Ten hours", "Play for ten hours in all", all, 10 * HOUR, true, "" },
 		{ "friend", "Old friend", "Spend five hours with one game", longest, 5 * HOUR, true, "" },
-		{ "homemade", "Homemade", "Play a game that comes with Aurora OS", ours, 1, false, "" },
+		{ "homemade", "Homemade", "Play a game that comes with Starlight", ours, 1, false, "" },
 		{ "explorer", "Explorer", "Play 5 different games", games, 5, false, "" },
 		{ "collector", "Collector", "Play 15 different games", games, 15, false, "" },
 		{ "traveller", "Time traveller", "Play games of 3 different consoles", (long)consoles.size(), 3, false, "" },

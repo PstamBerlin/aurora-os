@@ -3,7 +3,7 @@ index 5bf5f39..eac823f 100644
 --- a/store/src/eshop.c
 +++ b/store/src/eshop.c
 @@ -1,3 +1,4 @@
-+// Aurora OS: the dark colours moved to Aurora's violet (tools: the hue 258, the lightness kept), the default style.
++// Starlight: the dark colours moved to Aurora's violet (tools: the hue 258, the lightness kept), the default style.
  // eshop.c: the 3DS style, laid out as the 3DS's own shop: a status bar, a banner, a ticker and a line under it on the
  // top screen; on the bottom the Menu tab, a field, and two rows of tiles (the apps above, the categories below) with a
  // speech bubble on the one under the cursor. All of it is drawn here: no pictures but the apps' own.
@@ -18,7 +18,7 @@ index 5bf5f39..eac823f 100644
 -#define E_BLUE   0x28a4e8
 +#define E_TEXT   TH(0x4a4438, 0xe6dff7)
 +#define E_DIM    TH(0x8d8670, 0x9983ce)
-+#define E_ORANGE 0xffb84d      /* Aurora OS: butter and violet instead of the shop's orange and blue */
++#define E_ORANGE 0xffb84d      /* Starlight: butter and violet instead of the shop's orange and blue */
 +#define E_ORANGE2 0xffd86b
 +#define E_BLUE   0x9d7bff
  
@@ -230,7 +230,7 @@ index 319d209..7092601 100644
  /* ---- the styles ---------------------------------------------------------------------------------------------------- */
  static const char *style_ids[STYLE_COUNT] = { "banana", "3ds", "dsi" };
 -static const char *style_names[STYLE_COUNT] = { "Banana", "3DS style", "DSi style" };
-+static const char *style_names[STYLE_COUNT] = { "Classic", "Aurora", "DSi style" };   /* Aurora OS: the 3DS style in Aurora's colours */
++static const char *style_names[STYLE_COUNT] = { "Classic", "Aurora", "DSi style" };   /* Starlight: the 3DS style in Aurora's colours */
  
  static int style_of(const char *s) {
      for (int i = 0; i < STYLE_COUNT; i++) if (!strncmp(s, style_ids[i], strlen(style_ids[i]))) return i;
@@ -239,7 +239,7 @@ index 319d209..7092601 100644
          if (f) { if (!fgets(b, sizeof b, f)) b[0] = 0; fclose(f); }
      }
 -    set_style(style_of(b));
-+    set_style(b[0] ? style_of(b) : STYLE_3DS);   /* Aurora OS: Aurora (the 3DS style) until another is picked */
++    set_style(b[0] ? style_of(b) : STYLE_3DS);   /* Starlight: Aurora (the 3DS style) until another is picked */
      char d[8] = "";
      const char *de = getenv("STORE_DARK");
      if (de && *de) snprintf(d, sizeof d, "%s", de);
@@ -248,7 +248,7 @@ index 319d209..7092601 100644
          if (f) { if (!fgets(d, sizeof d, f)) d[0] = 0; fclose(f); }
      }
 -    U.dark = d[0] == '1';
-+    U.dark = d[0] ? d[0] == '1' : 1;   /* Aurora OS: dark (Aurora's violet) until switched off */
++    U.dark = d[0] ? d[0] == '1' : 1;   /* Starlight: dark (Aurora's violet) until switched off */
  }
  
  static void dark_save(void) {

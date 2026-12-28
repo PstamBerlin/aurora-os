@@ -4,6 +4,6 @@ config BR2_PACKAGE_AURORA_3DS
 	depends on BR2_TOOLCHAIN_USES_GLIBC
 	depends on BR2_INSTALL_LIBSTDCPP
 	help
-	  Aurora OS's 3DS core: Azahar's libretro core (GPL-2.0-or-later, github.com/azahar-emu/azahar), built from its
+	  Starlight's 3DS core: Azahar's libretro core (GPL-2.0-or-later, github.com/azahar-emu/azahar), built from its
 	  own published source with the patches and options in tools/azahar, for OpenGL ES. Our own player around it
 	  (aurora-play, package banana-ui) is what /usr/libexec/banana/run-3ds starts games with.

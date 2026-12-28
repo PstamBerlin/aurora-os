@@ -1,4 +1,4 @@
-// Aurora OS's own menu on a made-up handheld (a folder with the tools, backlights and card a real one has): every
+// Starlight's own menu on a made-up handheld (a folder with the tools, backlights and card a real one has): every
 // page driven by buttons and touch, what it writes checked, the screens drawn.
 // aurora-menu-test <theme assets> <out folder, ending in />
 #include <cstdio>
@@ -683,7 +683,7 @@ int main(int argc, char** argv)
 		press(sh, Key::X); CHECK(b.view() == menu::Buddies::List && b.all()[0].name == first);
 		press(sh, Key::B); CHECK(sh.page() == Shell::Home);
 		shot(sh, "buddies-home");
-		// a card with 3DS saves from before Aurora OS had its own player: those are used, the oldest place first (as run-3ds does)
+		// a card with 3DS saves from before Starlight had its own player: those are used, the oldest place first (as run-3ds does)
 		{
 			const std::string was = root;
 			root = was + "/older";

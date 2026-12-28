@@ -14,7 +14,7 @@ BANANAFRONT_LICENSE = GPL-3.0+, MIT (libretro.h, rcheevos, bcomp), public domain
 BANANAFRONT_LICENSE_FILES = LICENSE src/third_party/rcheevos/LICENSE
 BANANAFRONT_DEPENDENCIES = libdrm alsa-lib zlib
 
-# Aurora OS's menu inside a game, which our patch has menu.c include
+# Starlight's menu inside a game, which our patch has menu.c include
 define BANANAFRONT_AURORA_MENU
 	cp $(BR2_EXTERNAL_BANANA_PATH)/../ui/pause/*.h $(@D)/src/
 endef

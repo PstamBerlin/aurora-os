@@ -1,4 +1,4 @@
-// Aurora OS's home screen: every DS and 3DS game a tile of its own, the rest behind one folder. The top screen shows
+// Starlight's home screen: every DS and 3DS game a tile of its own, the rest behind one folder. The top screen shows
 // the chosen game, the bottom one the grid. It draws into plain pixel buffers, so it runs and is tested on any PC.
 #pragma once
 #include <map>

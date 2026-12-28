@@ -65,9 +65,9 @@ menu		The BANANA partition needs exFAT	BANANA 分区需要 exFAT
 menu		Y on a game adds it here	在游戏上按 Y 可添加到此处
 menu		Copy {.ext} files to roms/{folder}	将 {.ext} 文件复制到 roms/{folder}
 menu		Battery nearly empty: {percent}%	电量即将耗尽：{percent}%
-menu		Save your game now. At {percent} Aurora OS closes it and shuts down.	请立即保存游戏。电量到 {percent} 时，Aurora OS 会关闭游戏并关机。
+menu		Save your game now. At {percent} Starlight closes it and shuts down.	请立即保存游戏。电量到 {percent} 时，Starlight 会关闭游戏并关机。
 menu		Battery low: {percent}%	电量低：{percent}%
-menu		Plug in the charger soon. At {percent} Aurora OS closes the game and shuts down.	请尽快连接充电器。电量到 {percent} 时，Aurora OS 会关闭游戏并关机。
+menu		Plug in the charger soon. At {percent} Starlight closes the game and shuts down.	请尽快连接充电器。电量到 {percent} 时，Starlight 会关闭游戏并关机。
 menu		Time to find the charger.	该去找充电器了。
 menu		banana-perf {value}	banana-perf {value}
 menu		Brightness	亮度
@@ -135,7 +135,7 @@ settings		Icon and %	图标和百分比
 settings		Clock	时钟
 settings		How the time on the top screen is written.	上屏幕上时间的显示方式。
 settings		Boot animation	开机动画
-settings		The bananas and the cartridge while Aurora OS starts. Off goes straight to the menu once it is ready.	Aurora OS 启动时的香蕉与卡带动画。关闭则准备就绪后直接进菜单。
+settings		The bananas and the cartridge while Starlight starts. Off goes straight to the menu once it is ready.	Starlight 启动时的香蕉与卡带动画。关闭则准备就绪后直接进菜单。
 settings		Sleep & power	休眠与电源
 settings		Sleep when idle	闲置时休眠
 settings		In the menu, after this long with no button pressed. Never while a game is running.	在菜单中，超过此时长未按下任何按键即休眠。游戏运行时永不休眠。
@@ -155,7 +155,7 @@ settings		Sleep with the lid: the game pauses, opening the lid carries on where 
 settings		Sleeps	休眠
 settings		Does nothing	不执行任何操作
 settings		Waking up	唤醒
-settings		Fast: the handheld's parts wake up together. Careful: one after the other, slower but the safest. Aurora OS switches to Careful by itself if a sleep ever fails.	快速：掌机的各个部件同时唤醒。谨慎：依次唤醒，较慢但最安全。若某次休眠失败，Aurora OS 会自动切换到「谨慎」。
+settings		Fast: the handheld's parts wake up together. Careful: one after the other, slower but the safest. Starlight switches to Careful by itself if a sleep ever fails.	快速：掌机的各个部件同时唤醒。谨慎：依次唤醒，较慢但最安全。若某次休眠失败，Starlight 会自动切换到「谨慎」。
 settings		Fast	快速
 settings		Careful	谨慎
 settings		LEDs	LED
@@ -164,7 +164,7 @@ settings		Bright	明亮
 settings		Dim	昏暗
 settings		Nintendo DS	Nintendo DS
 settings		Emulator	模拟器
-settings		SuperDrastic: DraStic straight onto both panels, with its own governor. Aurora DS: Aurora OS's own emulator (melonDS's core). Both draw 3D with the Gengis Engine at 2x and have their menu on L3; each keeps its own settings below.	SuperDrastic：DraStic 直接输出到双屏，使用其自带的调速器。Aurora DS：Aurora OS 自家的模拟器（基于 melonDS 核心）。二者均以 Gengis Engine 在 2 倍分辨率下渲染 3D，菜单均通过 L3 调出；各自在下方保留独立设置。
+settings		SuperDrastic: DraStic straight onto both panels, with its own governor. Aurora DS: Starlight's own emulator (melonDS's core). Both draw 3D with the Gengis Engine at 2x and have their menu on L3; each keeps its own settings below.	SuperDrastic：DraStic 直接输出到双屏，使用其自带的调速器。Aurora DS：Starlight 自家的模拟器（基于 melonDS 核心）。二者均以 Gengis Engine 在 2 倍分辨率下渲染 3D，菜单均通过 L3 调出；各自在下方保留独立设置。
 settings		SuperDrastic	SuperDrastic
 settings		Aurora DS	Aurora DS
 settings		Quick resume	快速继续
@@ -259,7 +259,7 @@ settings		System	系统
 settings		Time zone	时区
 settings		The clock's time zone, summer time included, for the menu and the games (a DS game's clock too). The time itself comes from Wi-Fi or the handheld's own clock.	用于菜单和游戏（包括 DS 游戏时钟）的时区，含夏令时。时间本身来自 Wi-Fi 或主机自身的时钟。
 settings		Update	更新
-settings		A new version of Aurora OS, downloaded from GitHub over Wi-Fi or from a package on the card, written to the other slot and run from the next restart; this one stays as it is until then.	Aurora OS 的新版本，通过 Wi-Fi 从 GitHub 下载，或使用卡上的软件包，写入另一个插槽并从下次重启开始运行；此版本在此之前保持不变。
+settings		A new version of Starlight, downloaded from GitHub over Wi-Fi or from a package on the card, written to the other slot and run from the next restart; this one stays as it is until then.	Starlight 的新版本，通过 Wi-Fi 从 GitHub 下载，或使用卡上的软件包，写入另一个插槽并从下次重启开始运行；此版本在此之前保持不变。
 settings		Box art	封面
 settings		Covers, title screens, genres and years for your games, from libretro's free collections (no account, Wi-Fi needed). It keeps going in the background; games that already have art are skipped, so running it again only fetches what is new.	游戏的封面、标题画面、类型和年份，来自 libretro 的免费图库（无需账号，需 Wi-Fi）。它在后台持续运行；已有封面的游戏会被跳过，因此再次运行只会获取新增内容。
 settings		Previous version	上一版本
@@ -276,7 +276,7 @@ settings		%.1f GB free of %.1f GB	%.1f GB 可用（总容量：%.1f GB）
 settings		Connected	已连接
 settings		Not connected	未连接
 settings		Connected: {address}	已连接：{address}
-settings		Aurora OS {version} (slot {slot}) on the {handheld}.	Aurora OS {version}（插槽 {slot}），运行于 {handheld}。
+settings		Starlight {version} (slot {slot}) on the {handheld}.	Starlight {version}（插槽 {slot}），运行于 {handheld}。
 settings		handheld	掌机
 settings		dev	开发版
 settings		Battery {percent}%.	电池 {percent}%
@@ -288,7 +288,7 @@ settings		Choose a group	选择分组
 settings		Close	关闭
 settings		Open	打开
 settings		Wi-Fi: {status}. Network, below, joins one; networks can also be written in banana/wifi.conf on a computer (see banana/README.txt).	Wi-Fi：{status}。下方的「网络」可加入一个；也可在电脑上把网络写入 banana/wifi.conf（参见 banana/README.txt）。
-settings		For working on Aurora OS itself: ssh root@{address}, with the public keys in banana/ssh/authorized_keys on the card (no passwords). Files: sftp and scp too, or File sharing.	用于操作Banana 本身：ssh root@{address}，使用卡上 banana/ssh/authorized_keys 中的公钥（无需密码）。传输文件：也可用 sftp 和 scp，或使用「文件共享」。
+settings		For working on Starlight itself: ssh root@{address}, with the public keys in banana/ssh/authorized_keys on the card (no passwords). Files: sftp and scp too, or File sharing.	用于操作Banana 本身：ssh root@{address}，使用卡上 banana/ssh/authorized_keys 中的公钥（无需密码）。传输文件：也可用 sftp 和 scp，或使用「文件共享」。
 settings		<address>	<address>
 settings		The card on the network: \\{address}\banana in Windows' File Explorer, smb://{address}/banana on a Mac (Finder, Go, Connect to Server). Anyone on the network can open it with no password: leave it off on networks you don't trust.	网络上的存储卡：在 Windows 文件资源管理器中为 \\{address}\banana，在 Mac 上为 smb://{address}/banana（访达 - 前往 - 连接服务器）。网络上的任何人无需密码即可打开：在不信任的网络上请保持关闭。
 settings		(Not connected to Wi-Fi now.)	（当前未连接 Wi-Fi。）
@@ -340,7 +340,7 @@ settings		No update packages found. Put a banana-{board}-<version>.update.tar fr
 settings		A on a package writes it to the other slot and checks it; the running version stays until the restart. Packages are in banana/updates on the card.	在更新包上按 A 将其写入另一插槽并校验；运行中的版本直到重启前保持不变。更新包位于卡上的 banana/updates。
 settings		Update packages	更新包
 settings		{n} package	{n} 个更新包
-settings		Aurora OS {version}	Aurora OS {version}
+settings		Starlight {version}	Starlight {version}
 settings		for both handhelds	适用于两款掌机
 settings		for the {handheld}	适用于 {handheld}
 settings		not for this handheld	不适用于此掌机
@@ -353,12 +353,12 @@ settings		Update check	更新检查
 settings		When asked: GitHub is only asked when you choose Check for updates. Daily: also when Wi-Fi connects, at most once a day, so the Update row says when a new version is out. Nothing is downloaded without you.	按需：仅在你选择「检查更新」时才会询问 GitHub。每日：在 Wi-Fi 连接时也会检查，每天最多一次，使「更新」一行能显示是否有新版本。任何内容都不会在未经你同意的情况下下载。
 settings		When asked	按需
 settings		Daily	每日
-settings		New versions of Aurora OS: checking, installing, and going back.	Aurora OS 的新版本：检查、安装和退回。
+settings		New versions of Starlight: checking, installing, and going back.	Starlight 的新版本：检查、安装和退回。
 settings		A new version from GitHub or the card. It starts on the next restart.	新版本，来自 GitHub 或卡上的更新包。下次重启后运行。
 settings		Whether the update check counts test versions.	更新检查是否计入测试版本。
 settings		Test versions count. Every release so far is one.	计入测试版本。迄今为止的每个版本都是测试版。
 settings		Only stable versions.	仅稳定版本。
-settings		When Aurora OS looks for a new version. Nothing downloads without you.	Aurora OS 何时查找新版本。未经你同意不会下载任何内容。
+settings		When Starlight looks for a new version. Nothing downloads without you.	Starlight 何时查找新版本。未经你同意不会下载任何内容。
 settings		Only when you choose Check for updates.	仅在你选择「检查更新」时。
 settings		Also once a day, when Wi-Fi connects.	另外每天一次，在 Wi-Fi 连接时。
 settings		Downloading {n}%	正在下载 {n}%
@@ -366,12 +366,12 @@ settings		{version} available	{version} 可用
 settings		Checking for updates...	正在检查更新…
 settings		Checking the download...	正在校验下载…
 settings		{p}% · {done} of {total} MB	{p}% · {done} / {total} MB
-settings		Downloading Aurora OS {version}	正在下载 Aurora OS {version}
+settings		Downloading Starlight {version}	正在下载 Starlight {version}
 settings		Downloaded	已下载
-settings		Install Aurora OS {version}	安装 Aurora OS {version}
+settings		Install Starlight {version}	安装 Starlight {version}
 settings		Install	安装
 settings		Resume: {done} of {total} MB	继续：{done} / {total} MB
-settings		Download Aurora OS {version}	下载 Aurora OS {version}
+settings		Download Starlight {version}	下载 Starlight {version}
 settings		Download	下载
 settings		Check for updates	检查更新
 settings		Check	检查
@@ -415,7 +415,7 @@ settings		Your retroachievements.org account: DraStic and RetroArch unlock achie
 settings		Covers, title screens, genres and years for the games on the card, from libretro's free collections: no account. A starts it (Wi-Fi first); it keeps going while you finish the setup, and the menu shows the art as it comes. Settings > System > Box art runs it again for new games.	卡上游戏的封面、标题画面、类型和年份，来自 libretro 的免费图库：无需账号。按 A 开始（需先连 Wi-Fi）；在您完成设置期间它会持续运行，菜单会随获取进度显示封面。设置 > 系统 > 封面 可针对新游戏再次运行。
 settings		Everything here is in the settings too (Start in the menu), and this setup is under System > First-time setup. A finishes.	此处所有内容也都可在设置中找到（菜单中按 Start），本设置位于 系统 > 首次设置。按 A 完成。
 settings		Fetching covers and title screens. It carries on while you finish the setup.	正在获取封面与标题画面。在您完成设置期间它会持续运行。
-settings		Welcome to Aurora OS	欢迎使用 Aurora OS
+settings		Welcome to Starlight	欢迎使用 Starlight
 settings		Skip	跳过
 settings		Next zone	下一时区
 settings		Running	正在运行
@@ -994,8 +994,8 @@ settings		Chicago	芝加哥
 settings		Buenos Aires, Sao Paulo	布宜诺斯艾利斯、圣保罗
 settings		ROCKNIXDS Pixel's two palettes, dark or light for daylight; Carts (experimental): your games as cartridges on a shelf, in a clean typeface; or a theme of your own: a .json in banana/themes on the card (banana/themes/README.txt says how).	ROCKNIXDS Pixel 的两套调色板，深色或浅色适合白天使用；Carts（实验性）：将你的游戏以卡带形式陈列在书架上，采用简洁字体；或者使用自定义主题：卡上的 banana/themes 目录中的 .json 文件（具体方法见 banana/themes/README.txt）。
 settings		The top screen's backlight. F + volume changes both screens anywhere, in games too.	上屏幕的背光。按 F + 音量键可在任何地方（包括游戏中）同时调节两块屏幕。
-settings		The bananas and the cartridge while Aurora OS starts, and backwards when it shuts down. Off goes straight to the menu once it is ready, and straight to black.	Aurora OS 启动时显示的香蕉与卡带，关机时反向播放。关闭后，准备就绪便直接进入菜单，关机则直接黑屏。
-settings		SuperDrastic: DraStic straight onto both panels, with its own governor. Aurora DS: Aurora OS's own emulator (melonDS's core). Both draw 3D with the Gengis Engine at 2x and have their menu on L3; each keeps its own settings below. X on a game in the library picks one for that game alone.	SuperDrastic：DraStic 直接铺满两块屏幕，使用其自带的调度器。Aurora DS：Aurora OS 自家的模拟器（基于 melonDS 内核）。两者均用 Gengis Engine 以 2 倍分辨率渲染 3D，并拥有 L3 菜单；各自的设置在下方保留。在游戏库中对某游戏按 X 可单独为其指定其一。
+settings		The bananas and the cartridge while Starlight starts, and backwards when it shuts down. Off goes straight to the menu once it is ready, and straight to black.	Starlight 启动时显示的香蕉与卡带，关机时反向播放。关闭后，准备就绪便直接进入菜单，关机则直接黑屏。
+settings		SuperDrastic: DraStic straight onto both panels, with its own governor. Aurora DS: Starlight's own emulator (melonDS's core). Both draw 3D with the Gengis Engine at 2x and have their menu on L3; each keeps its own settings below. X on a game in the library picks one for that game alone.	SuperDrastic：DraStic 直接铺满两块屏幕，使用其自带的调度器。Aurora DS：Starlight 自家的模拟器（基于 melonDS 内核）。两者均用 Gengis Engine 以 2 倍分辨率渲染 3D，并拥有 L3 菜单；各自的设置在下方保留。在游戏库中对某游戏按 X 可单独为其指定其一。
 settings		Sharp pixels (integer)	Sharp pixels (integer)
 settings		Sharp pixels: every DS pixel an exact square, no blur (4x4 on the RG DS Plus, 2x2 in a frame on the RG DS). Crisp: exact pixel-area scaling. Grid and LCD: the DS's screen grid. Colours: the DS's own, duller colours. CRT: a TV's scanlines. FSR: smooth edges, the heaviest. None: smooth scaling, no GPU work. Your own: .frag files in banana/shaders (letters, digits and . _ + - in the name).	Sharp pixels：每个 DS 像素都是精确的方块，无模糊（RG DS Plus 上为 4×4，RG DS 上为带边框的 2×2）。Crisp：精确的像素面积缩放。Grid 与 LCD：DS 的屏幕网格。Colours：DS 自身的、较暗的原色。CRT：电视的扫描线。FSR：平滑边缘，最耗费性能。None：平滑缩放，不占用 GPU。自定义：banana/shaders 中的 .frag 文件（名称只能包含字母、数字以及 . _ + -）。
 settings		2x draws the DS's 3D at twice its size on these panels. 1x is the DS's own, the lightest. 3x and 4x (experimental): three or four times (4x is the RG DS Plus panels' own size), the sharpest and the heaviest: a busy 3D scene can drop below full speed.	2x 在这些屏幕上以两倍尺寸绘制 DS 的 3D 画面。1x 为 DS 原生分辨率，最轻量。3x 与 4x（实验性）：三倍或四倍（4x 即 RG DS Plus 屏幕的原生尺寸），最清晰也最耗费性能：繁忙的 3D 场景可能低于全速。
@@ -1046,19 +1046,19 @@ settings		German	德语
 settings		Italian	意大利语
 settings		Spanish	西班牙语
 settings		DS name	DS 名称
-settings		The name the DS itself is set to, as on a real one: Mario Kart's records, Pictochat, a game's save. 10 characters at most. Both emulators; empty: Dr DraStic in SuperDrastic, Aurora OS in Aurora DS.	DS 本机所设置的名称，与真实主机相同：用于 Mario Kart 的记录、Pictochat、游戏的存档。最多 10 个字符。两个模拟器均适用；留空时：SuperDrastic 中为 Dr DraStic，Aurora DS 中为 Aurora OS。
+settings		The name the DS itself is set to, as on a real one: Mario Kart's records, Pictochat, a game's save. 10 characters at most. Both emulators; empty: Dr DraStic in SuperDrastic, Starlight in Aurora DS.	DS 本机所设置的名称，与真实主机相同：用于 Mario Kart 的记录、Pictochat、游戏的存档。最多 10 个字符。两个模拟器均适用；留空时：SuperDrastic 中为 Dr DraStic，Aurora DS 中为 Starlight。
 settings		On: the game hears the real microphone (a blow, a voice; the DS's own games that ask for one). Off: it hears nothing from the mic, and the in-game menu's Blow still works for a game that wants one.	开：游戏可听到真实麦克风的声音（吹气、人声；即 DS 本机游戏所要求的那种）。关：游戏听不到麦克风声音，但游戏内菜单的「吹气」仍可用于需要它的游戏。
 settings		Mic sensitivity	麦克风灵敏度
 settings		How far above the room's noise a word or a blow must be to reach the game. Gate off lets the game hear everything the microphone picks up, its own sound from the speaker included.	说话或吹气的声音需高出环境噪声多少才能被游戏接收到。关闭门限则游戏会听到麦克风捕捉到的一切，包括扬声器传出的自身声音。
 settings		Gate off	关闭门限
 settings		Reset Aurora DS	重置 Aurora DS
-settings		Restores Aurora DS's settings. Saves, states and game clocks stay. Press A twice.	将 Aurora DS 的设置恢复为 Aurora OS 的默认值。存档、即时存档以及每款游戏的时钟保持不变。按 A 两次。
+settings		Restores Aurora DS's settings. Saves, states and game clocks stay. Press A twice.	将 Aurora DS 的设置恢复为 Starlight 的默认值。存档、即时存档以及每款游戏的时钟保持不变。按 A 两次。
 settings		Threaded 3D	多线程 3D
 settings		On draws the DS's 3D beside the game, the faster way. Off draws it in step with the game: for a game whose 3D shows on the wrong screen or a frame late with it on (the Dragon Quest games).	开：在游戏旁并行绘制 DS 的 3D，速度更快。关：与游戏同步绘制：适用于开启后 3D 显示错屏或慢一帧的游戏（勇者斗恶龙系列）。
 settings		Reset buttons	重置按键
-settings		DraStic's buttons back to Aurora OS's, for a button setup gone wrong in DraStic's menu: the pad as printed, F or L3 the menu, R2 save, L2 load, R3 fast forward. (HOME always opens the menu.) Press A twice.	将 DraStic 的按键恢复为 Aurora OS 的默认值，用于修正 DraStic 菜单中出错的按键配置：十字键按印刷标示，F 或 L3 打开菜单，R2 保存，L2 读取，R3 快进。（HOME 始终打开菜单。）按 A 两次。
+settings		DraStic's buttons back to Starlight's, for a button setup gone wrong in DraStic's menu: the pad as printed, F or L3 the menu, R2 save, L2 load, R3 fast forward. (HOME always opens the menu.) Press A twice.	将 DraStic 的按键恢复为 Starlight 的默认值，用于修正 DraStic 菜单中出错的按键配置：十字键按印刷标示，F 或 L3 打开菜单，R2 保存，L2 读取，R3 快进。（HOME 始终打开菜单。）按 A 两次。
 settings		Reset DraStic	重置 DraStic
-settings		All of DraStic's and SuperDrastic's settings back to Aurora OS's, the buttons too. Saves, save states, cheats and the DS's name and birthday stay. Press A twice.	将 DraStic 与 SuperDrastic 的全部设置（包括按键）恢复为 Aurora OS 的默认值。存档、即时存档、金手指以及 DS 的名称和生日保持不变。按 A 两次。
+settings		All of DraStic's and SuperDrastic's settings back to Starlight's, the buttons too. Saves, save states, cheats and the DS's name and birthday stay. Press A twice.	将 DraStic 与 SuperDrastic 的全部设置（包括按键）恢复为 Starlight 的默认值。存档、即时存档、金手指以及 DS 的名称和生日保持不变。按 A 两次。
 settings		Softcore: achievements unlock with save states, rewind and cheats still there. Hardcore: those are locked for the game, and the unlocks count as hardcore on retroachievements.org. RetroArch's own menu changes the same setting.	Softcore：成就可在保留即时存档、回退与金手指的情况下解锁。Hardcore：这些功能对该游戏锁定，且解锁记录将在 retroachievements.org 计为 Hardcore。RetroArch 自身的菜单可更改同一设置。
 settings		Softcore	Softcore
 settings		Hardcore	Hardcore
@@ -1077,7 +1077,7 @@ settings		The emulator for GBA games. gpSP: the fastest. mGBA: the most accurate
 settings		RetroArch hotkeys	RetroArch 热键
 settings		F + a button in a game: X the menu, Start quits, L and R load and save a state, Y the frame counter, L2 rewind, R2 fast forward. Off: only F + X and F + Start, the two needed to get out, and none bound in RetroArch's own menu either.	游戏中按 F + 某按键：X 打开菜单，Start 退出，L 和 R 读取与保存即时存档，Y 帧计数器，L2 回退，R2 快进。关：仅保留 F + X 与 F + Start 这两个退出所需组合，且在 RetroArch 自身菜单中也不绑定其他组合。
 settings		Reset RetroArch	重置 RetroArch
-settings		RetroArch's settings back to Aurora OS's: for a button bound away in RetroArch's menu (an A that does something else, a hotkey on a face button). Its controls, remaps and overrides go to retroarch/backup-<date> on the card. Saves, states, the RetroAchievements account and these settings stay. Press A twice.	将 RetroArch 的设置恢复为 Aurora OS 的默认值：用于修正在 RetroArch 菜单中被改绑的按键（执行其他功能的 A、面部按键上的热键）。其控制、重映射与覆盖会保存到卡上的 retroarch/backup-<date>。存档、即时存档、RetroAchievements 账号以及这些设置保持不变。按 A 两次。
+settings		RetroArch's settings back to Starlight's: for a button bound away in RetroArch's menu (an A that does something else, a hotkey on a face button). Its controls, remaps and overrides go to retroarch/backup-<date> on the card. Saves, states, the RetroAchievements account and these settings stay. Press A twice.	将 RetroArch 的设置恢复为 Starlight 的默认值：用于修正在 RetroArch 菜单中被改绑的按键（执行其他功能的 A、面部按键上的热键）。其控制、重映射与覆盖会保存到卡上的 retroarch/backup-<date>。存档、即时存档、RetroAchievements 账号以及这些设置保持不变。按 A 两次。
 settings		Controllers, headphones and speakers. Off (the default) leaves the radio unpowered, which saves battery; Bluetooth devices, below, pairs them. While Bluetooth headphones are connected the sound plays on them.	手柄、耳机与扬声器。关（默认）时不给无线模块供电，以节省电量；下方的「蓝牙设备」可与之配对。连接蓝牙耳机后，声音将通过耳机播放。
 settings		Bluetooth devices	蓝牙设备
 settings		The devices paired and the ones around: A pairs with one in pairing mode, connects a paired one or disconnects it.	已配对设备及附近设备：按 A 与处于配对模式的设备配对，或连接/断开已配对设备。
@@ -1124,10 +1124,10 @@ settings		This theme sets its own accent colour. Pick Dark, Light or a theme wit
 settings		Name	名称
 settings		The DS's name	DS 的名称
 settings		10 characters at most	最多 10 个字符
-settings		DraStic's buttons are Aurora OS's again.	DraStic 的按键已恢复为 Aurora OS 的默认值。
-settings		Back to Aurora OS's settings.	已恢复为 Aurora OS 的设置。
+settings		DraStic's buttons are Starlight's again.	DraStic 的按键已恢复为 Starlight 的默认值。
+settings		Back to Starlight's settings.	已恢复为 Starlight 的设置。
 settings		Couldn't reset: the card may be read-only.	重置失败：存储卡可能为只读。
-settings		RetroArch is back to Aurora OS's settings. The old ones are in {out} on the card.	RetroArch 已恢复为 Aurora OS 的设置。旧设置保存在卡上的 {out}。
+settings		RetroArch is back to Starlight's settings. The old ones are in {out} on the card.	RetroArch 已恢复为 Starlight 的设置。旧设置保存在卡上的 {out}。
 settings		RetroArch couldn't be reset.	RetroArch 无法重置。
 settings		Emulator settings reset	模拟器设置已重置
 settings		System settings reset	系统设置已重置
@@ -1216,7 +1216,7 @@ settings		This game's shader	本游戏的着色器
 settings		This game's 3D	本游戏的 3D
 settings		This game's microphone	本游戏的麦克风
 settings		This game's box art	本游戏的封面
-settings		SuperDrastic: DraStic onto both panels, the fastest. Aurora DS: Aurora OS's own emulator (melonDS's core), the most accurate. The choice is for this game only; the others follow Settings > Nintendo DS > Emulator.	SuperDrastic：DraStic 铺满两块屏幕，速度最快。Aurora DS：Aurora OS 自家的模拟器（基于 melonDS 内核），最精确。此选择仅适用于本游戏；其余游戏遵循 设置 > Nintendo DS > 模拟器。
+settings		SuperDrastic: DraStic onto both panels, the fastest. Aurora DS: Starlight's own emulator (melonDS's core), the most accurate. The choice is for this game only; the others follow Settings > Nintendo DS > Emulator.	SuperDrastic：DraStic 铺满两块屏幕，速度最快。Aurora DS：Starlight 自家的模拟器（基于 melonDS 内核），最精确。此选择仅适用于本游戏；其余游戏遵循 设置 > Nintendo DS > 模拟器。
 settings		The picture's shader for this game only, in either emulator; the others follow Settings > Nintendo DS > Shader. None scales smoothly and costs no GPU work.{PLUS_SHADER_NOTE}	仅本游戏的画面着色器，两种模拟器均可；其余游戏遵循 设置 > Nintendo DS > 着色器。None 平滑缩放且不占用 GPU。{PLUS_SHADER_NOTE}
 settings		SuperDrastic (DraStic) only. On draws the DS's 3D beside the game, the faster way; Off draws it in step with the game, for a game whose 3D shows on the wrong screen or a frame late (the Dragon Quest games). The others follow Settings > Nintendo DS > Threaded 3D.	仅 SuperDrastic（DraStic）。开：在游戏旁并行绘制 DS 的 3D，速度更快；关：与游戏同步绘制，适用于开启后 3D 显示错屏或慢一帧的游戏（勇者斗恶龙系列）。其余游戏遵循 设置 > Nintendo DS > 多线程 3D。
 settings		How loud a word or a blow must be to reach this game, in either emulator: High hears a quiet voice, Low only a loud one, Off none. For a game that needs the microphone (Nintendogs) or one it bothers.	需多大声（说话或吹气）才能被本游戏接收到，两种模拟器均可：高 可听到轻微人声，低 仅能听到很响的声音，关 则完全听不到。适用于需要麦克风（Nintendogs）或受其干扰的游戏。
@@ -1301,8 +1301,8 @@ settings		Game page > {value}	游戏页面 > {value}
 settings		wrong password	密码错误
 settings		no answer	无响应
 settings		{n} old packages removed from banana/updates.	{n} 个旧更新包已从 banana/updates 中移除。
-settings		Aurora OS {count}'s package deleted from banana/updates.	Aurora OS {count} 的更新包已从 banana/updates 中删除。
-settings		Aurora OS {count}'s package couldn't be deleted.	Aurora OS {count} 的更新包无法删除。
+settings		Starlight {count}'s package deleted from banana/updates.	Starlight {count} 的更新包已从 banana/updates 中删除。
+settings		Starlight {count}'s package couldn't be deleted.	Starlight {count} 的更新包无法删除。
 settings		Pairing code for	配对码（用于）
 settings		No Romhost answered. Server address	没有 Romhost 响应。服务器地址
 settings		Romhost or RomM	Romhost 或 RomM
@@ -1589,7 +1589,7 @@ settings		Phones and computers with LocalSend can send files to this handheld.	�
 settings		Not seen by other devices.	其他设备看不到此掌机。
 settings		Pick files or folders on the cards, then send them to a phone or computer with LocalSend open.	在存储卡上选择文件或文件夹，然后发送到打开了 LocalSend 的手机或电脑。
 settings		Games go straight into their system's folder. Everything else goes into banana/received on the card.	游戏直接放入对应系统的文件夹，其他文件放入存储卡上的 banana/received。
-settings		Bshare works with LocalSend, the free and open-source app by Tien Do Nam and its contributors (localsend.org). It is Aurora OS's own small version of LocalSend's open protocol: get LocalSend on your phone or computer, on the same Wi-Fi.	Bshare 可与 LocalSend 配合使用，LocalSend 是由 Tien Do Nam 及其贡献者开发的免费开源应用（localsend.org）。Bshare 是 Aurora OS 对 LocalSend 开放协议的精简实现：请在同一 Wi-Fi 下的手机或电脑上安装 LocalSend。
+settings		Bshare works with LocalSend, the free and open-source app by Tien Do Nam and its contributors (localsend.org). It is Starlight's own small version of LocalSend's open protocol: get LocalSend on your phone or computer, on the same Wi-Fi.	Bshare 可与 LocalSend 配合使用，LocalSend 是由 Tien Do Nam 及其贡献者开发的免费开源应用（localsend.org）。Bshare 是 Starlight 对 LocalSend 开放协议的精简实现：请在同一 Wi-Fi 下的手机或电脑上安装 LocalSend。
 settings		A opens a folder. Y marks a file or a folder. START sends what is marked.	按 A 打开文件夹，按 Y 标记文件或文件夹，按 START 发送已标记的内容。
 settings		Phones and computers with LocalSend open, on the same Wi-Fi. They ask there before taking the files.	在同一 Wi-Fi 下打开了 LocalSend 的手机和电脑。对方接收文件前会先询问。
 settings		Looking... Open LocalSend on the other device.	正在查找……请在另一台设备上打开 LocalSend。
@@ -1660,7 +1660,7 @@ settings		Each DS emulator's own settings: picture, speed, sound and hotkeys.	�
 settings		DraStic's settings: picture, speed, sound and hotkeys.	DraStic 的设置：画面、速度、声音和快捷键。
 settings		Aurora DS's settings: picture, speed, sound and hotkeys.	Aurora DS 的设置：画面、速度、声音和快捷键。
 settings		DraStic: the fastest. Its own settings are in Emulator configurations.	DraStic：最快。它的设置在“模拟器配置”中。
-settings		Aurora OS's own, built on melonDS: the most accurate. Its own settings are in Emulator configurations.	Aurora OS 自己的模拟器，基于 melonDS：最准确。它的设置在“模拟器配置”中。
+settings		Starlight's own, built on melonDS: the most accurate. Its own settings are in Emulator configurations.	Starlight 自己的模拟器，基于 melonDS：最准确。它的设置在“模拟器配置”中。
 settings		Same as system	与系统相同
 settings		This game's screen	此游戏的屏幕
 settings		This game's second screen	此游戏的第二屏幕
@@ -2010,7 +2010,7 @@ settings		Full brightness.	最高亮度。
 settings		Softer lights.	较柔和的灯光。
 settings		No lights.	关闭灯光。
 settings		DraStic: the fastest. Its own settings are on its page below.	DraStic：速度最快。其专属设置在下方页面中。
-settings		Aurora OS's own, built on melonDS: the most accurate. Its own settings are on its page below.	Aurora OS 模拟器（基于 melonDS）：最精确。其专属设置在下方页面中。
+settings		Starlight's own, built on melonDS: the most accurate. Its own settings are on its page below.	Starlight 模拟器（基于 melonDS）：最精确。其专属设置在下方页面中。
 settings		What quitting a game does.	退出游戏时的行为。
 settings		Quitting ends the game. Next time it starts from its title screen.	退出即结束游戏，下次从标题画面开始。
 settings		Quitting keeps your place, even through a shutdown. Next time the game carries on from there.	退出时保留当前进度（关机也保留），下次直接从该处继续。
@@ -2212,7 +2212,7 @@ settings		Developer options	开发者选项
 settings		Tools for tracking down problems, such as a recording of what the handheld does.	用于排查问题的工具，例如记录掌机运行状态。
 settings		Swap A/B and X/Y	互换 A/B 与 X/Y
 settings		Swaps the face buttons in both DS emulators.	在两款 DS 模拟器中互换面部按键。
-settings		L2, R2, L3 and R3 back to Aurora OS's, A, B, X and Y as printed. Press A twice.	将 L2、R2、L3、R3 恢复为 Aurora OS 默认，A、B、X、Y 恢复为印刷标示。按 A 两次。
+settings		L2, R2, L3 and R3 back to Starlight's, A, B, X and Y as printed. Press A twice.	将 L2、R2、L3、R3 恢复为 Starlight 默认，A、B、X、Y 恢复为印刷标示。按 A 两次。
 settings		Sleeps like the power button does. Your game pauses. Press A twice.	如同按电源键一样休眠，游戏会暂停。按 A 两次。
 settings		Gets the server's games and syncs saves both ways. Your own files stay.	获取服务器上的游戏并双向同步存档。你自己的文件不受影响。
 settings		Systems	系统
@@ -2245,7 +2245,7 @@ menu		Faster than a DS: a game may behave differently.	高于 DS 原生频率：
 menu		Stops a game's own slowdown in busy places (Origin HeartGold's towns). A game may behave differently.	消除游戏自身在繁忙场景的拖慢（如心金改版城镇）。部分游戏表现可能异常。
 menu		The fastest. A game may behave differently.	最高频率。部分游戏表现可能异常。
 menu		A companion for the DS Pokémon games, on the touch screen. An early version. Aurora DS only.	在触摸屏上为 DS 宝可梦游戏提供辅助。早期版本，仅支持 Aurora DS。
-menu		Puts all of DraStic's settings back to Aurora OS's. Saves, states and cheats stay. Press A twice.	将 DraStic 的全部设置恢复为 Aurora OS 默认值。存档、即时存档与金手指保留。按 A 两次。
+menu		Puts all of DraStic's settings back to Starlight's. Saves, states and cheats stay. Press A twice.	将 DraStic 的全部设置恢复为 Starlight 默认值。存档、即时存档与金手指保留。按 A 两次。
 menu		Aurora Front	Aurora Front
 menu		RetroArch	RetroArch
 menu		How RetroArch's games look and sound: a shader, a screen border, VSync and the audio latency.	RetroArch 游戏的画面与声音：着色器、屏幕边框、垂直同步与音频延迟。
@@ -2280,7 +2280,7 @@ menu		Whether Game Boy Color games get the colours of its screen, in the Gambatt
 menu		GBC only	仅 GBC
 menu		Softer colours, as a Game Boy Color's screen showed them.	较柔和的色彩，还原 Game Boy Color 实机屏幕观感。
 menu		The game's own colours: brighter and stronger.	游戏原始色彩：更明亮、饱和度更高。
-menu		Puts RetroArch's settings back to Aurora OS's. Saves, states and your account stay. Press A twice.	将 RetroArch 的设置恢复为 Aurora OS 默认值。存档、即时存档与账号保留。按 A 两次。
+menu		Puts RetroArch's settings back to Starlight's. Saves, states and your account stay. Press A twice.	将 RetroArch 的设置恢复为 Starlight 默认值。存档、即时存档与账号保留。按 A 两次。
 menu		The card on your network: file sharing on or off, its login and name and password, and SSH.	在局域网共享存储卡：文件共享开关、登录方式、名称密码以及 SSH。
 menu		A computer opens it as \\\\<address>\\banana.	电脑可通过 \\\\<address>\\banana 访问。
 menu		Covers, title screens, genres and years for your games: fetching them, and where they come from.	游戏的封面、标题画面、类型与年份：获取内容及来源设置。
@@ -2336,7 +2336,7 @@ menu		DS START	DS START
 menu		DS SELECT	DS SELECT
 menu		Nothing	无操作
 menu		In a DS game, in both emulators. Swap screens: as F + SELECT. Fast-forward: on, and off again. Blow on the mic: the game hears a blow while it is held, the microphone on or off. Save and load state: as F + R and F + L. F + a button and HOME keep their own (the Hotkeys page).	在两款 DS 模拟器的游戏中生效。交换屏幕：同 F + SELECT。快进：按一下开/关。吹气：按住时向游戏模拟吹气（无论麦克风开关）。保存/读取即时存档：同 F + R / F + L。F 组合键与 HOME 保持原有功能（见热键页）。
-menu		Puts L2, R2, L3 and R3 back to Aurora OS's, A, B, X and Y as printed. Press A twice.	将 L2、R2、L3 和 R3 恢复为 Aurora OS 默认，A、B、X、Y 恢复为机身印刷标示。按 A 两次。
+menu		Puts L2, R2, L3 and R3 back to Starlight's, A, B, X and Y as printed. Press A twice.	将 L2、R2、L3 和 R3 恢复为 Starlight 默认，A、B、X、Y 恢复为机身印刷标示。按 A 两次。
 menu		Other systems buttons	其他系统按键
 menu		This system's buttons: what L2, R2, L3 and R3 do alone in its games, and A/B and X/Y swapped or not.	本系统的按键设置：L2、R2、L3 和 R3 单独按下的功能，以及是否互换 A/B、X/Y。
 menu		Game's own	游戏原生按键
@@ -2357,11 +2357,11 @@ menu		for the developer options	以开启开发者选项
 menu		Twitch app's Client ID	Twitch 应用的 Client ID
 menu		Developer options hidden	开发者选项已隐藏
 menu		A seven times on System > About brings them back.	在「系统 > 关于」上连按 7 次 A 可重新显示。
-menu		L2, R2, L3 and R3 are Aurora OS's again.	L2、R2、L3 和 R3 已恢复为 Aurora OS 默认设置。
+menu		L2, R2, L3 and R3 are Starlight's again.	L2、R2、L3 和 R3 已恢复为 Starlight 默认设置。
 menu		{value} game	{value} 款游戏
 menu		{value} games	{value} 款游戏
 menu		Files	文件
-menu		Aurora OS	Aurora OS
+menu		Starlight	Starlight
 menu		Copy {extension}files to roms/{folder}	将 {extension} 文件复制到 roms/{folder}
 menu		its own choice: {choice}	其自身选项：{choice}
 menu		{from} wants to send {n}{n}	{from} 想要发送 {n}{n}
@@ -2398,7 +2398,7 @@ settings		VICE x64	VICE x64
 settings		ZX Spectrum	ZX Spectrum
 settings		Fuse	Fuse
 settings		{label} buttons	{label} 按键
-settings		Aurora OS {version}{slot} on the {model}.	Aurora OS {version}{slot} 运行于 {model}。
+settings		Starlight {version}{slot} on the {model}.	Starlight {version}{slot} 运行于 {model}。
 settings		(slot {slot})	（槽位 {slot}）
 settings		Battery {battery}%.	电量 {battery}%。
 settings		Card: {space}.	存储卡：{space}。
@@ -2561,8 +2561,8 @@ files		{value} A game's saves, play time and star in Favorites go by its file na
 files		The clipboard is empty.	剪贴板为空。
 files		New folder in	新建文件夹于
 files		A types the key, B deletes, X capitals, L symbols, Y a space, START makes the folder, SELECT cancels. Or tap the keys. Not in a name: \\ / : * ? " < > |.	A 输入字符，B 删除，X 切换大写，L 切换符号，Y 空格，START 创建文件夹，SELECT 取消。也可直接点按键盘。名称不能包含：\\ / : * ? " < > |。
-files		Not into banana/: it holds Aurora OS's own files (the settings, the servers, the jobs). Choose another folder.	不能放入 banana/：此目录存放系统自身文件（设置、服务器、任务）。请选择其他文件夹。
-files		Not into banana/: it holds Aurora OS's own files (the settings, the servers, the jobs).	不能放入 banana/：此目录存放系统自身文件（设置、服务器、任务）。
+files		Not into banana/: it holds Starlight's own files (the settings, the servers, the jobs). Choose another folder.	不能放入 banana/：此目录存放系统自身文件（设置、服务器、任务）。请选择其他文件夹。
+files		Not into banana/: it holds Starlight's own files (the settings, the servers, the jobs).	不能放入 banana/：此目录存放系统自身文件（设置、服务器、任务）。
 files		in {dir}	位于 {dir}
 files		into {dest}	到 {dest}
 files		Deleted	已删除

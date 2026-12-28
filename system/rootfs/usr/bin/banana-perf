@@ -28,7 +28,7 @@ cpu() {   # cpu <governor> <max kHz> [min kHz]
     echo $1 > $CPU/scaling_governor
 }
 gpu() { [ -n "$GPU" ] && echo $1 > $GPU/governor 2>/dev/null; }
-# Aurora OS: Settings > Sleep & power > Game speed: Fast puts every game's profile (not the menu's, not the DS's own
+# Starlight: Settings > Sleep & power > Game speed: Fast puts every game's profile (not the menu's, not the DS's own
 # governor) on "performance" (read with the shell's own read: no programs run)
 P=$1
 case $P in powersave|balanced|steady)

@@ -1,4 +1,4 @@
-// Aurora OS's own menu: which page is up and what the buttons do there, with nothing of the hardware in it, so it runs
+// Starlight's own menu: which page is up and what the buttons do there, with nothing of the hardware in it, so it runs
 // and is tested on any PC. screen.cpp puts the two canvases on the panels, buttons.cpp reads buttons and touch.
 #pragma once
 #include <memory>

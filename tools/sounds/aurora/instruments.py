@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Instruments and room for the Aurora OS music. Everything is synthesised; no samples."""
+"""Instruments and room for the Starlight music. Everything is synthesised; no samples."""
 import numpy as np, sys, os, subprocess, json, re
 from scipy.signal import lfilter, butter, sosfilt, fftconvolve
 from scipy.io import wavfile

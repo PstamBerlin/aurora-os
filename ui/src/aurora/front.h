@@ -1,4 +1,4 @@
-// What the menu (main.cpp) holds of Aurora OS's home screen: whether it's in front, its two canvases, and the finger.
+// What the menu (main.cpp) holds of Starlight's home screen: whether it's in front, its two canvases, and the finger.
 // The folder tile puts the old menu in front (everything that isn't a DS or 3DS game); B there comes back.
 #pragma once
 #include "home.h"

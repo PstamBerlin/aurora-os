@@ -1,4 +1,4 @@
-// What Aurora OS's menu asks of the system under it: the settings files, the small tools (volume, wifi, update), the
+// What Starlight's menu asks of the system under it: the settings files, the small tools (volume, wifi, update), the
 // backlights and how a game is started. Every path goes under `root` ("" on the handheld; a made-up tree in tests).
 #pragma once
 #include <map>

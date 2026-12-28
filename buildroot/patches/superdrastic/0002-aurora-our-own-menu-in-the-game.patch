@@ -1,4 +1,4 @@
-Aurora OS's own menu inside a game (tools/aurora-menus.py wrote this; the drawing is in ui/pause)
+Starlight's own menu inside a game (tools/aurora-menus.py wrote this; the drawing is in ui/pause)
 
 --- a/src/menu.c
 +++ b/src/menu.c
@@ -35,7 +35,7 @@ Aurora OS's own menu inside a game (tools/aurora-menus.py wrote this; the drawin
 -    C_DIMBG = 0x1a191f; C_DIMBORDER = 0x3a3540; C_EMPTY0 = 0x1a191f; C_EMPTY1 = 0x24222a; C_NOPIC = 0x38333b;
 -    C_BARSEL = 0x17161c; C_BAROFFSEL = 0xc9921f;
 -}
-+#include "aurora_look.h"   /* Aurora OS: its colours */
++#include "aurora_look.h"   /* Starlight: its colours */
 +#define AURORA_SD
  
  /* ---------- drawing: XRGB8888 canvases in ordinary memory, copied to the panel's buffer when done ---------- */
@@ -526,7 +526,7 @@ Aurora OS's own menu inside a game (tools/aurora-menus.py wrote this; the drawin
 -    else if (scr == SC_QUIT_NOSAVE)
 -        dialog(c, "Quit without saving?", "Anything since your last save will be lost.", "Cancel", "Quit", 1);
 -}
-+#include "aurora_pause.h"   /* Aurora OS: every page */
++#include "aurora_pause.h"   /* Starlight: every page */
  
  static void show(int i) {
      uint32_t *px; int pitch, w, h;

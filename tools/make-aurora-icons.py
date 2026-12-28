@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Aurora OS: the theme's icons in Aurora's own style, drawn with headless Chrome (no Pillow needed).
+# Starlight: the theme's icons in Aurora's own style, drawn with headless Chrome (no Pillow needed).
 # The shapes and system colours are Plaza's (tools/plaza-theme/make.py: our own menu shapes, and RetroArch's system
 # shapes in tools/plaza-theme/ra, libretro/retroarch-assets, CC BY 4.0); the tiles and their finish are Aurora's.
 #
@@ -19,7 +19,7 @@ part = src[src.index("# a system's colour on its tile"):src.index("def rgb(")]
 ns = {"math": math}
 exec(part, ns)
 COLOURS, OURS = ns["COLOURS"], ns["OURS"]
-# Aurora OS's own tile: Peter's Games, his H3 hexagon with a P, in his blue
+# Starlight's own tile: Peter's Games, his H3 hexagon with a P, in his blue
 COLOURS["petersgames"] = "#3a4de0"
 OURS["petersgames"] = ('<path fill-rule="evenodd" d="M32 2 L58 17 L58 47 L32 62 L6 47 L6 17 Z M32 7.5 L53.2 19.8 L53.2 44.2 L32 56.5 L10.8 44.2 L10.8 19.8 Z"/>'
                        '<path fill-rule="evenodd" d="M24 18 H35 A9.5 9.5 0 0 1 35 37 H30 V46 H24 Z M30 23.5 V31.5 H35 A4 4 0 0 0 35 23.5 Z"/>')
@@ -138,7 +138,7 @@ h1{{font-size:24px;margin:0 0 4px}} .lead{{color:#b9b0d9;margin:0 0 18px}}
 h2{{font-size:17px;margin:8px 0}} p{{color:#c9c1e6;font-size:13.5px;margin:10px 0 0}}
 .scr{{border-radius:10px;padding:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 10px;justify-items:center}}
 .i{{width:74px;height:74px;border-radius:22px}} .i.sel{{outline:3px solid #ffd86b;outline-offset:3px;box-shadow:0 0 18px #ffd86b80}}
-</style></head><body><h1>Aurora OS icons: pick a style</h1>
+</style></head><body><h1>Starlight icons: pick a style</h1>
 <p class='lead'>The same 12 icons three ways, on the real Aurora background (yellow frame = selected). Pick a letter, or mix.</p>
 <div class='row'>{cards}</div></body></html>""")
 

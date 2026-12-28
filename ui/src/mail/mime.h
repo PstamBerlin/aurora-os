@@ -1,4 +1,4 @@
-// Aurora OS's Mail: a mail as it comes from the server (RFC 5322 with MIME parts) read into what is shown, and a
+// Starlight's Mail: a mail as it comes from the server (RFC 5322 with MIME parts) read into what is shown, and a
 // mail to send written the same way. No network here: aurora-mail (main.cpp) fetches and sends, tests feed it text.
 #pragma once
 #include <string>

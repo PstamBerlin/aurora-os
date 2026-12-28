@@ -17,7 +17,7 @@ done
 # a card file it can't read is left out, and said so in this log)
 /usr/libexec/banana/systems-merge 2>> $LOG
 [ -s /run/banana/systems.conf ] && export BANANA_SYSTEMS=/run/banana/systems.conf
-# Aurora OS's own menu (aurora-menu). BananaOS's (banana-ui) is only the spare: for this boot, when ours ends badly twice
+# Starlight's own menu (aurora-menu). BananaOS's (banana-ui) is only the spare: for this boot, when ours ends badly twice
 # or twice in a row no button or touch reached it (a black screen, the power held down: its first press takes the count
 # in menu.running away); or when the card has an empty file banana/old-menu, for a setting ours hasn't got yet.
 # (AURORA_ROOT: tests)

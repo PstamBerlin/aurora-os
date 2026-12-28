@@ -1,4 +1,4 @@
-// Aurora OS's own program around an emulator: the emulator itself is a libretro core, a library that makes one picture
+// Starlight's own program around an emulator: the emulator itself is a libretro core, a library that makes one picture
 // and a little sound each time it is asked to. This loads it, answers its questions and hands it the buttons.
 #pragma once
 #include <cstdint>

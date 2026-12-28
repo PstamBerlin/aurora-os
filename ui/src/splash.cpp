@@ -61,7 +61,7 @@ namespace banana
 		if (b.empty()) return false;
 		w = b.w; h = b.h;
 		a.resize((size_t)w * h);
-		for (size_t i = 0; i < a.size(); i++) a[i] = b.px[i * 4];		// Aurora OS: the coverage, for soft edges
+		for (size_t i = 0; i < a.size(); i++) a[i] = b.px[i * 4];		// Starlight: the coverage, for soft edges
 		letters.clear();
 		bool prev = false;
 		for (int x = 0; x < w; x++)
@@ -78,7 +78,7 @@ namespace banana
 	{
 		W = w; H = h; s = h / 480.0f;
 		light = variant == "light";
-		// Aurora OS: the logo, the word and LOADING are drawn smooth at the panel's resolution (tools/make-aurora-splash.py),
+		// Starlight: the logo, the word and LOADING are drawn smooth at the panel's resolution (tools/make-aurora-splash.py),
 		// one picture pixel to one panel pixel, not pixel art scaled up
 		K = KW = KL = 1;
 		(void)banana;
@@ -155,22 +155,22 @@ namespace banana
 	}
 
 	// BANANAOS's first shown letters, the last of them lastDy device px lower (popping in, or about to go); BANANA in
-	// two banana tones, OS in white, and a shadow, as the status bar's logo (tools/make-logo.py)
+	// two tones and a shadow, as the status bar's logo (tools/make-logo.py)
 	void Splash::drawWord(uint32_t* d, int shown, int lastDy) const
 	{
 		int n = (int)word.letters.size();
-		const int white = 2;		// the last two letters, OS
+		const int accent = 5;		// the last five letters, LIGHT
 		shown = std::min(shown, n);
 		int x = (W - word.w * KW) / 2, y = X(WORD_Y);
-		int sh = std::max(2, X(2));		// Aurora OS: the soft shadow, 2 CSS px down and right
+		int sh = std::max(2, X(2));		// Starlight: the soft shadow, 2 CSS px down and right
 		for (int i = 0; i < shown; i++)
 		{
 			int c0 = word.letters[i], c1 = i + 1 < n ? word.letters[i + 1] : word.w;
 			int dy = i == shown - 1 ? lastDy : 0;
 			drawMask(d, word, KW, x + sh, y + sh, 0x99000000u, c0, c1, dy);
 			// light over the top rows, darker below
-			// Aurora OS: AURORA white, OS in the accent (butter yellow by default)
-			drawMask(d, word, KW, x, y, i >= n - white ? rnds::tintAccent(0xffffd86bu) : 0xfff3efffu, c0, c1, dy);
+			// STAR white, LIGHT in the accent (butter yellow by default)
+			drawMask(d, word, KW, x, y, i >= n - accent ? rnds::tintAccent(0xffffd86bu) : 0xfff3efffu, c0, c1, dy);
 		}
 	}
 

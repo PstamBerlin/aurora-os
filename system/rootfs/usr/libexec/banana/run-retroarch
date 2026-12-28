@@ -146,7 +146,7 @@ if [ ! -f $M ]; then
     grep -q '^mupen64plus-ThreadedRenderer = ' $O 2>/dev/null && sed -i 's|^mupen64plus-ThreadedRenderer = .*|mupen64plus-ThreadedRenderer = "True"|' $O || echo 'mupen64plus-ThreadedRenderer = "True"' >> $O
     touch $M
 fi
-# RetroArch's menu in Aurora OS's look: the theme follows the look chosen in Settings; that RetroArch uses it is set
+# RetroArch's menu in Starlight's look: the theme follows the look chosen in Settings; that RetroArch uses it is set
 # once (another theme chosen in RetroArch's menu afterwards is kept)
 /usr/libexec/banana/aurora-colours retroarch /data/retroarch/aurora-theme.cfg
 M=/data/retroarch/.aurora-theme-1

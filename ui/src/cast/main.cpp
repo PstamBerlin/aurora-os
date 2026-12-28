@@ -1,4 +1,4 @@
-// Aurora OS's "Show on TV" (on trial): the top screen as a web page on the home network. The console has no video
+// Starlight's "Show on TV" (on trial): the top screen as a web page on the home network. The console has no video
 // output, so a TV (or a computer) opens http://<the console>:8585 in its browser; the page fetches one picture after
 // another. Picture only, no sound. A picture is taken only when a browser asks, so it costs nothing unwatched.
 // Anyone on the same network can open it while it is on, which is why it is off after every start of the console.
@@ -271,7 +271,7 @@ static std::string jpeg(const std::vector<uint8_t>& rgb)
 }
 
 static const char PAGE[] =
-	"<!doctype html><meta charset=utf-8><title>Aurora OS on TV</title>"
+	"<!doctype html><meta charset=utf-8><title>Starlight on TV</title>"
 	"<style>html,body{margin:0;height:100%;background:#000;color:#ccc;font:20px sans-serif}"
 	"img{width:100%;height:100%;object-fit:contain}p{position:fixed;left:16px;bottom:8px}</style>"
 	"<img id=i alt=''><p id=t>Waiting for the console...</p>"

@@ -50,7 +50,7 @@ VERSION=${BANANA_VERSION:-$(cat /etc/banana/version 2>/dev/null)}
 STATUS=$RUN/update-status
 UPDATES=$DATA/updates
 REPOS=${BANANA_UPDATE_REPOS:-https://api.github.com/repos}
-# Aurora OS: its own releases, so an update never puts BananaOS back over it
+# Starlight: its own releases, so an update never puts BananaOS back over it
 FEED=${BANANA_UPDATE_FEED:-$REPOS/PstamBerlin/aurora-os/releases?per_page=10}
 CHECK=$UPDATES/.check
 BETA_FEED=${BANANA_UPDATE_BETA_FEED:-https://bananaos-cfw.dev/beta/releases.json}
@@ -190,7 +190,7 @@ other_banana_card() {
 }
 one_card() {
     _o=$(other_banana_card) || return 0
-    fail "another Aurora OS card is in the handheld ($_o): take it out, restart and try again"
+    fail "another Starlight card is in the handheld ($_o): take it out, restart and try again"
 }
 # one apply or switch at a time (Settings starts them; a second one over SSH, or a press that got through twice): a
 # second apply emptied the first one's unpacked package under it and wrote the same slot. The one that has to go says

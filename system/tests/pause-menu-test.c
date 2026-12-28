@@ -1,4 +1,4 @@
-/* Aurora OS's menu inside a game (ui/pause), in the emulator's own menu.c: every page on a pretend console, drawn at both
+/* Starlight's menu inside a game (ui/pause), in the emulator's own menu.c: every page on a pretend console, drawn at both
  * consoles' sizes in every look; pictures of them when a folder is given. pause-menu-test.sh builds and runs it; MENU is
  * the emulator's menu.c with our patch, AURORA_IS which one (1 SuperDrastic, 2 BananaDS, 3 BananaFront). */
 #define _GNU_SOURCE

@@ -1,4 +1,4 @@
-// Aurora OS's menu: the Wi-Fi page (the networks around, and a keyboard for the password), Files (the card: open,
+// Starlight's menu: the Wi-Fi page (the networks around, and a keyboard for the password), Files (the card: open,
 // copy, move, delete) and the page of consoles. Each draws its two screens and takes the buttons and the touch, in 640x480 units.
 #pragma once
 #include <map>

@@ -1,4 +1,4 @@
-// aurora-mail: Aurora OS's Mail talks to the mail servers through this (IMAP to read, SMTP to send, both with TLS;
+// aurora-mail: Starlight's Mail talks to the mail servers through this (IMAP to read, SMTP to send, both with TLS;
 // libcurl). The menu's Mail page starts it for each thing and reads what it prints: the menu itself never holds a
 // connection, and the password is here only.
 //   aurora-mail status              "account=<address>" or "account="
@@ -300,7 +300,7 @@ int login()
 	const std::string path = dir() + "/mail.conf", tmp = path + ".new";
 	{
 		std::ofstream f(tmp, std::ios::trunc);
-		f << "# Aurora OS's Mail: the account. The password is kept sealed: it opens on this handheld only.\n"
+		f << "# Starlight's Mail: the account. The password is kept sealed: it opens on this handheld only.\n"
 			<< "address = " << a.address << "\nimap = " << a.imap << "\nsmtp = " << a.smtp << "\npassword = " << a.sealed << "\n";
 		if (!f) return fail("The account couldn't be written to the card");
 	}

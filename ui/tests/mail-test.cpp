@@ -1,4 +1,4 @@
-// Aurora OS's Mail: mails as servers send them, read (src/mail/mime.cpp), and a mail to send, written.
+// Starlight's Mail: mails as servers send them, read (src/mail/mime.cpp), and a mail to send, written.
 //   mail-test
 #include "../src/mail/mime.h"
 #include <cstdio>

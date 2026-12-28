@@ -75,10 +75,10 @@ key s; sleep 1; shot first-settings; key backspace; sleep 0.5
 shutdown_from_settings first
 add_game() {    # a DS game and a GBA one, so both launchers run (DraStic's and RetroArch's); SSH for measuring
     enable_ssh
-    # these steps drive the menu behind Aurora OS's home screen (its own test: ui/tests/aurora-home-test.cpp)
+    # these steps drive the menu behind Starlight's home screen (its own test: ui/tests/aurora-home-test.cpp)
     echo "aurora_home = off" >> "$DATA/banana/settings.conf"
     mkdir -p "$DATA/roms/nds" "$DATA/roms/gba"
-    # Aurora OS has no DraStic: BananaDS quits at once on an empty file, so the DS game is the 2D test ROM, which keeps
+    # Starlight has no DraStic: BananaDS quits at once on an empty file, so the DS game is the 2D test ROM, which keeps
     # running until the TERM below (tools/test-roms, as phase 2b)
     cp "$(dirname "$0")/test-roms/ds2dtest.nds" "$DATA/roms/nds/Boot Test.nds"
     head -c 65536 /dev/zero > "$DATA/roms/gba/Boot Test Advance.gba"

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Aurora OS's look for the emulators that have a menu of their own we can only colour: RetroArch's and PPSSPP's.
+# Starlight's look for the emulators that have a menu of their own we can only colour: RetroArch's and PPSSPP's.
 #   aurora-colours retroarch <file>     a theme for RetroArch's menu
 #   aurora-colours ppsspp <file>        a theme named Aurora for PPSSPP
 # The look is settings.conf's aurora_look. The colours are the home screen's (ui/src/aurora/look.h; the test compares

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Aurora OS's Mail: aurora-mail against a pretend mail server on this machine (mail-server.py): logging in with a
+# Starlight's Mail: aurora-mail against a pretend mail server on this machine (mail-server.py): logging in with a
 # wrong and a right password, the inbox, a mail with a picture, an HTML mail, sending, and that the password is never
 # written as it is.
 #   mail-test.sh <aurora-mail> [work dir]

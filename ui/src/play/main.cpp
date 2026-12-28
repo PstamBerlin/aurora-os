@@ -1,4 +1,4 @@
-// aurora-play: a game in an emulator's libretro core on the console's two screens, with Aurora OS's own menu over it.
+// aurora-play: a game in an emulator's libretro core on the console's two screens, with Starlight's own menu over it.
 // The program around the emulator is all ours; the emulator is the core's (for 3DS games Azahar, tools/azahar).
 //   aurora-play [--data folder] [--saves folder] [--set option=value]... core.so game
 // For a test on a PC, with no screens and no buttons (needs EGL): --bare 1024x768 --pictures folder --do "..." (below)

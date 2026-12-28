@@ -61,9 +61,9 @@ menu		The BANANA partition needs exFAT	La partición BANANA necesita exFAT
 menu		Y on a game adds it here	Y en un juego lo añade aquí
 menu		Copy {.ext} files to roms/{folder}	Copia archivos {.ext} a roms/{folder}
 menu		Battery nearly empty: {percent}%	Batería casi vacía: {percent}%
-menu		Save your game now. At {percent} Aurora OS closes it and shuts down.	Guarda tu partida ahora. Al llegar a {percent} Aurora OS la cierra y se apaga.
+menu		Save your game now. At {percent} Starlight closes it and shuts down.	Guarda tu partida ahora. Al llegar a {percent} Starlight la cierra y se apaga.
 menu		Battery low: {percent}%	Batería baja: {percent}%
-menu		Plug in the charger soon. At {percent} Aurora OS closes the game and shuts down.	Conecta el cargador pronto. Al llegar a {percent} Aurora OS cierra el juego y se apaga.
+menu		Plug in the charger soon. At {percent} Starlight closes the game and shuts down.	Conecta el cargador pronto. Al llegar a {percent} Starlight cierra el juego y se apaga.
 menu		Time to find the charger.	Hora de buscar el cargador.
 menu		banana-perf {value}	banana-perf {value}
 menu		Brightness	Brillo
@@ -177,7 +177,7 @@ settings		Which emulator plays DS games. X on a game picks one for that game onl
 settings		SuperDrastic	SuperDrastic
 settings		Aurora DS	Aurora DS
 settings		DraStic: the fastest. Its own settings are on its page below.	DraStic: el más rápido. Sus ajustes están en su página, más abajo.
-settings		Aurora OS's own, built on melonDS: the most accurate. Its own settings are on its page below.	El propio de Aurora OS, basado en melonDS: el más preciso. Sus ajustes están en su página, más abajo.
+settings		Starlight's own, built on melonDS: the most accurate. Its own settings are on its page below.	El propio de Starlight, basado en melonDS: el más preciso. Sus ajustes están en su página, más abajo.
 settings		Quick resume	Reanudar rápido
 settings		What quitting a game does.	Qué pasa al salir de un juego.
 settings		Quitting ends the game. Next time it starts from its title screen.	Salir termina el juego. La próxima vez empieza desde su pantalla de título.
@@ -328,7 +328,7 @@ settings		%.1f GB free of %.1f GB	%.1f GB libres de %.1f GB
 settings		Connected	Conectado
 settings		Not connected	Sin conexión
 settings		Connected: {address}	Conectado: {address}
-settings		Aurora OS {version} (slot {slot}) on the {handheld}.	Aurora OS {version} (ranura {slot}) en el {handheld}.
+settings		Starlight {version} (slot {slot}) on the {handheld}.	Starlight {version} (ranura {slot}) en el {handheld}.
 settings		handheld	handheld
 settings		dev	dev
 settings		Battery {percent}%.	Batería {percent}%.
@@ -340,7 +340,7 @@ settings		Choose a group	Elige un grupo
 settings		Close	Cerrar
 settings		Open	Abrir
 settings		Wi-Fi: {status}. Network, below, joins one; networks can also be written in banana/wifi.conf on a computer (see banana/README.txt).	Wi-Fi: {status}. Red, abajo, se une a una; las redes también se pueden escribir en banana/wifi.conf en un ordenador (ver banana/README.txt).
-settings		For working on Aurora OS itself: ssh root@{address}, with the public keys in banana/ssh/authorized_keys on the card (no passwords). Files: sftp and scp too, or File sharing.	Para trabajar en Aurora OS: ssh root@{address}, con las claves públicas en banana/ssh/authorized_keys de la tarjeta (sin contraseñas). Archivos: también sftp y scp, o Compartir archivos.
+settings		For working on Starlight itself: ssh root@{address}, with the public keys in banana/ssh/authorized_keys on the card (no passwords). Files: sftp and scp too, or File sharing.	Para trabajar en Starlight: ssh root@{address}, con las claves públicas en banana/ssh/authorized_keys de la tarjeta (sin contraseñas). Archivos: también sftp y scp, o Compartir archivos.
 settings		<address>	<address>
 settings		(Not connected to Wi-Fi now.)	(Ahora no hay conexión a Wi-Fi.)
 settings		Fetching covers and title screens. The menu shows them as they come, and it carries on if you leave this screen.	Buscando portadas y pantallas de título. El menú las muestra al llegar, y sigue si sales de esta pantalla.
@@ -392,7 +392,7 @@ settings		The update wasn't applied: {reason}. This version is untouched.	No se 
 settings		No update packages found. Put a banana-{board}-<version>.update.tar from a release in banana/updates on the card (File sharing can copy it over Wi-Fi), then come back here.	No hay paquetes de actualización. Pon un banana-{board}-<version>.update.tar de una release en banana/updates de la tarjeta (Compartir archivos puede copiarlo por Wi-Fi) y vuelve aquí.
 settings		Update packages	Paquetes de actualización
 settings		{n} package	{n} paquete
-settings		Aurora OS {version}	Aurora OS {version}
+settings		Starlight {version}	Starlight {version}
 settings		for both handhelds	para ambas consolas
 settings		for the {handheld}	para el {handheld}
 settings		not for this handheld	no es para esta consola
@@ -404,7 +404,7 @@ settings		Left out	Excluidas
 settings		Test versions count. Every release so far is one.	Cuentan las versiones de prueba. Todas las publicadas hasta ahora lo son.
 settings		Only stable versions.	Solo versiones estables.
 settings		Update check	Comprobar actualizaciones
-settings		When Aurora OS looks for a new version. Nothing downloads without you.	Cuándo busca Aurora OS una versión nueva. Nada se descarga sin ti.
+settings		When Starlight looks for a new version. Nothing downloads without you.	Cuándo busca Starlight una versión nueva. Nada se descarga sin ti.
 settings		When asked	Al pedirlo
 settings		Daily	Diario
 settings		Only when you choose Check for updates.	Solo cuando eliges Comprobar actualizaciones.
@@ -414,12 +414,12 @@ settings		{version} available	{version} disponible
 settings		Checking for updates...	Buscando actualizaciones...
 settings		Checking the download...	Comprobando la descarga...
 settings		{p}% · {done} of {total} MB	{p}% · {done} de {total} MB
-settings		Downloading Aurora OS {version}	Descargando Aurora OS {version}
+settings		Downloading Starlight {version}	Descargando Starlight {version}
 settings		Downloaded	Descargado
-settings		Install Aurora OS {version}	Instalar Aurora OS {version}
+settings		Install Starlight {version}	Instalar Starlight {version}
 settings		Install	Instalar
 settings		Resume: {done} of {total} MB	Reanudar: {done} de {total} MB
-settings		Download Aurora OS {version}	Descargar Aurora OS {version}
+settings		Download Starlight {version}	Descargar Starlight {version}
 settings		Download	Descargar
 settings		Check for updates	Comprobar actualizaciones
 settings		Check	Comprobar
@@ -1047,7 +1047,7 @@ settings		Even quiet sounds get through.	Pasan hasta los sonidos suaves.
 settings		Only loud sounds get through.	Solo pasan los sonidos fuertes.
 settings		Everything the microphone hears, the speaker's sound too.	Todo lo que oye el micrófono, también el sonido del altavoz.
 settings		Reset Aurora DS	Restablecer Aurora DS
-settings		Restores Aurora DS's settings. Saves, states and game clocks stay. Press A twice.	Los ajustes de Aurora DS vuelven a los de Aurora OS. Partidas, estados de guardado y el reloj de cada juego se quedan. Pulsa A dos veces.
+settings		Restores Aurora DS's settings. Saves, states and game clocks stay. Press A twice.	Los ajustes de Aurora DS vuelven a los de Starlight. Partidas, estados de guardado y el reloj de cada juego se quedan. Pulsa A dos veces.
 settings		Twice the DS's size: sharper 3D, at full speed.	El doble del tamaño del DS: 3D más nítido, a velocidad completa.
 settings		Threaded 3D	3D en hilo
 settings		How the DS's 3D is drawn alongside the game.	Cómo se dibuja el 3D del DS junto al juego.
@@ -1059,7 +1059,7 @@ settings		The buttons that do something in SuperDrastic's games.	Los botones que
 settings		Reset buttons	Restablecer botones
 settings		Puts DraStic's buttons back as printed, F opening its menu. Press A twice.	Devuelve los botones de DraStic a como están impresos, con F abriendo su menú. Pulsa A dos veces.
 settings		Reset DraStic	Restablecer DraStic
-settings		Restores DraStic's settings. Saves, states and cheats stay. Press A twice.	Devuelve todos los ajustes de DraStic a los de Aurora OS. Partidas, estados y trucos se quedan. Pulsa A dos veces.
+settings		Restores DraStic's settings. Saves, states and cheats stay. Press A twice.	Devuelve todos los ajustes de DraStic a los de Starlight. Partidas, estados y trucos se quedan. Pulsa A dos veces.
 settings		Softcore	Softcore
 settings		Hardcore	Hardcore
 settings		Save states, rewind and cheats still work.	Los estados de guardado, rebobinar y los trucos siguen funcionando.
@@ -1090,7 +1090,7 @@ settings		Sharp pixels at a whole multiple, black around it.	Píxeles nítidos a
 settings		The emulator for GBA games. gpSP: the fastest. mGBA: the most accurate, and the one RetroAchievements accepts for hardcore. Cores downloaded with RetroArch's Core Downloader (its Online Updater) are listed here too.	El emulador de juegos GBA. gpSP: el más rápido. mGBA: el más preciso, y el que RetroAchievements acepta para hardcore. Los núcleos bajados con Core Downloader de RetroArch (su Online Updater) también aparecen aquí.
 settings		RetroArch hotkeys	Atajos de RetroArch
 settings		Reset RetroArch	Restablecer RetroArch
-settings		Restores RetroArch's settings. Saves, states and your account stay. Press A twice.	Devuelve los ajustes de RetroArch a los de Aurora OS. Partidas, estados y tu cuenta se quedan. Pulsa A dos veces.
+settings		Restores RetroArch's settings. Saves, states and your account stay. Press A twice.	Devuelve los ajustes de RetroArch a los de Starlight. Partidas, estados y tu cuenta se quedan. Pulsa A dos veces.
 settings		Bluetooth devices	Dispositivos Bluetooth
 settings		The devices paired and around. A pairs, connects or disconnects one.	Los dispositivos emparejados y los de alrededor. A empareja, conecta o desconecta uno.
 settings		Bluetooth audio	Audio Bluetooth
@@ -1134,10 +1134,10 @@ settings		This theme sets its own accent colour. Pick Dark, Light or a theme wit
 settings		Name	Nombre
 settings		The DS's name	El nombre del DS
 settings		10 characters at most	Máximo 10 caracteres
-settings		DraStic's buttons are Aurora OS's again.	Los botones de DraStic vuelven a ser los de Aurora OS.
-settings		Back to Aurora OS's settings.	De vuelta a los ajustes de Aurora OS.
+settings		DraStic's buttons are Starlight's again.	Los botones de DraStic vuelven a ser los de Starlight.
+settings		Back to Starlight's settings.	De vuelta a los ajustes de Starlight.
 settings		Couldn't reset: the card may be read-only.	No se pudo restablecer: la tarjeta puede estar de solo lectura.
-settings		RetroArch is back to Aurora OS's settings. The old ones are in {out} on the card.	RetroArch vuelve a los ajustes de Aurora OS. Los antiguos están en {out} de la tarjeta.
+settings		RetroArch is back to Starlight's settings. The old ones are in {out} on the card.	RetroArch vuelve a los ajustes de Starlight. Los antiguos están en {out} de la tarjeta.
 settings		RetroArch couldn't be reset.	No se pudo restablecer RetroArch.
 settings		Emulator settings reset	Ajustes de emulador restablecidos
 settings		System settings reset	Ajustes del sistema restablecidos
@@ -1223,7 +1223,7 @@ settings		This game's shader	Shader de este juego
 settings		This game's 3D	3D de este juego
 settings		This game's microphone	Micrófono de este juego
 settings		This game's box art	Carátula de este juego
-settings		SuperDrastic: DraStic onto both panels, the fastest. Aurora DS: Aurora OS's own emulator (melonDS's core), the most accurate. The choice is for this game only; the others follow Settings > Nintendo DS > Emulator.	SuperDrastic: DraStic en ambas pantallas, el más rápido. Aurora DS: el emulador propio de Aurora OS (núcleo de melonDS), el más preciso. La elección es solo para este juego; los demás siguen Ajustes > Nintendo DS > Emulador.
+settings		SuperDrastic: DraStic onto both panels, the fastest. Aurora DS: Starlight's own emulator (melonDS's core), the most accurate. The choice is for this game only; the others follow Settings > Nintendo DS > Emulator.	SuperDrastic: DraStic en ambas pantallas, el más rápido. Aurora DS: el emulador propio de Starlight (núcleo de melonDS), el más preciso. La elección es solo para este juego; los demás siguen Ajustes > Nintendo DS > Emulador.
 settings		How loud a word or a blow must be to reach this game, in either emulator: High hears a quiet voice, Low only a loud one, Off none. For a game that needs the microphone (Nintendogs) or one it bothers.	Qué tan fuerte debe ser una palabra o un soplo para llegar a este juego, en cualquiera de los emuladores: Alto oye una voz baja, Bajo solo una fuerte, Apagado ninguna. Para un juego que necesita el micrófono (Nintendogs) o uno al que molesta.
 settings		Aurora DS only. How fast the DS's own CPU runs for this game, over Settings' and its Timing's. Faster stops a game's own slowdown in busy places (Origin HeartGold's towns). Above 67 MHz isn't a DS's speed: if this game hangs or goes wrong, set it back.	Solo Aurora DS. Qué tan rápido va la CPU propia del DS en este juego, por encima de la de Ajustes y su Temporización. Más rápido evita que un juego se ralentice en lugares concurridos (los pueblos de Origin HeartGold). Por encima de 67 MHz no es la velocidad de un DS: si este juego se cuelga o falla, regrésala.
 settings		The name the menu shows for this game. A types it; an empty one goes back to the scraped name. Kept in banana/game-titles.tsv, which scraping the box art again leaves alone.	El nombre que el menú muestra para este juego. A lo escribe; uno vacío vuelve al nombre del scrape. Se guarda en banana/game-titles.tsv, que scrapear la carátula de nuevo no toca.
@@ -1328,8 +1328,8 @@ settings		Game page > Achievements	Página del juego > Logros
 settings		wrong password	contraseña incorrecta
 settings		no answer	sin respuesta
 settings		{n} old packages removed from banana/updates.	{n} paquetes antiguos quitados de banana/updates.
-settings		Aurora OS {count}'s package deleted from banana/updates.	Paquete de Aurora OS {count} borrado de banana/updates.
-settings		Aurora OS {count}'s package couldn't be deleted.	No se pudo borrar el paquete de Aurora OS {count}.
+settings		Starlight {count}'s package deleted from banana/updates.	Paquete de Starlight {count} borrado de banana/updates.
+settings		Starlight {count}'s package couldn't be deleted.	No se pudo borrar el paquete de Starlight {count}.
 settings		Pairing code for	Código de emparejamiento de
 settings		No Romhost answered. Server address	Ningún Romhost respondió. Dirección del servidor
 settings		Romhost or RomM	Romhost o RomM
@@ -1583,7 +1583,7 @@ settings		Send files	Enviar archivos
 settings		Sending	Enviando
 settings		About Bshare	Acerca de Bshare
 settings		This folder	Esta carpeta
-settings		Bshare works with LocalSend, the free and open-source app by Tien Do Nam and its contributors (localsend.org). It is Aurora OS's own small version of LocalSend's open protocol: get LocalSend on your phone or computer, on the same Wi-Fi.	Bshare funciona con LocalSend, la app libre y de código abierto de Tien Do Nam y sus colaboradores (localsend.org). Es la versión pequeña de Aurora OS del protocolo abierto de LocalSend: pon LocalSend en tu teléfono o computadora, en el mismo Wi-Fi.
+settings		Bshare works with LocalSend, the free and open-source app by Tien Do Nam and its contributors (localsend.org). It is Starlight's own small version of LocalSend's open protocol: get LocalSend on your phone or computer, on the same Wi-Fi.	Bshare funciona con LocalSend, la app libre y de código abierto de Tien Do Nam y sus colaboradores (localsend.org). Es la versión pequeña de Starlight del protocolo abierto de LocalSend: pon LocalSend en tu teléfono o computadora, en el mismo Wi-Fi.
 settings		Looking... Open LocalSend on the other device.	Buscando... Abre LocalSend en el otro dispositivo.
 settings		An empty folder.	Una carpeta vacía.
 settings		Games go into their system's folder, everything else into banana/received.	Los juegos van a la carpeta de su sistema; todo lo demás a banana/received.
@@ -1601,7 +1601,7 @@ menu		Nothing was sent.	No se envió nada.
 menu		{value} game	{value} juego
 menu		{value} games	{value} juegos
 menu		Files	Archivos
-menu		Aurora OS	Aurora OS
+menu		Starlight	Starlight
 menu		Battery	Batería
 menu		Settings	Ajustes
 menu		Copy {extension}files to roms/{folder}	Copia archivos {extension}a roms/{folder}
@@ -1854,7 +1854,7 @@ systems		Commodore	Commodore
 systems		ZX Spectrum	ZX Spectrum
 systems		Sinclair	Sinclair
 systems		Bshare	Bshare
-systems		Aurora OS	Aurora OS
+systems		Starlight	Starlight
 systems		Files	Archivos
 settings		START	START
 settings		SELECT	SELECT
@@ -1909,7 +1909,7 @@ settings		Share the card on your network: on or off, login, password and SSH.	La
 settings		Off: the radio unpowered, saving battery.	Apagado: la radio sin energía, ahorrando batería.
 settings		On. Bluetooth devices, below, pairs them.	Encendido. Dispositivos Bluetooth, más abajo, los empareja.
 settings		Updates	Actualizaciones
-settings		New versions of Aurora OS: checking, installing, and going back.	Versiones nuevas de Aurora OS: buscarlas, instalarlas y volver atrás.
+settings		New versions of Starlight: checking, installing, and going back.	Versiones nuevas de Starlight: buscarlas, instalarlas y volver atrás.
 settings		Covers, title screens, genres and years: fetch them and pick their source.	Portadas, pantallas de título, géneros y años de tus juegos: obtenerlos, y de dónde vienen.
 settings		Developer options	Opciones de desarrollador
 settings		Tools for tracking down problems, such as a recording of what the handheld does.	Herramientas para encontrar qué salió mal: una grabación de todo lo que hace la consola, en la tarjeta.
@@ -1951,7 +1951,7 @@ settings		Swap A/B and X/Y	Intercambiar A/B y X/Y
 settings		Swaps the face buttons in both DS emulators, for hands used to the other layout.	Intercambia los botones frontales en ambos emuladores de DS, para manos acostumbradas a la otra distribución.
 settings		The buttons as printed.	Los botones como están impresos.
 settings		A presses B, B presses A, X presses Y, Y presses X.	A pulsa B, B pulsa A, X pulsa Y, Y pulsa X.
-settings		L2, R2, L3 and R3 back to Aurora OS's, A, B, X and Y as printed. Press A twice.	Devuelve L2, R2, L3 y R3 a los de Aurora OS, y A, B, X e Y como están impresos. Pulsa A dos veces.
+settings		L2, R2, L3 and R3 back to Starlight's, A, B, X and Y as printed. Press A twice.	Devuelve L2, R2, L3 y R3 a los de Starlight, y A, B, X e Y como están impresos. Pulsa A dos veces.
 settings		Other systems buttons	Botones de otros sistemas
 settings		This system's buttons: what L2, R2, L3 and R3 do alone in its games, and A/B and X/Y swapped or not.	Los botones de este sistema: lo que hacen L2, R2, L3 y R3 solos en sus juegos, y A/B y X/Y intercambiados o no.
 settings		Game's own	Propio del juego
@@ -1977,7 +1977,7 @@ settings		Check certificate	Comprobar certificado
 settings		Whether an https server's certificate is checked.	Si se comprueba el certificado de un servidor https.
 settings		Checked, as a browser does.	Se comprueba, como hace un navegador.
 settings		Not checked: for a server with its own certificate. Only on a network you trust.	Sin comprobar: para un servidor con certificado propio. Solo en una red de confianza.
-settings		Aurora OS {version}{slot} on the {model}.	Aurora OS {version}{slot} en el {model}.
+settings		Starlight {version}{slot} on the {model}.	Starlight {version}{slot} en el {model}.
 settings		(slot {slot})	(ranura {slot})
 settings		Battery {battery}%.	Batería {battery}%.
 settings		Card: {space}.	Tarjeta: {space}.
@@ -1987,7 +1987,7 @@ settings		{aboutTaps} more	{aboutTaps} más
 settings		for the developer options	para las opciones de desarrollador
 settings		Developer options hidden	Opciones de desarrollador ocultas
 settings		A seven times on System > About brings them back.	A siete veces en Sistema > Acerca de las trae de vuelta.
-settings		L2, R2, L3 and R3 are Aurora OS's again.	L2, R2, L3 y R3 vuelven a ser los de Aurora OS.
+settings		L2, R2, L3 and R3 are Starlight's again.	L2, R2, L3 y R3 vuelven a ser los de Starlight.
 settings		Wi-Fi: {wifiInfo}. Network, below, joins one; networks can also be written in banana/wifi.conf on a computer (see banana/README.txt).	Wi-Fi: {wifiInfo}. Red, abajo, se une a una; las redes también se pueden escribir en banana/wifi.conf en una computadora (ver banana/README.txt).
 settings		The card on the network: \\{address}\banana in Windows' File Explorer, smb://{address}/banana on a Mac (Finder, Go, Connect to Server). {getConfValue}	La tarjeta en la red: \\{address}\banana en el Explorador de archivos de Windows, smb://{address}/banana en un Mac (Finder, Ir, Conectar al servidor). {getConfValue}
 settings		Stop	Detener
@@ -2149,8 +2149,8 @@ settings		{value} A game's saves, play time and star in Favorites go by its file
 settings		The clipboard is empty.	El portapapeles está vacío.
 settings		New folder in	Nueva carpeta en
 settings		A types the key, B deletes, X capitals, L symbols, Y a space, START makes the folder, SELECT cancels. Or tap the keys. Not in a name: \ / : * ? " < > |.	A escribe la tecla, B borra, X mayúsculas, L símbolos, Y un espacio, START crea la carpeta, SELECT cancela. O toca las teclas. No en un nombre: \ / : * ? " < > |.
-settings		Not into banana/: it holds Aurora OS's own files (the settings, the servers, the jobs). Choose another folder.	No en banana/: guarda los archivos propios de Aurora OS (los ajustes, los servidores, las tareas). Elige otra carpeta.
-settings		Not into banana/: it holds Aurora OS's own files (the settings, the servers, the jobs).	No en banana/: guarda los archivos propios de Aurora OS (los ajustes, los servidores, las tareas).
+settings		Not into banana/: it holds Starlight's own files (the settings, the servers, the jobs). Choose another folder.	No en banana/: guarda los archivos propios de Starlight (los ajustes, los servidores, las tareas). Elige otra carpeta.
+settings		Not into banana/: it holds Starlight's own files (the settings, the servers, the jobs).	No en banana/: guarda los archivos propios de Starlight (los ajustes, los servidores, las tareas).
 settings		in {dir}	en {dir}
 settings		into {dest}	a {dest}
 settings		Deleted	Borrado

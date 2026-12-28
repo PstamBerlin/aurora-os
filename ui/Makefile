@@ -19,12 +19,12 @@ SRC += src/settings_homesrv.cpp src/qr/qrcodegen.cpp src/get_list.cpp
 SRC += src/settings_servers.cpp src/nas.cpp src/sysfolders.cpp src/fetch/names.cpp src/fetch/jobfile.cpp src/fetch/servers.cpp
 # (the Achievements page: a game's list from RetroAchievements, the game identified with rcheevos' rhash)
 SRC += src/achievements.cpp src/settings_achievements.cpp
-# (Aurora OS's home screen)
+# (Starlight's home screen)
 SRC += src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
-# (Aurora OS's own menu, aurora-menu: its own program, with the home screen's drawing)
+# (Starlight's own menu, aurora-menu: its own program, with the home screen's drawing)
 AMENU_SRC = src/menu/main.cpp src/menu/screen.cpp src/menu/panels.cpp src/menu/buttons.cpp src/menu/shell.cpp src/menu/system.cpp src/menu/wifi.cpp \
 	src/menu/files.cpp src/menu/ear.cpp src/menu/consoles.cpp src/menu/badges.cpp src/menu/mail.cpp src/menu/buddies.cpp src/buddies/buddy.cpp src/buddies/face.cpp src/buddies/res.cpp src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
-# (Aurora OS's own player around an emulator's core: 3DS games)
+# (Starlight's own player around an emulator's core: 3DS games)
 APLAY_SRC = src/play/main.cpp src/play/core.cpp src/play/sound.cpp src/play/hands.cpp src/play/picture.cpp src/play/kms.cpp src/play/bare.cpp src/play/menu.cpp \
 	src/menu/panels.cpp src/menu/buttons.cpp src/menu/system.cpp src/aurora/prefs.cpp
 PKGS = freetype2 libdrm zlib
@@ -61,7 +61,7 @@ $(OBJ_DIR)/src/sound-a0.o: src/sound.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -MMD -MP -c -o $@ $<
 
-# (Aurora OS's player, the same way)
+# (Starlight's player, the same way)
 $(OBJ_DIR)/src/menu/player-a0.o: src/menu/player.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -MMD -MP -c -o $@ $<
@@ -126,7 +126,7 @@ $(FETCH_OBJ_DIR)/%.o: %.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $(FETCH_FLAGS) $(shell $(PKG_CONFIG) --cflags $(FETCH_PKGS)) -MMD -MP -c -o $@ $<
 
-# Aurora OS's Mail (the menu's Mail page starts it): IMAP and SMTP with libcurl, the password sealed as Files' are
+# Starlight's Mail (the menu's Mail page starts it): IMAP and SMTP with libcurl, the password sealed as Files' are
 MAIL_SRC = src/mail/main.cpp src/mail/mime.cpp src/mail/glue.cpp src/fetch/secret.cpp
 aurora-mail: $(MAIL_SRC) src/mail/mime.h src/fetch/servers.h
 	$(CXX) $(CXXFLAGS) -Isrc $(shell $(PKG_CONFIG) --cflags libcurl libcrypto) $(LDFLAGS) -o $@ $(MAIL_SRC) \
@@ -152,7 +152,7 @@ libasound_module_pcm_banana_eq.so: src/eq/pcm_banana_eq.c src/eq/eq.h
 host:
 	$(MAKE) ALSA=0 banana-ui
 
-# Aurora OS's "Show on TV": the top screen as a web page (CAST_TEST: a test picture, for a PC without the console)
+# Starlight's "Show on TV": the top screen as a web page (CAST_TEST: a test picture, for a PC without the console)
 aurora-cast: src/cast/main.cpp
 	$(CXX) $(CXXFLAGS) $(shell $(PKG_CONFIG) --cflags libdrm) $(LDFLAGS) -o $@ $< $(shell $(PKG_CONFIG) --libs libdrm egl glesv2 gbm libjpeg)
 
@@ -258,7 +258,7 @@ tests/json-test: tests/json-test.cpp $(OBJ_DIR)/src/json.o src/json.h
 tests/wav-test: tests/wav-test.cpp src/sound.cpp src/sound.h
 	$(CXX) $(CXXFLAGS) -Isrc -o $@ tests/wav-test.cpp -lpthread
 
-# Aurora OS's music and clicks, with a made-up ALSA (tests/run.sh runs it)
+# Starlight's music and clicks, with a made-up ALSA (tests/run.sh runs it)
 tests/player-test: tests/player-test.cpp src/menu/player.cpp src/menu/player.h src/menu/mixer.h tests/fake-alsa/alsa/asoundlib.h
 	$(CXX) $(CXXFLAGS) -DBANANA_ALSA -Itests/fake-alsa -Isrc -o $@ tests/player-test.cpp -lpthread
 

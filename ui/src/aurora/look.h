@@ -1,4 +1,4 @@
-// Aurora OS's four looks: the colours everything is drawn in, and the scenery behind both screens. A page draws with
+// Starlight's four looks: the colours everything is drawn in, and the scenery behind both screens. A page draws with
 // the names here (INK, CARD, ...), never with a colour of its own, so it follows the look.
 #pragma once
 #include <cstdint>

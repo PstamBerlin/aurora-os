@@ -36,7 +36,7 @@ define BANANADS_MELONDS_PATCH
 endef
 BANANADS_POST_PATCH_HOOKS += BANANADS_MELONDS_PATCH
 
-# Aurora OS's menu inside a game, which our patch has menu.c include
+# Starlight's menu inside a game, which our patch has menu.c include
 define BANANADS_AURORA_MENU
 	cp $(BR2_EXTERNAL_BANANA_PATH)/../ui/pause/*.h $(@D)/bananads/src/
 endef

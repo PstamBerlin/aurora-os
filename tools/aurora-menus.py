@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The menu inside a game, in the three emulators that have one of their own: SuperDrastic, BananaDS and BananaFront.
-Their menu.c are copies of one design. This takes the drawing out and puts Aurora OS's in (ui/pause), and writes the
+Their menu.c are copies of one design. This takes the drawing out and puts Starlight's in (ui/pause), and writes the
 patches the image build applies:
 
     python3 -I tools/aurora-menus.py superdrastic path/to/its/menu.c     (as upstream has it, after our other patches)
@@ -34,7 +34,7 @@ def change(s, which):
     sd = which == "superdrastic"
     own = {"superdrastic": "#define AURORA_SD\n", "bananads": "", "bananafront": "#define AURORA_BF\n"}[which]
     # the colours: the look's
-    cut("/* ---------- colours", "/* ---------- drawing: XRGB8888", f'#include "aurora_look.h"   /* Aurora OS: its colours */\n{own}\n')
+    cut("/* ---------- colours", "/* ---------- drawing: XRGB8888", f'#include "aurora_look.h"   /* Starlight: its colours */\n{own}\n')
     if sd:
         s = re.sub(r"    \{ const char \*t = getenv\(\"DSFLIP_MENU_THEME\"\);.*\n", "", s)
     # the pixel pictures, and every page drawn with them
@@ -43,7 +43,7 @@ def change(s, which):
     s = s[:a] + s[b:]
     cut("static void draw_top(void) {", "/* ---------- bottom panel ---------- */")
     cut("static void keycap(", "/* the Hotkeys page's rows" if not sd else "/* ---------- the Hotkeys page")
-    cut("static void draw_header(", "static void show(int i) {", '#include "aurora_pause.h"   /* Aurora OS: every page */\n\n')
+    cut("static void draw_header(", "static void show(int i) {", '#include "aurora_pause.h"   /* Starlight: every page */\n\n')
     # its movements
     a = s.index("static void redraw(void) {")
     b = s.index("\n}\n", a)
@@ -79,7 +79,7 @@ def main():
     new = change(old, which)
     name, patch = WHERE[which]
     diff = "".join(difflib.unified_diff(old.splitlines(True), new.splitlines(True), "a/" + name, "b/" + name, n=3))
-    (ROOT / which / patch).write_text("Aurora OS's own menu inside a game (tools/aurora-menus.py wrote this; the drawing is in ui/pause)\n\n" + diff)
+    (ROOT / which / patch).write_text("Starlight's own menu inside a game (tools/aurora-menus.py wrote this; the drawing is in ui/pause)\n\n" + diff)
     path.write_text(new)
 
 

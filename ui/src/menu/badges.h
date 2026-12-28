@@ -1,4 +1,4 @@
-// Aurora OS's own achievements: small medals for playing, trying things and making buddies, and the count of days played
+// Starlight's own achievements: small medals for playing, trying things and making buddies, and the count of days played
 // in a row (Settings' "Play streak", off until it is switched on). They are worked out from what the menu writes down
 // anyway (how long each game was played, and on which days): no game is changed or watched for them, nothing goes to
 // the internet, and the names and hints were all written here beforehand.

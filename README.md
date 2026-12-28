@@ -1,9 +1,9 @@
-# Aurora OS
+# Starlight
 
-**Aurora OS** is Peter Stam's edition of BananaOS for the Anbernic RG DS and RG DS Plus: the same system, with the
+**Starlight** (called Aurora OS until the end of 2026) is Peter Stam's edition of BananaOS for the Anbernic RG DS and RG DS Plus: the same system, with the
 Aurora look built in (a 3DS-style grid of glass tiles whose colours follow the tile you are on, a smooth boot animation,
 its own sounds, and a cartridge that slides into a slot when a game starts). Its updates come from this repository's
-releases. Everything else below is BananaOS's own README: Aurora OS is built on it, under its MIT licence.
+releases. Everything else below is BananaOS's own README: Starlight is built on it, under its MIT licence.
 
 ---
 

@@ -60,11 +60,11 @@ LC_ALL=C sed -i "s|$WAS|$NOW|g" "$TO/lib/libWPEWebKit-2.0.so.1"
 ! grep -q -a "$WAS" "$TO/lib/libWPEWebKit-2.0.so.1" || { echo "package.sh: $WAS is still named"; exit 1; }
 cp LICENSE "$TO/LICENSE.txt" 2>/dev/null || true
 cat > "$TO/ABOUT.txt" << 'TXT'
-Chalkboard mini: Aurora OS's own browser, by Peter Stam.
+Chalkboard mini: Starlight's own browser, by Peter Stam.
 The part that understands web pages is WebKit (WPE WebKit, LGPL 2.1 and BSD), with the libraries it needs, as they
 are in Debian 13: their sources are Debian's packages (https://sources.debian.org). One thing is changed in
 WebKit's library: the folder it starts its helper programs from is /run/banana/chalkboard-mini/wpe-webkit-20
-(browser/package.sh in Aurora OS's source does it). The font is DejaVu.
+(browser/package.sh in Starlight's source does it). The font is DejaVu.
 TXT
 cat > "$2/Chalkboard mini.sh" << 'SH'
 #!/bin/sh

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Aurora OS's menu inside a game, in each emulator's own menu.c with our patch on it (what the image build compiles).
+# Starlight's menu inside a game, in each emulator's own menu.c with our patch on it (what the image build compiles).
 # Usage: sh system/tests/pause-menu-test.sh <folder with superdrastic/, bananads/ and bananafront/> [folder for pictures]
 # Each of the three holds that emulator's src with the menu.c, lang.h (and menu.h, ra.h), and stb_truetype.h's folder.
 set -eu

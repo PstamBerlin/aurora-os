@@ -1,4 +1,4 @@
-// How Aurora OS comes and goes: a game card drops into the slot on the lower screen, clicks in, and the name flies in
+// How Starlight comes and goes: a game card drops into the slot on the lower screen, clicks in, and the name flies in
 // above, letter by letter; turning off, the card pops out again and the screens go dark. Drawn like the rest, in the
 // look chosen in Settings, so it needs no video file and runs on any PC.
 #pragma once
@@ -19,7 +19,7 @@ inline void drawCard(Art& art, Canvas& c, float y, bool lit)
 	p.box(x + 20, y + 62, 180, 116, 16, PAPER);
 	p.box(x + 44, y + 90, 60, 60, 30, ACCENT);
 	p.box(x + 116, y + 90, 60, 60, 16, mix(PAPER, ACCENT, .4f));
-	art.text(c, art.heavy, "AURORA", W / 2, y + 22, 25, ON_ACCENT, 1);	// (high up: still read with the card in)
+	art.text(c, art.heavy, "STARLIGHT", W / 2, y + 22, 25, ON_ACCENT, 1);	// (high up: still read with the card in)
 	for (int i = 0; i < 7; i++) p.box(x + 30 + i * 24, y + 200, 14, 40, 4, 0xffe0b65a);
 	p.box(0, slot, W, H - slot, 0, TAB);	// the console covers what went in
 	p.box(180, slot - 9, 280, 18, 9, mix(TAB, 0xff000000, .75f));
@@ -29,7 +29,7 @@ inline void drawCard(Art& art, Canvas& c, float y, bool lit)
 // the name, each letter flying up to its place a little after the one before; t: since the first one left
 inline void drawName(Art& art, Canvas& c, float t)
 {
-	const std::string name = "Aurora OS";
+	const std::string name = "Starlight";
 	const float size = 60, s = c.w / W;
 	auto wide = [&](size_t n) { return art.width(art.heavy, name.substr(0, n), (int)(size * s + .5f)) / s; };
 	const float left = (W - wide(name.size())) / 2;

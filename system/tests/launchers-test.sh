@@ -1172,7 +1172,7 @@ printf '#!/bin/sh\necho launcher >> "%s/ran"\nexec "$(dirname "$0")/pocket-nativ
 check "$(r3 "$K3/Gone.sh" | cut -d: -f2)" "launcher " "a game not in the kit's games folder: its launcher as it is too"
 
 # a game file (not a kit's .sh): our own player with Azahar's core. Saves from before we had it are found where they are
-echo "run-3ds: a game file plays with Aurora OS's own player, and older saves go on being used"
+echo "run-3ds: a game file plays with Starlight's own player, and older saves go on being used"
 G3=$T/3dsgame; mkdir -p "$G3/data" "$G3/share"
 printf '#!/bin/sh\necho "$AURORA_STICKS|$*"\n' > "$G3/play"
 printf '#!/bin/sh\necho "${TEST_BOARD:-rgds}"\n' > "$G3/board"
@@ -1236,7 +1236,7 @@ BANANA_SYS_MODULE="$SA/mod" BANANA_DATA="$NS/data" BANANA_PROC_SWAPS="$NS/no-swa
 check "$?:$([ -e "$UD/.banana_swapfile" ] && echo present || echo gone):$([ -s "$UD/normal.bin" ] && echo ok || echo bad):$([ -s "$UD/foo.banana_swapfile" ] && echo ok || echo bad):$(cat "$UD/settings.ini")" \
     "0:gone:ok:ok:keep=1" "noswap kernel: BananaBrowser stale swapfile cleared, exact .banana_swapfile blocked, trailing-slash PATH safe"
 rm -f "$UD/normal.bin" "$UD/foo.banana_swapfile"
-# 2b) the same script started as a port (unpacked in roms/ports, Aurora OS's menu): run-port hands it to run-store-app
+# 2b) the same script started as a port (unpacked in roms/ports, Starlight's menu): run-port hands it to run-store-app
 printf 'stale' > "$UD/.banana_swapfile"
 BANANA_SYS_MODULE="$SA/mod" BANANA_DATA="$NS/data" BANANA_PROC_SWAPS="$NS/no-swaps" BANANA_NOSWAP_BIN="$NSB/" \
     sh "$L/run-port" "$NS/app/BananaBrowser.sh" >/dev/null 2>&1

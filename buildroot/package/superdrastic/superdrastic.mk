@@ -21,7 +21,7 @@ SUPERDRASTIC_RC = src/third_party/rcheevos
 # and the toolchain's GCC 14 makes that redeclaration of __assert_fail hidden, so the library can't link it from
 # libc. A release build has no use for the asserts anyway (upstream builds with clang, which doesn't do this).
 SUPERDRASTIC_CFLAGS = $(filter-out -D_LARGEFILE_SOURCE -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64,$(TARGET_CFLAGS)) -DNDEBUG
-# Aurora OS's menu inside a game, which our patch has menu.c include
+# Starlight's menu inside a game, which our patch has menu.c include
 define SUPERDRASTIC_AURORA_MENU
 	cp $(BR2_EXTERNAL_BANANA_PATH)/../ui/pause/*.h $(@D)/src/
 endef

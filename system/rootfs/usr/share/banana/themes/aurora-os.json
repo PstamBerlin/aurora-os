@@ -1,5 +1,5 @@
 {
-  // Aurora OS: Peter Stam's Aurora look for BananaOS. Built by ~/aurora-os/tools/build_theme.py from BananaOS's
+  // Starlight: Peter Stam's Aurora look for BananaOS. Built by ~/aurora-os/tools/build_theme.py from BananaOS's
   // Plaza dark theme (MIT, BananaOS); its system icons are RetroArch's shapes (libretro, CC BY 4.0). Fonts: Manrope
   // and Unbounded (SIL OFL 1.1, aurora/fonts/OFL.txt). Pictures and sounds: our own (tools/make_assets.py).
   // where Parental controls' play time left goes (the menu's pill, with a daily limit): between the clock and Wi-Fi
@@ -8,7 +8,7 @@
   // the bottom screen. Plaza dark is the same in the evening's colours: tools/plaza-theme/make.py writes it from this
   // file (change this one, then run it), and makes the icons (RetroArch's system shapes, libretro, CC BY 4.0), the
   // pictures and the sounds. Font: Nunito (SIL Open Font License, aurora/fonts/OFL.txt).
-  "name": "Aurora OS",
+  "name": "Aurora",
   "author": "Peter Stam (built on BananaOS's Plaza)",
   "base": "dark",
   "accent": "#ffd86b",
@@ -168,7 +168,7 @@
     "status": {
       "type": "group", "x": 0, "y": 0, "w": 640, "h": 36,
       "children": [
-        { "type": "text", "x": 18, "y": 11, "text": "AURORA OS", "font": "unbounded", "size": 11, "spacing": 1.5, "color": "=ink" },
+        { "type": "text", "x": 18, "y": 11, "text": "STARLIGHT", "font": "unbounded", "size": 11, "spacing": 1.5, "color": "=ink" },
         { "type": "text", "x": 128, "y": 9, "text": "{date}", "font": "manrope-bold", "size": 15, "color": "=sub" },
         { "type": "text", "x": 0, "y": 7, "w": 640, "align": "center", "text": "{clock}", "font": "manrope-xbold", "size": 17, "color": "=ink" },
         { "type": "group", "x": 622, "y": 7, "anchor": "top right", "layout": "row", "gap": 10, "align": "center", "h": 22,
@@ -370,7 +370,7 @@
                   { "type": "image", "src": "{game.art}", "fallback": "{either(game.marquee, sys.icon)}", "fit": "cover",
                     "w": 184, "h": 150, "radius": 12, "placeholder": "=alpha(tint, 0.6)" },
                   { "type": "rect", "w": 184, "h": 150, "radius": 12, "gradient": { "angle": 160, "stops": [ "#ffffff40", "#ffffff00 45%" ] } } ] },
-                { "type": "text", "x": 0, "y": 196, "w": 216, "align": "center", "text": "AURORA", "font": "unbounded", "size": 12,
+                { "type": "text", "x": 0, "y": 196, "w": 216, "align": "center", "text": "STARLIGHT", "font": "unbounded", "size": 12,
                   "spacing": 3, "color": "#1a123699" }
               ] }
           ] },

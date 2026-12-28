@@ -1,4 +1,4 @@
-// Aurora OS's own menu (aurora-menu), written for this handheld: the home screen of DS and 3DS games. banana-ui-session
+// Starlight's own menu (aurora-menu), written for this handheld: the home screen of DS and 3DS games. banana-ui-session
 // starts it, and again when it ends with anything but 0. Exit codes: 0 the handheld is going down, 1 it couldn't start.
 #include <algorithm>
 #include <cerrno>
