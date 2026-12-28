@@ -18,6 +18,7 @@ int main()
 	o.home = env("AURORA_NEAR_HOME", "/data/banana/aurora-friends");
 	o.run = env("AURORA_NEAR_RUN", "/run/banana/near");
 	o.game = "/run/banana/game.pid";
+	o.mailbox = env("AURORA_NEAR_MAILBOX", "/etc/banana/friends-mailbox");
 	near::Voice voice(env("AURORA_NEAR_RECORD", "arecord"), env("AURORA_NEAR_PLAY", "aplay"), "/run/banana/asound.conf");
 	near::Link link(o, &voice);
 	std::string why;

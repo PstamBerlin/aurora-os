@@ -11,12 +11,18 @@
 // line of numbers that only a friend can tell apart (a fresh number, and it hashed with the secret shared with each
 // friend), no name and nothing that stays the same. The name and the Starfolk are only called out while the page for
 // adding a friend is open, and that closes by itself.
+//
+// Far away: a friend who isn't on this Wi-Fi gets notes through a mailbox on the internet (box.h), if it is turned on.
+// Each letter is locked with a key both have from their secret (AES-256-GCM), and padded, so that the server sees
+// neither words, names nor how long it is; a mailbox's address comes from the secret, too, one for each direction.
+// Calls never go that way.
 #pragma once
 #include <deque>
 #include <map>
 #include <memory>
 #include <string>
 #include <vector>
+#include "box.h"
 #include "note.h"
 
 typedef struct ssl_ctx_st SSL_CTX;
@@ -40,6 +46,8 @@ struct Options
 	std::string game;			// this file is there while a game runs: no calls then
 	int port = 26470;
 	std::vector<std::pair<std::string, int>> to;	// (tests: where to call out, instead of the whole Wi-Fi)
+	std::string mailbox;			// a file with two lines, the mailbox's address and its key; home/mailbox goes before it
+	double grace = 12, every = 60;		// a friend may still turn up on this Wi-Fi; how often one looks into the mailbox
 };
 
 class Link
@@ -63,6 +71,7 @@ private:
 		int fresh = 0;				// notes not looked at yet
 		double heard = -99, tried = -99, first = -99;	// its call last heard; last connected to; heard since
 		std::string host; int port = 0;
+		std::string to, from, lock, open;	// far away: the friend's mailbox and ours, and a key for each
 	};
 	struct Seen { std::string name, face, host; int port = 0; double last = 0; };
 	struct Conn
@@ -105,6 +114,11 @@ private:
 	std::string with;				// the friend in the call
 	double lineSince = 0;
 	std::string written;
+	std::unique_ptr<Box> box;			// only while far-away messages are on
+	bool canFar = false, far = false, away = false;	// there is a mailbox; it is on; it doesn't answer
+	std::string boxUrl, boxKey;
+	std::vector<std::string> flying;		// letters on their way there
+	double started = 0, farNext = 0, postNext = 0;
 
 	bool identity(std::string& why);
 	void load();
@@ -121,7 +135,10 @@ private:
 	void greeted(Conn& c, double now);
 	void got(Conn& c, char kind, const std::string& body, double now);
 	void gotPair(Conn& c, char kind, const std::string& body, double now);
-	void gotNote(Conn& c, Friend& f, bool drawn, const std::string& body);
+	bool gotNote(Friend& f, bool drawn, const std::string& body, long when);
+	void setFar(bool on);
+	void farAway(double now);
+	void gotLetters(const std::vector<Letter>& all);
 	void send(Conn& c, char kind, const std::string& body);
 	void settle(double now);			// becomes friends once both said yes
 	void fail(const std::string& why);

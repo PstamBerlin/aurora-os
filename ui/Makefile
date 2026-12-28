@@ -132,12 +132,13 @@ aurora-mail: $(MAIL_SRC) src/mail/mime.h src/fetch/servers.h
 	$(CXX) $(CXXFLAGS) -Isrc $(shell $(PKG_CONFIG) --cflags libcurl libcrypto) $(LDFLAGS) -o $@ $(MAIL_SRC) \
 		$(shell $(PKG_CONFIG) --libs libcurl libcrypto)
 # Starlight's Friends: the program beside the menu that finds friends' consoles and carries notes and calls
-NEAR_SRC = src/near/link.cpp src/near/voice.cpp
-aurora-near: src/near/main.cpp $(NEAR_SRC) src/near/link.h src/near/voice.h src/near/note.h
-	$(CXX) $(CXXFLAGS) -Isrc $(shell $(PKG_CONFIG) --cflags openssl) $(LDFLAGS) -o $@ src/near/main.cpp $(NEAR_SRC) \
-		$(shell $(PKG_CONFIG) --libs openssl) -lpthread
-tests/near-test: tests/near-test.cpp $(NEAR_SRC) src/near/link.h src/near/voice.h src/near/note.h
-	$(CXX) $(CXXFLAGS) -Isrc $(shell $(PKG_CONFIG) --cflags openssl) -o $@ tests/near-test.cpp $(NEAR_SRC) $(shell $(PKG_CONFIG) --libs openssl) -lpthread
+NEAR_SRC = src/near/link.cpp src/near/box.cpp src/near/voice.cpp
+NEAR_H = src/near/link.h src/near/box.h src/near/voice.h src/near/note.h
+aurora-near: src/near/main.cpp $(NEAR_SRC) $(NEAR_H)
+	$(CXX) $(CXXFLAGS) -Isrc $(shell $(PKG_CONFIG) --cflags openssl libcurl) $(LDFLAGS) -o $@ src/near/main.cpp $(NEAR_SRC) \
+		$(shell $(PKG_CONFIG) --libs openssl libcurl) -lpthread
+tests/near-test: tests/near-test.cpp $(NEAR_SRC) $(NEAR_H)
+	$(CXX) $(CXXFLAGS) -Isrc $(shell $(PKG_CONFIG) --cflags openssl libcurl) -o $@ tests/near-test.cpp $(NEAR_SRC) $(shell $(PKG_CONFIG) --libs openssl libcurl) -lpthread
 tests/mail-test: tests/mail-test.cpp src/mail/mime.cpp src/mail/mime.h
 	$(CXX) $(CXXFLAGS) -o $@ tests/mail-test.cpp src/mail/mime.cpp
 

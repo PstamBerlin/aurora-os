@@ -68,6 +68,62 @@ bool same(const std::string& a, const std::string& b) { return a.size() == b.siz
 std::string two(int v) { return { (char)(v >> 8 & 255), (char)(v & 255) }; }
 int two(const std::string& s, size_t at) { return (unsigned char)s[at] << 8 | (unsigned char)s[at + 1]; }
 
+std::string mac(const std::string& secret, const std::string& what)
+{
+	unsigned char d[32];
+	unsigned n = 0;
+	HMAC(EVP_sha256(), secret.data(), (int)secret.size(), (const unsigned char*)what.data(), what.size(), d, &n);
+	return std::string((char*)d, 32);
+}
+
+// A letter: twelve random bytes, what is locked, and the lock's sixteen, as base64. Inside: how long, then the words,
+// then nothing up to the next 512 bytes. The mailbox's address is under the lock, too: a letter moved to another one
+// doesn't open.
+std::string locked(const std::string& key, const std::string& box, const std::string& what)
+{
+	std::string in = { (char)(what.size() >> 16 & 255), (char)(what.size() >> 8 & 255), (char)(what.size() & 255) };
+	in += what;
+	in.resize((in.size() + 511) / 512 * 512, '\0');
+	std::string out = random(12) + std::string(in.size() + 16, '\0');
+	unsigned char* const to = (unsigned char*)&out[0];
+	int n = 0;
+	EVP_CIPHER_CTX* c = EVP_CIPHER_CTX_new();
+	const bool ok = c && EVP_EncryptInit_ex(c, EVP_aes_256_gcm(), nullptr, (const unsigned char*)key.data(), to) == 1 &&
+		EVP_EncryptUpdate(c, nullptr, &n, (const unsigned char*)box.data(), (int)box.size()) == 1 &&
+		EVP_EncryptUpdate(c, to + 12, &n, (const unsigned char*)in.data(), (int)in.size()) == 1 &&
+		EVP_EncryptFinal_ex(c, to + 12 + n, &n) == 1 &&
+		EVP_CIPHER_CTX_ctrl(c, EVP_CTRL_GCM_GET_TAG, 16, to + 12 + in.size()) == 1;
+	EVP_CIPHER_CTX_free(c);
+	if (!ok) return "";
+	std::string text((out.size() + 2) / 3 * 4 + 1, '\0');
+	text.resize((size_t)EVP_EncodeBlock((unsigned char*)&text[0], to, (int)out.size()));
+	return text;
+}
+
+bool unlocked(const std::string& key, const std::string& box, const std::string& text, std::string& what)
+{
+	if (text.size() % 4 || text.size() < 720 || text.size() > 90000) return false;
+	std::string raw(text.size() / 4 * 3, '\0');
+	if (EVP_DecodeBlock((unsigned char*)&raw[0], (const unsigned char*)text.data(), (int)text.size()) < 0) return false;
+	raw.resize(raw.size() - (text[text.size() - 1] == '=') - (text[text.size() - 2] == '='));
+	if ((raw.size() - 28) % 512) return false;
+	std::string in(raw.size() - 28, '\0');
+	const unsigned char* const from = (const unsigned char*)raw.data();
+	int n = 0;
+	EVP_CIPHER_CTX* c = EVP_CIPHER_CTX_new();
+	const bool ok = c && EVP_DecryptInit_ex(c, EVP_aes_256_gcm(), nullptr, (const unsigned char*)key.data(), from) == 1 &&
+		EVP_DecryptUpdate(c, nullptr, &n, (const unsigned char*)box.data(), (int)box.size()) == 1 &&
+		EVP_DecryptUpdate(c, (unsigned char*)&in[0], &n, from + 12, (int)in.size()) == 1 &&
+		EVP_CIPHER_CTX_ctrl(c, EVP_CTRL_GCM_SET_TAG, 16, (void*)(from + raw.size() - 16)) == 1 &&
+		EVP_DecryptFinal_ex(c, (unsigned char*)&in[0] + n, &n) == 1;
+	EVP_CIPHER_CTX_free(c);
+	if (!ok) return false;
+	const size_t size = (size_t)(unsigned char)in[0] << 16 | (size_t)two(in, 1);
+	if (size > in.size() - 3) return false;
+	what = in.substr(3, size);
+	return true;
+}
+
 void dirs(const std::string& path)
 {
 	for (size_t i = 1; (i = path.find('/', i)) != std::string::npos; i++) mkdir(path.substr(0, i).c_str(), 0755);
@@ -190,9 +246,25 @@ bool Link::identity(std::string& why)
 	return true;
 }
 
+namespace {
+template <class F> void addresses(F& f, const std::string& mine)
+{
+	f.to = hex(mac(f.secret, "starlight mailbox " + f.print)).substr(0, 32);
+	f.from = hex(mac(f.secret, "starlight mailbox " + mine)).substr(0, 32);
+	f.lock = mac(f.secret, "starlight letter " + f.print);
+	f.open = mac(f.secret, "starlight letter " + mine);
+}
+}
+
 void Link::load()
 {
 	off = access((o.home + "/off").c_str(), F_OK) == 0;
+	for (const std::string& file : { o.home + "/mailbox", o.mailbox })
+	{
+		std::istringstream in(slurp(file));
+		if (!canFar && std::getline(in, boxUrl) && std::getline(in, boxKey)) canFar = Box::right(boxUrl, boxKey);
+	}
+	far = canFar && access((o.home + "/far").c_str(), F_OK) == 0;
 	const std::string me = slurp(o.home + "/me");
 	if (!me.empty()) order("me " + me.substr(0, me.find('\n')));
 	DIR* d = opendir(o.home.c_str());
@@ -217,6 +289,7 @@ void Link::load()
 		if (f.face.size() != FACE) f.face.clear();
 		std::istringstream notes(slurp(o.home + "/" + f.id + "/notes"));
 		for (std::string l; std::getline(notes, l);) { Note n; if (parse(l, n)) f.notes.push_back(n); }
+		addresses(f, mine);
 		if ((int)friends.size() < MOST) friends[f.id] = f;
 	}
 	closedir(d);
@@ -253,6 +326,8 @@ bool Link::start(std::string& why)
 	chmod(path.c_str(), 0600);
 	quick(orders);
 	sockets();
+	started = clockNow();
+	if (!off) setFar(far);
 	publish();
 	return true;
 }
@@ -534,10 +609,10 @@ void Link::got(Conn& c, char kind, const std::string& body, double now)
 		c.allowance = std::min(40., c.allowance + (now - c.counted) * 2);
 		c.counted = now;
 		if (--c.allowance < 0) { drop(c); return; }
-		gotNote(c, f, kind == DRAW, body);
+		if (gotNote(f, kind == DRAW, body, (long)time(nullptr))) send(c, ACK, body.substr(0, 8));	// (it is on the card; and again when the first one got lost)
 		break;
 	case ACK:
-		for (Note& n : f.notes) if (n.mine && !n.there && n.id == hex(body)) { n.there = true; saveNotes(f); }
+		for (Note& n : f.notes) if (n.mine && !n.there && n.id == hex(body)) { n.there = true; n.posted = false; saveNotes(f); }
 		break;
 	case RINGS:
 		if (line_ == Calling && with == c.who) { line_ = Talking; lineSince = now; send(c, ANSWER, ""); talk(); }	// (both at once)
@@ -563,20 +638,21 @@ void Link::got(Conn& c, char kind, const std::string& body, double now)
 	}
 }
 
-void Link::gotNote(Conn& c, Friend& f, bool drawn, const std::string& body)
+// false: that was no note
+bool Link::gotNote(Friend& f, bool drawn, const std::string& body, long when)
 {
-	if (body.size() < 9) return;
+	if (body.size() < 9) return false;
 	Note n;
 	n.id = hex(body.substr(0, 8));
-	n.when = (long)time(nullptr);
+	n.when = when;
 	n.drawn = drawn; n.there = true;
 	const std::string rest = body.substr(8);
 	Drawing d;
-	if (drawn ? !unpack(rest, d) : (n.text = clean(rest, TEXT, true)).empty()) return;
+	if (drawn ? !unpack(rest, d) : (n.text = clean(rest, TEXT, true)).empty()) return false;
 	bool had = false;
 	for (const Note& o : f.notes) if (o.id == n.id) had = true;
 	if (!had) { f.fresh = std::min(KEPT, f.fresh + 1); put(f, n, drawn ? rest : ""); save(f); }
-	send(c, ACK, body.substr(0, 8));	// (after it is on the card, and again when the first one got lost)
+	return true;
 }
 
 void Link::put(Friend& f, Note n, const std::string& drawing)
@@ -590,6 +666,102 @@ void Link::put(Friend& f, Note n, const std::string& drawing)
 		f.notes.erase(f.notes.begin());
 	}
 	saveNotes(f);
+}
+
+// ---- far away -------------------------------------------------------------------------------------------------------
+
+void Link::setFar(bool on)
+{
+	box.reset();
+	flying.clear();
+	away = false;
+	farNext = postNext = 0;
+	if (on && canFar) box.reset(new Box(boxUrl, boxKey));
+}
+
+void Link::farAway(double now)
+{
+	if (!box) return;
+	Box::News news;
+	while (box->next(news))
+	{
+		const auto letter = std::find(flying.begin(), flying.end(), news.mark);
+		if (!news.mark.empty() && letter != flying.end()) flying.erase(letter);
+		away = news.kind == Box::News::Away;
+		if (news.kind == Box::News::Letters) gotLetters(news.letters);
+		const auto f = friends.find(news.mark.substr(0, 16));
+		if (f == friends.end() || news.mark.size() != 32) continue;
+		if (news.kind == Box::News::Posted)
+		{
+			for (Note& n : f->second.notes) if (n.mine && !n.there && n.id == news.mark.substr(16)) { n.posted = true; saveNotes(f->second); }
+		}
+		else if (news.kind != Box::News::Away) postNext = now + 600;	// (full, or refused: no sense in trying at once)
+		if (news.kind == Box::News::Full) say("The mailbox is full: " + f->second.name + " gets it later");
+	}
+	if (now >= farNext)
+	{
+		farNext = now + o.every;
+		std::vector<std::string> ours;
+		for (const auto& f : friends) ours.push_back(f.second.from);
+		box->look(ours);
+	}
+	// What waits for a friend who isn't on this Wi-Fi. After the start they get a moment to turn up.
+	if (now < postNext || now - started < o.grace) return;
+	for (auto& it : friends)
+	{
+		Friend& f = it.second;
+		if (to(f.id) || now - f.heard < o.grace) continue;
+		for (const Note& n : f.notes)
+		{
+			const std::string mark = f.id + n.id;
+			if (!n.mine || n.there || n.posted || flying.size() >= 8 || std::find(flying.begin(), flying.end(), mark) != flying.end()) continue;
+			std::string id, when;
+			unhex(n.id, id);
+			// (written while this console's clock wasn't set yet: now is nearer than 1970)
+			const long long today = (long long)time(nullptr), stamp = n.when > today || n.when < today - 30L * 86400 ? today : n.when;
+			for (int s = 56; s >= 0; s -= 8) when += (char)(stamp >> s & 255);
+			const std::string what = n.drawn ? slurp(o.home + "/" + f.id + "/" + n.id + ".draw") : n.text;
+			if (what.empty()) continue;
+			flying.push_back(mark);
+			box->post(mark, f.to, locked(f.lock, f.to, std::string(1, n.drawn ? DRAW : TEXT_) + when + id + what));
+		}
+	}
+}
+
+void Link::gotLetters(const std::vector<Letter>& all)
+{
+	std::vector<Letter> read;
+	std::map<std::string, std::string> there;	// for each friend, the notes that came
+	const long now = (long)time(nullptr);
+	for (const Letter& l : all)
+		for (auto& it : friends)
+		{
+			Friend& f = it.second;
+			if (f.from != l.box) continue;
+			// (one that doesn't open is deleted as well: nobody else can do anything with it)
+			read.push_back(l);
+			std::string in;
+			if (!unlocked(f.open, f.from, l.what, in) || in.empty()) break;
+			if (in[0] == ACK)
+			{
+				bool some = false;
+				for (size_t i = 1; i + 8 <= in.size(); i += 8)
+					for (Note& n : f.notes) if (n.mine && !n.there && n.id == hex(in.substr(i, 8))) { n.there = some = true; n.posted = false; }
+				if (some) saveNotes(f);
+				break;
+			}
+			if ((in[0] != TEXT_ && in[0] != DRAW) || in.size() < 18) break;
+			long long when = 0;
+			for (size_t i = 1; i < 9; i++) when = when << 8 | (unsigned char)in[i];
+			// older than letters get: somebody kept it and sent it again
+			if (when < now - 40L * 86400) break;
+			if (gotNote(f, in[0] == DRAW, in.substr(9), (long)std::min<long long>(when, now))) there[it.first] += in.substr(9, 8);
+			break;
+		}
+	// First the friend hears that they came, then the server may delete them: switched off in between, they come again
+	for (const auto& t : there) { const Friend& f = friends[t.first]; box->post("", f.to, locked(f.lock, f.to, ACK + t.second)); }
+	box->done(read);
+	if (read.size() >= 10) farNext = clockNow() + 1;	// (it gives ten at once: there may be more)
 }
 
 // ---- becoming friends -----------------------------------------------------------------------------------------------
@@ -671,7 +843,9 @@ void Link::settle(double now)
 	if (old != friends.end()) f = old->second;		// (friends already: the notes stay)
 	f.print = c.print; f.name = pair.name; f.face = pair.face;
 	f.secret = sha("secret" + std::min(pair.half, pair.otherHalf) + std::max(pair.half, pair.otherHalf));
+	addresses(f, mine);
 	f.heard = f.first = f.tried = now;
+	for (Note& n : f.notes) n.posted = false;	// (what lies in the mailbox was locked with the old secret)
 	if (Conn* before = to(f.id)) if (before != &c) { before->who.clear(); drop(*before); }
 	friends[f.id] = f;
 	save(f);
@@ -706,7 +880,7 @@ void Link::hangUp(const std::string& why, bool tell)
 
 // ---- the menu's side ------------------------------------------------------------------------------------------------
 // Orders, one a packet: "me NAME<tab>FACE", "meet on", "meet off", "ask KEY", "yes", "no", "text ID<newline>...",
-// "draw ID PATH", "read ID", "call ID", "answer", "hang", "remove ID", "on", "off".
+// "draw ID PATH", "read ID", "call ID", "answer", "hang", "remove ID", "on", "off", "far on", "far off", "look".
 
 void Link::order(const std::string& s)
 {
@@ -740,7 +914,15 @@ void Link::order(const std::string& s)
 		}
 		else unlink((o.home + "/off").c_str());
 		callNext = 0;
+		setFar(far && !off);
 	}
+	if (what == "far" && canFar)
+	{
+		far = rest == "on";
+		if (far) spit(o.home + "/far", ""); else unlink((o.home + "/far").c_str());
+		setFar(far && !off);
+	}
+	if (what == "look" && farNext > now + 5) farNext = now + 5;		// (somebody has the page open)
 	if (what == "meet")
 	{
 		if (rest == "on" && !off)
@@ -823,12 +1005,13 @@ void Link::order(const std::string& s)
 }
 
 // Lines of cells with tabs between them:
-//   on 0|1; said NUMBER SENTENCE; meet SECONDS; seen KEY NAME FACE; pair STAGE NAME FACE CODE WHY;
+//   on 0|1; far 0|1|2 (off, on, on and the mailbox doesn't answer; no such line: there is no mailbox); said NUMBER SENTENCE; meet SECONDS; seen KEY NAME FACE; pair STAGE NAME FACE CODE WHY;
 //   friend ID NAME FACE HERE FRESH NOTES; call ID STATE SECONDS
 std::string Link::state() const
 {
 	const double now = clockNow();
 	std::string s = std::string("on\t") + (off ? "0" : "1") + "\n";
+	if (canFar) s += std::string("far\t") + (!far ? "0" : away ? "2" : "1") + "\n";
 	if (saidNumber) s += "said\t" + std::to_string(saidNumber) + "\t" + said + "\n";
 	if (now < meetUntil) s += "meet\t" + std::to_string((int)(meetUntil - now)) + "\n";
 	for (const auto& e : seen) s += "seen\t" + e.first + "\t" + e.second.name + "\t" + hex(e.second.face) + "\n";
@@ -838,11 +1021,12 @@ std::string Link::state() const
 	{
 		const Friend& f = e.second;
 		int waiting = 0;
-		for (const Note& n : f.notes) if (n.mine && !n.there) waiting++;
+		int posted = 0;
+		for (const Note& n : f.notes) if (n.mine && !n.there) { waiting++; posted += n.posted; }
 		bool here = false;
 		for (const auto& c : conns) if (!c->dead && c->greeted && c->who == f.id) here = true;
 		// (the last cell changes with every note and whenever one got there: the page reads the file again then)
-		s += "friend\t" + f.id + "\t" + f.name + "\t" + hex(f.face) + "\t" + (here ? "1" : "0") + "\t" + std::to_string(f.fresh) + "\t" + (f.notes.empty() ? "" : f.notes.back().id) + "." + std::to_string(waiting) + "\n";
+		s += "friend\t" + f.id + "\t" + f.name + "\t" + hex(f.face) + "\t" + (here ? "1" : "0") + "\t" + std::to_string(f.fresh) + "\t" + (f.notes.empty() ? "" : f.notes.back().id) + "." + std::to_string(waiting) + (posted ? "." + std::to_string(posted) : "") + "\n";
 	}
 	const char* const lines[] = { "", "calling", "ringing", "talking" };
 	if (line_ != Quiet) s += "call\t" + with + "\t" + lines[line_] + "\t" + std::to_string((int)(now - lineSince)) + "\n";
@@ -917,6 +1101,7 @@ void Link::step(int ms)
 	// (a game has the speakers and the microphone to itself)
 	if (line_ != Quiet && !o.game.empty() && access(o.game.c_str(), F_OK) == 0) hangUp("", true);
 	if ((line_ == Calling || line_ == Rung) && now - lineSince > RING) hangUp(line_ == Calling ? "Nobody answered" : "You missed a call from " + friends[with].name, true);
+	farAway(now);
 	if (now >= callNext && open()) { callNext = now + (now < meetUntil ? 1.5 : EVERY); callOut(now); }
 	publish();
 }

@@ -32,6 +32,8 @@ struct Button { const char* name; Key key; float x, y, w, h; };
 const Button CHAT[] = {{"Write", Key::A, 16, 16, 296, 120}, {"Draw", Key::X, 328, 16, 296, 120}, {"Call", Key::Y, 16, 152, 296, 120}, {"Back", Key::B, 328, 152, 296, 120},
 	{"Older", Key::Up, 16, 288, 296, 100}, {"Newer", Key::Down, 328, 288, 296, 100}};
 const Button YESNO[] = {{"Yes, the same", Key::A, 40, 150, 560, 110}, {"No", Key::B, 40, 280, 560, 110}};
+const Button FAR[] = {{"Turn on", Key::A, 40, 110, 560, 130}, {"Not now", Key::B, 40, 262, 560, 130}};
+const Button FAR_LINE = {"", Key::Right, 120, 412, 400, 56};
 const Button CALL[] = {{"Answer", Key::A, 40, 110, 560, 130}, {"Hang up", Key::B, 40, 262, 560, 130}};
 
 bool in(const Button& b, float x, float y) { return x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h; }
@@ -142,13 +144,14 @@ void Talk::look(double now, bool shown)
 	const std::vector<Pal> were = std::move(pals);
 	const std::string was = line, wasStage = stage;
 	pals.clear(); seen.clear(); line.clear(); partner.clear(); stage.clear();
-	left = 0;
+	left = 0; far = -1;
 	std::istringstream lines(is);
 	for (std::string l; std::getline(lines, l);)
 	{
 		std::vector<std::string> c = near::cells(l);
 		c.resize(std::max<size_t>(c.size(), 7));
 		if (c[0] == "on") on = c[1] != "0";
+		else if (c[0] == "far") far = atoi(c[1].c_str());
 		else if (c[0] == "said") { if (!first && c[1] != said) { message = c[2]; if (!shown) told = c[2]; } said = c[1]; }
 		else if (c[0] == "meet") left = atoi(c[1].c_str());
 		else if (c[0] == "seen") seen.push_back({ c[1], c[2], c[3] });
@@ -194,6 +197,8 @@ bool Talk::tick(double now, bool shown)
 		look(now, shown);
 		changed = state != was || message != m;
 	}
+	// (it looks into the mailbox once a minute, and more often while somebody waits for an answer)
+	if (shown && far > 0 && now >= nextFar) { nextFar = now + 10; tell("look"); }
 	if (ringing() && now >= nextRing) { nextRing = now + 2.6; ring = "ring"; }
 	return changed && shown;
 }
@@ -220,6 +225,9 @@ void Talk::add()
 }
 
 void Talk::leaveAdding() { tell("meet off"); at = List; sel = top = 0; message.clear(); }
+
+// What happens to a message then is said each time before it is turned on
+void Talk::openFar() { before = at; at = Far; message.clear(); std::ofstream f(folder() + "/asked"); }
 
 void Talk::openChat(const std::string& id)
 {
@@ -251,9 +259,11 @@ void Talk::send()
 	else return;
 	if (!ok) { message = "Friends isn't running"; return; }
 	const Pal* p = pal(with);
-	message = p && !p->here ? p->name + " gets it when you're both on the same Wi-Fi" : "";
+	message = !p || p->here ? "" : far > 0 ? p->name + " gets it on any Wi-Fi" : p->name + " gets it when you're both on the same Wi-Fi";
 	ring = "sent";
 	at = Chat; scroll = 0;
+	// (asked by itself once; after that it is on the first page)
+	if (p && !p->here && far == 0 && access((folder() + "/asked").c_str(), F_OK) != 0) openFar();
 }
 
 void Talk::start() { send(); }
@@ -308,6 +318,17 @@ bool Talk::key(Key k)
 		return true;
 	}
 	if (k != Key::L) sure = false;
+	if (at == Far)
+	{
+		if (k == Key::A)
+		{
+			const bool ok = tell(far > 0 ? "far off" : "far on");
+			at = before;
+			message = !ok ? "Friends isn't running" : far > 0 ? "Messages stay on your own Wi-Fi now" : "Far-away messages are on";
+		}
+		if (k == Key::B) at = before;
+		return true;
+	}
 	if (at == List)
 	{
 		const int rows = (int)pals.size() + 1;	// the first is "Add a friend"
@@ -315,7 +336,8 @@ bool Talk::key(Key k)
 		if (k == Key::Up) sel = std::max(0, sel - 1);
 		if (k == Key::Down) sel = std::min(rows - 1, sel + 1);
 		top = std::max(sel - SHOWN + 1, std::min(top, sel));
-		if (k == Key::X || (k == Key::A && !sel)) add();
+		if (k == Key::Right && far >= 0 && on) openFar();
+		else if (k == Key::X || (k == Key::A && !sel)) add();
 		else if (k == Key::A) openChat(pals[(size_t)sel - 1].id);
 		else if (k == Key::R) { tell(on ? "off" : "on"); message = on ? "Friends is off: nobody finds you or can write" : ""; }
 		else if (sel && k == Key::Y) tell("call " + pals[(size_t)sel - 1].id);
@@ -446,6 +468,8 @@ void Talk::tap(float x, float y)
 		return;
 	}
 	if (at == Chat) { for (const Button& b : CHAT) if (in(b, x, y)) key(b.key); return; }
+	if (at == Far) { for (const Button& b : FAR) if (in(b, x, y)) key(b.key); return; }
+	if (at == List && in(FAR_LINE, x, y)) { key(FAR_LINE.key); return; }
 	if (at == Adding && !stage.empty())
 	{
 		if (stage == "compare") { for (const Button& b : YESNO) if (in(b, x, y)) key(b.key); }
@@ -516,8 +540,8 @@ void Talk::drawChat(aurora::Canvas& c)
 					c.px[(size_t)(y0 + py) * c.w + (size_t)(x0 + px)] = it->second.px[(size_t)(py * near::HIGH / high) * near::WIDE + (size_t)(px * near::WIDE / wide)];
 		}
 		for (size_t l = 0; l < lines.size(); l++) art->text(c, art->bold, lines[l], x + 17, y + 8 + l * 25, 19, n.mine ? ON_ACCENT : INK);
-		// (not there yet: a small dot beside it, until it is)
-		if (n.mine && !n.there) p.box(x - 18, y + h - 16, 9, 9, 4.5f, TRACK);
+		// (not there yet: a small dot beside it, until it is; in colour once it waits in the mailbox)
+		if (n.mine && !n.there) p.box(x - 18, y + h - 16, 9, 9, 4.5f, n.posted ? ACCENT : TRACK);
 	}
 	// over the notes: who this is
 	p.box(0, 0, W, 58, 0, PAPER);
@@ -559,6 +583,16 @@ void Talk::drawTop(aurora::Canvas& c, const aurora::Status& s)
 	}
 	if (at == Chat || at == Writing || at == Drawing) { drawChat(c); return; }
 	art->status(c, s);
+	if (at == Far)
+	{
+		art->text(c, art->heavy, far > 0 ? "Far-away messages are on" : "Messages far away?", W / 2, 66, 36, INK, 1, W - 40);
+		const char* const lines[] = { "A friend on another Wi-Fi gets what you write and draw", "through a mailbox on the internet.", "", "It is locked: only your friend's console can open it.",
+			"It is deleted once it is there, or after 30 days.", "Your friend has to turn this on, too.", "", "Ask your parents before you turn it on." };
+		float y = 134;
+		for (const char* l : lines) { if (*l) art->text(c, art->bold, l, W / 2, y, 20, y > 320 ? ACCENT : INK, 1, W - 40); y += *l ? 32 : 16; }
+		art->text(c, art->bold, far > 0 ? "A turn off     B back" : "A turn on     B not now", W / 2, 440, 17, SUB, 1);
+		return;
+	}
 	std::string help = "A open     X add     Y call     L remove     R turn off     B back";
 	if (at == Adding)
 	{
@@ -598,7 +632,7 @@ void Talk::drawTop(aurora::Canvas& c, const aurora::Status& s)
 			art->text(c, art->bold, "Only those you both said yes to can reach you.", W / 2, 208, 20, SUB, 1);
 			help = "A add a friend     R turn off     B back";
 		}
-		const std::string state = !running ? "Friends isn't running" : !on ? "Friends is off: R turns it on" : !sys.wifiOn() ? "Wi-Fi is off: friends are found over Wi-Fi" : "";
+		const std::string state = !running ? "Friends isn't running" : !on ? "Friends is off: R turns it on" : !sys.wifiOn() ? "Wi-Fi is off: friends are found over Wi-Fi" : far == 2 ? "The mailbox for far-away messages doesn't answer" : "";
 		if (!state.empty()) art->text(c, art->bold, state, W / 2, 392, 20, ACCENT, 1, W - 40);
 	}
 	art->text(c, art->bold, message.empty() ? help : message, W / 2, 440, 17, message.empty() ? SUB : ACCENT, 1, W - 30);
@@ -669,6 +703,12 @@ void Talk::drawBottom(aurora::Canvas& c)
 		}
 		return;
 	}
+	if (at == Far)
+	{
+		button(FAR[0], far > 0 ? "Turn off" : FAR[0].name, far > 0 ? CARD : GREEN, far > 0 ? INK : 0xffffffff);
+		button(FAR[1], far > 0 ? "Back" : FAR[1].name, CARD, INK);
+		return;
+	}
 	if (at == Adding && !stage.empty())
 	{
 		if (stage == "compare") { button(YESNO[0], YESNO[0].name, GREEN, 0xffffffff); button(YESNO[1], YESNO[1].name, CARD, INK); }
@@ -701,6 +741,12 @@ void Talk::drawBottom(aurora::Canvas& c)
 			p.box(W - 82, y + 18, 46, 34, 17, RED);
 			art->text(c, art->heavy, n, W - 59, y + 24, 19, 0xffffffff, 1);
 		}
+	}
+	if (list && far >= 0 && on)
+	{
+		p.box(FAR_LINE.x, FAR_LINE.y, FAR_LINE.w, FAR_LINE.h, 20, CARD, 2, EDGE);
+		art->text(c, art->bold, far ? "Far-away messages: on" : "Far-away messages: off", W / 2, FAR_LINE.y + 18, 19, far ? GREEN : SUB, 1);
+		return;
 	}
 	art->text(c, art->bold, list ? (pals.empty() ? "" : std::to_string(pals.size()) + (pals.size() == 1 ? " friend" : " friends")) : "", W / 2, 432, 18, SUB, 1);
 }

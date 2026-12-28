@@ -19,7 +19,7 @@ aurora::Picture portraitOf(const buddies::Buddy& who, int size);
 class Talk
 {
 public:
-	enum View { List, Adding, Chat, Writing, Drawing };
+	enum View { List, Adding, Chat, Writing, Drawing, Far };
 	Talk(System& sys, const std::string& assets);
 	~Talk();
 	static bool here(const System& sys);	// this system has aurora-near
@@ -45,6 +45,7 @@ public:
 	const std::string& notice() const { return message; }
 	const std::string& call() const { return line; }	// "", "calling", "ringing" or "talking"
 	bool ringing() const { return line == "ringing"; }
+	int faraway() const { return far; }	// messages through the mailbox: -1 there is none, 0 off, 1 on, 2 on but it doesn't answer
 	bool talking() const { return line == "talking"; }	// (the speakers and the microphone are the call's)
 	int waiting() const;			// notes nobody has looked at
 	// once each: a sound for what just happened ("" none), and a sentence for the other pages
@@ -54,7 +55,7 @@ public:
 private:
 	System& sys;
 	std::unique_ptr<aurora::Art> art;
-	View at = List;
+	View at = List, before = List;		// (before: where the page about far-away messages goes back to)
 	std::vector<Pal> pals;
 	std::vector<Near> seen;
 	std::vector<near::Note> notes;		// of the friend whose chat is open
@@ -66,9 +67,9 @@ private:
 	near::Drawing sheet;
 	std::vector<std::vector<uint8_t>> undo;
 	bool on = true, running = false, first = true, sure = false, down = false, shift = true, symbols = false;
-	int sel = 0, top = 0, scroll = 0, row = 1, col = 0, color = 1, pen = 1, seconds = 0, left = 0;
+	int far = -1, sel = 0, top = 0, scroll = 0, row = 1, col = 0, color = 1, pen = 1, seconds = 0, left = 0;
 	float lastX = 0, lastY = 0;
-	double nextLook = 0, nextRing = 0;
+	double nextLook = 0, nextRing = 0, nextFar = 0;
 
 	std::string folder() const { return sys.card() + "/aurora-friends"; }
 	bool tell(const std::string& order);
@@ -79,6 +80,7 @@ private:
 	const aurora::Picture& picture(const std::string& id);
 	void add();
 	void leaveAdding();
+	void openFar();
 	void openChat(const std::string& id);
 	void send();
 	void press();

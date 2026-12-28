@@ -5,6 +5,7 @@
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <functional>
 #include <sstream>
@@ -12,12 +13,14 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include "near/box.h"
 #include "near/link.h"
 #include "near/voice.h"
 
 using namespace near;
 
 static int bad = 0;
+static std::string here = "tests";	// this test's own folder
 static void check(bool ok, const char* what) { if (!ok) { printf("FAILED: %s\n", what); bad++; } }
 
 struct Tin : Audio		// says a packet every time it is asked, up to ten, and keeps what it is given
@@ -129,9 +132,104 @@ static void voices()
 	check(echo < own * .1 && wearing > own * .95, "the speakers' sound is hushed, your own isn't, and headphones need none of it");
 }
 
+// Two friends who don't share a Wi-Fi, and a mailbox on this computer (mailbox-server.py)
+static void farAway(Console& a, Console& b, const std::string& dir)
+{
+	const std::string post = dir + "/post", ia = a.id(), ib = b.id();
+	mkdir(post.c_str(), 0755);
+	const pid_t server = fork();
+	if (!server) { execlp("python3", "python3", "-I", (here + "/mailbox-server.py").c_str(), post.c_str(), (char*)nullptr); _exit(1); }
+	for (int i = 0; i < 100 && read(post + "/port").empty(); i++) usleep(100000);
+	const std::string url = "http://127.0.0.1:" + read(post + "/port");
+	const auto before = a.o;
+	for (Console* c : { &a, &b })
+	{
+		c->link.reset();
+		c->o.mailbox = dir + "/mailbox"; c->o.grace = 1; c->o.every = 1;
+		c->o.to = { { "127.0.0.1", 9 } };	// (nobody: another Wi-Fi)
+	}
+	a.wake(); b.wake();
+	check(!a.says("far\t"), "without a mailbox nothing is said of one");
+	{ std::ofstream f(dir + "/mailbox"); f << url << "\nsb_publishable_test\n"; }
+	a.link.reset(); a.wake(); b.link.reset(); b.wake();
+	auto lies = [&] { std::vector<Letter> all; std::istringstream in(read(post + "/letters")); for (Letter l; in >> l.id >> l.box >> l.what;) all.push_back(l); return all; };
+	auto notes = [&](Console& c, const std::string& id) { return read(c.o.home + "/" + id + "/notes"); };
+	auto count = [&](Console& c, const std::string& id, const std::string& what) { int n = 0; const std::string s = notes(c, id); for (size_t i = 0; (i = s.find(what, i)) != std::string::npos; i++) n++; return n; };
+
+	a.link->order("text " + ib + "\nfrom far away");
+	until({ &a, &b }, 4, [] { return false; });
+	check(a.says("far\t0") && lies().empty(), "far away is off until it is turned on: nothing leaves the console");
+	a.link->order("far on");
+	b.link.reset();
+	check(until({ &a }, 8, [&] { return lies().size() == 1 && notes(a, ib).find("\tt\t2\tfrom far away") != std::string::npos; }), "on: the message waits in the mailbox, and its writer knows");
+	const Letter first = lies().empty() ? Letter() : lies()[0];
+	check(first.box.size() == 32 && first.what.size() == 720 && first.what.find("far") == std::string::npos && ia.find(first.box.substr(0, 8)) == std::string::npos && ib.find(first.box.substr(0, 8)) == std::string::npos,
+		"locked, as long as any short one, and its address is nobody's name");
+	Drawing d, e;
+	for (size_t i = 0; i < d.px.size(); i++) d.px[i] = i & 1 ? 3 : 5;	// (the longest there can be)
+	{ std::ofstream f(dir + "/far.draw", std::ios::binary); f << pack(d); }
+	a.link->order("draw " + ib + " " + dir + "/far.draw");
+	check(until({ &a }, 8, [&] { return lies().size() == 2; }) && lies()[1].what.size() < 90000, "the busiest drawing fits, too");
+
+	// the writer's console is off when the friend's comes on: that is what the mailbox is for
+	a.link.reset(); a.wake(); a.link.reset();
+	b.wake();
+	const int fresh = atoi(b.cell("friend", 5).c_str());
+	until({ &b }, 3, [] { return false; });
+	check(b.says("far\t0") && lies().size() == 2, "the friend has to turn it on, too");
+	b.link->order("far on");
+	check(until({ &b }, 8, [&] { return atoi(b.cell("friend", 5).c_str()) == fresh + 2; }), "then both get there");
+	check(count(b, ia, "from far away") == 1, "as it was written");
+	Note n;
+	{ std::istringstream in(notes(b, ia)); for (std::string l; std::getline(in, l);) parse(l, n); }
+	check(n.drawn && !n.mine && unpack(read(b.o.home + "/" + ia + "/" + n.id + ".draw"), e) && e.px == d.px, "dot for dot");
+	check(until({ &b }, 8, [&] { const auto l = lies(); return l.size() == 1 && l[0].box != first.box; }), "and are deleted from the mailbox: only the word that they came is left in the other one");
+	a.wake();
+	check(until({ &a, &b }, 8, [&] { return lies().empty() && count(a, ib, "\tt\t1\tfrom far away") == 1; }), "the writer hears it, and the mailbox is empty");
+
+	// somebody at the server: the same letter again, one with a dot changed, one in the wrong mailbox, and rubbish
+	if (first.what.size() == 720)
+	{
+		Box forger(url, "sb_publishable_test");
+		std::string other = first.what;
+		other[200] = other[200] == 'A' ? 'B' : 'A';
+		const int had = atoi(b.cell("friend", 5).c_str()), hadA = atoi(a.cell("friend", 5).c_str());
+		const std::string toA = hex(std::string(16, 'x'));
+		for (const std::string& w : { first.what, other, std::string("AAAA"), std::string(720, 'A') }) forger.post("", first.box, w);
+		forger.post("", toA, first.what);
+		until({ &a, &b }, 5, [] { return false; });
+		check(atoi(b.cell("friend", 5).c_str()) == had && atoi(a.cell("friend", 5).c_str()) == hadA && count(b, ia, "from far away") == 1, "a letter sent twice comes once, and a changed one or rubbish not at all");
+		check(until({ &a, &b }, 8, [&] { const auto l = lies(); return l.size() == 1 && l[0].box == toA; }), "and none of it is left in the friend's mailbox");
+	}
+
+	// the server is away for a while
+	{ std::ofstream f(post + "/broken"); }
+	b.link->order("text " + ia + "\nafter the storm");
+	check(until({ &a, &b }, 8, [&] { return a.says("far\t2") && b.says("far\t2"); }), "a mailbox that doesn't answer is said");
+	unlink((post + "/broken").c_str());
+	check(until({ &a, &b }, 40, [&] { return count(a, ib, "after the storm") == 1; }) && a.says("far\t1"), "and what was written gets there afterwards");
+	a.link->order("far off"); b.link->order("far off");
+	b.link->order("text " + ia + "\nnot this one");
+	const size_t was = lies().size();
+	until({ &a, &b }, 3, [] { return false; });
+	check(a.says("far\t0") && lies().size() <= was && !count(a, ib, "not this one"), "off again: nothing leaves any more");
+	check(!Box::right("http://example.org", "k") && !Box::right("https://exa mple.org", "k") && !Box::right("https://x.org/\r\nA: b", "k") && !Box::right("https://x.org", "k\r\nHost: y") && Box::right("https://x.supabase.co", "sb_publishable_1-_"),
+		"only https, and nothing smuggled into it");
+
+	kill(server, SIGTERM);
+	for (Console* c : { &a, &b })
+	{
+		c->link.reset();
+		c->o.to = before.to; c->o.mailbox.clear(); c->o.grace = before.grace; c->o.every = before.every;
+		c->wake();
+	}
+	check(until({ &a, &b }, 25, [&] { return count(a, ib, "not this one") == 1; }), "back on one Wi-Fi it goes from console to console again");
+}
+
 int main(int argc, char** argv)
 {
 	signal(SIGPIPE, SIG_IGN);
+	if (const char* end = strrchr(argv[0], '/')) here.assign(argv[0], (size_t)(end - argv[0]));
 	const std::string dir = argc > 1 ? argv[1] : "/tmp/near-test";
 	if (dir.size() > 4) { const std::string rm = "rm -rf '" + dir + "'"; if (system(rm.c_str())) return 1; }
 	mkdir(dir.c_str(), 0755);
@@ -222,6 +320,8 @@ int main(int argc, char** argv)
 	check(until(all, 25, [&] { return b.cell("friend", 5) == "2"; }), "and gets there when they are back, though this one was off in between");
 	check(until(all, 5, [&] { return a.cell("friend", 6).find(".0") != std::string::npos; }), "known as there");
 	check(b.says("\tAda\t") && a.says("\tBenny\t"), "friends stay friends");
+
+	farAway(a, b, dir);
 
 	// Cleo is nobody's friend: a line to Ada's door, and nothing of it is taken
 	int port = 0;

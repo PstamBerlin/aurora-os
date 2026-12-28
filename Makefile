@@ -63,8 +63,8 @@ ui:
 	else echo "banana-fetch not built (libcurl's, libssh2's and OpenSSL's dev packages): Files' servers' tests are skipped"; fi
 	@if pkg-config --exists libcurl libcrypto; then $(MAKE) $(UI_MAKE_JOBS) -C ui aurora-mail tests/mail-test; \
 	else echo "aurora-mail not built (libcurl's and OpenSSL's dev packages): Mail's tests are skipped"; fi
-	@if pkg-config --exists openssl; then $(MAKE) $(UI_MAKE_JOBS) -C ui aurora-near tests/near-test; \
-	else echo "aurora-near not built (OpenSSL's dev package): Friends' tests are skipped"; fi
+	@if pkg-config --exists openssl libcurl; then $(MAKE) $(UI_MAKE_JOBS) -C ui aurora-near tests/near-test; \
+	else echo "aurora-near not built (OpenSSL's and libcurl's dev packages): Friends' tests are skipped"; fi
 
 test: ui
 	ui/tests/run.sh

@@ -905,6 +905,29 @@ int main(int argc, char** argv)
 		asked();
 		sh.key(Key::L); CHECK(asked().empty()); sh.key(Key::Down); sh.key(Key::Up); sh.key(Key::L); CHECK(asked().empty());
 		sh.key(Key::L); CHECK(asked() == "remove " + ben);
+		// far away: said what happens before anything is turned on; by itself once, and then from the first page
+		{
+			const std::string far = "on\t1\nfar\t0\nsaid\t0\t\n" + two + "0\tc.1\n", on = "on\t1\nfar\t1\nsaid\t0\t\n" + two + "0\tc.1\n";
+			CHECK(t.faraway() == -1);
+			sh.key(Key::Right); CHECK(t.view() == menu::Talk::List);	// (no mailbox: no such page)
+			state(far); later(); shot(sh, "friends-far-line");
+			auto write = [&](int friendRow) { press(sh, Key::Up, 5); press(sh, Key::Down, friendRow); sh.key(Key::A); sh.key(Key::A); type(2, 5); sh.start(); };
+			write(1); CHECK(t.view() == menu::Talk::Chat && t.notice().empty());	// Ben is here: nothing to ask
+			sh.key(Key::B); write(2);
+			CHECK(t.view() == menu::Talk::Far && asked() == "text " + mia + "\nH");
+			for (const char* look : { "", "-night" }) { aurora::useLook(look); shot(sh, std::string("friends-far") + look); }
+			aurora::useLook("");
+			sh.key(Key::B); CHECK(t.view() == menu::Talk::Chat && asked().empty());
+			sh.key(Key::A); type(2, 5); sh.start(); CHECK(t.view() == menu::Talk::Chat && t.notice().find("the same Wi-Fi") != std::string::npos);
+			sh.key(Key::B); asked();
+			sh.touchDown(320, 440, now); sh.touchUp(320, 440, now); CHECK(t.view() == menu::Talk::Far && asked().empty());
+			sh.touchDown(320, 180, now); sh.touchUp(320, 180, now); CHECK(t.view() == menu::Talk::List && asked() == "far on");
+			state(on); later(); CHECK(t.faraway() == 1 && asked() == "look"); shot(sh, "friends-far-on");
+			write(2); CHECK(t.view() == menu::Talk::Chat && t.notice() == "Mia gets it on any Wi-Fi");
+			sh.key(Key::B); sh.key(Key::Right); shot(sh, "friends-far-off"); asked(); sh.key(Key::A); CHECK(asked() == "far off" && t.view() == menu::Talk::List);
+			state("on\t1\nfar\t2\nsaid\t0\t\n" + two + "0\tc.1\n"); later(); press(sh, Key::Up, 5); shot(sh, "friends-far-away");
+			state("on\t1\nsaid\t0\t\n" + two + "0\tc.1\n"); later();
+		}
 		// a new friend: asked, the same number, yes
 		sh.key(Key::X);
 		CHECK(t.view() == menu::Talk::Adding && asked() == "meet on");

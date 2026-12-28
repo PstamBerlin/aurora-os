@@ -87,11 +87,12 @@ inline bool unpack(const std::string& s, Drawing& d)
 	return at == d.px.size();
 }
 
-// One note of a chat. In the file: when, > or <, its id, t or d, 1 once it got there, and the text with \n and \t written out.
+// One note of a chat. In the file: when, > or <, its id, t or d, 1 once it got there (2: in the mailbox), and the text
+// with \n and \t written out.
 struct Note
 {
 	long when = 0;
-	bool mine = false, drawn = false, there = false;
+	bool mine = false, drawn = false, there = false, posted = false;	// posted: waits in the mailbox
 	std::string id, text;
 };
 
@@ -99,7 +100,7 @@ inline std::string line(const Note& n)
 {
 	std::string t;
 	for (char c : n.text) if (c == '\n') t += "\\n"; else if (c == '\\') t += "\\\\"; else t += c == '\t' ? ' ' : c;
-	return std::to_string(n.when) + "\t" + (n.mine ? ">" : "<") + "\t" + n.id + "\t" + (n.drawn ? "d" : "t") + "\t" + (n.there ? "1" : "0") + "\t" + t + "\n";
+	return std::to_string(n.when) + "\t" + (n.mine ? ">" : "<") + "\t" + n.id + "\t" + (n.drawn ? "d" : "t") + "\t" + (n.there ? "1" : n.posted ? "2" : "0") + "\t" + t + "\n";
 }
 
 inline std::vector<std::string> cells(const std::string& s, size_t most = 99)
@@ -118,7 +119,7 @@ inline bool parse(const std::string& s, Note& n)
 {
 	const std::vector<std::string> c = cells(s, 6);
 	if (c.size() < 6 || !isId(c[2])) return false;
-	n.when = atol(c[0].c_str()); n.mine = c[1] == ">"; n.id = c[2]; n.drawn = c[3] == "d"; n.there = c[4] == "1";
+	n.when = atol(c[0].c_str()); n.mine = c[1] == ">"; n.id = c[2]; n.drawn = c[3] == "d"; n.there = c[4] == "1"; n.posted = c[4] == "2";
 	n.text.clear();
 	for (size_t i = 0; i < c[5].size(); i++)
 		if (c[5][i] != '\\' || i + 1 == c[5].size()) n.text += c[5][i];
