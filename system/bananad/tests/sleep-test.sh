@@ -578,6 +578,31 @@ kill -CONT $DL; kill $DL; wait $DL 2>/dev/null || true
 rm -f /run/banana/transfer.pid
 stop
 
+echo "15b. music in the media player (the menu's pid in media.pid): the lid shut makes it dark, and it sleeps when the music stops"
+setsid sleep 600 & MU=$!; sleep 0.1; echo $MU > /run/banana/media.pid
+start "autosleep_minutes = 0.03" "dim_minutes = 0"
+sleep 2.5
+asleep 2>/dev/null && { bad "it slept for idleness during a song"; wake; } || ok "no idle sleep during a song"
+echo 1 > /run/test/lid; ev $EV_SW $SW_LID 1; sleep 1
+asleep 2>/dev/null && { bad "it suspended during the song"; wake; } || ok "no suspend with the lid shut during a song"
+[ "$(cat /sys/class/backlight/backlight0/bl_power)" = 4 ] && ok "panels dark" || bad "backlight bl_power $(cat /sys/class/backlight/backlight0/bl_power)"
+rm -f /run/banana/media.pid      # paused, or the last song over
+asleep_in 9 && ok "asleep once the music stopped" || bad "awake after the music"
+grep -q 'sleep (lid closed, the music over)' /data/banana/logs/sleep.log && ok "logged why" || bad "the sleep's reason not logged"
+echo 0 > /run/test/lid; wake
+stop
+echo "   ...a film holds the idle sleep, not the lid's"
+echo $MU > /run/banana/film.pid
+start "autosleep_minutes = 0.03" "dim_minutes = 0"
+sleep 2.5
+asleep 2>/dev/null && { bad "it slept for idleness during a film"; wake; } || ok "no idle sleep during a film"
+echo 1 > /run/test/lid; ev $EV_SW $SW_LID 1
+asleep && ok "suspended on the lid during a film" || bad "no suspend on the lid during a film"
+echo 0 > /run/test/lid; wake
+kill $MU; wait $MU 2>/dev/null || true
+rm -f /run/banana/film.pid
+stop
+
 echo "27. the flight recorder: buttons, the lid, a sleep, touches (no position while typing), a marker (Select held) and the stop, on the card"
 # tev <type> <code> <value>...: events on the stand-in touchscreen, with the monotonic time (as the real one stamps them)
 tev() { python3 -c "

@@ -6,7 +6,8 @@
  *     Opening the lid or pressing power wakes it (the device tree marks both as wakeup sources). A copy, move or
  *     delete of the shelf's Files (/run/banana/files.pid) holds the idle sleep; the lid still sleeps (it pauses). A
  *     download or an unpacking of Files' (banana-fetch's runner, /run/banana/transfer.pid) holds the idle sleep, and
- *     the lid's (the panels go dark): it sleeps once the job is done.
+ *     the lid's (the panels go dark): it sleeps once the job is done. So does the media player's music
+ *     (/run/banana/media.pid); a film or a slideshow there (/run/banana/film.pid) holds the idle sleep and the dimming.
  *   - A long press of the power button shuts down cleanly.
  *   - Volume keys change the mixer; F (BTN_MODE) + volume changes both panels' backlights.
  *   - A battery about to run out shuts the handheld down before the data partition can be cut off mid-write.
@@ -641,7 +642,7 @@ static char proc_state(pid_t pid)
  * sleeps). During a game the runner is stopped anyway, and the lid sleeps as ever; the power button always does. A
  * runner left stopped (banana-ui went away during a game and didn't let it go on) or ended unreaped is no job either:
  * it would hold the sleep until a reboot. */
-static int lid_held;	/* the lid was shut during a job: dark and awake */
+static int lid_held;	/* the lid was shut during a job (1) or a song (2): dark and awake */
 static int transfer_hold(void)
 {
 	pid_t p = pid_of("/run/banana/transfer.pid");
@@ -649,6 +650,12 @@ static int transfer_hold(void)
 	char st = proc_state(p);
 	return st != 'T' && st != 't' && st != 'Z';
 }
+
+/* the media player plays a song (the menu's pid in /run/banana/media.pid while it does): the same, the lid shut leaves
+ * it playing with the panels dark, and the handheld sleeps when the music stops */
+static int media_hold(void) { return pid_of("/run/banana/media.pid") && !pid_of("/run/banana/game.pid"); }
+/* it shows a film or a slideshow: nobody presses anything, and still somebody looks */
+static int film_on(void) { return pid_of("/run/banana/film.pid") && !pid_of("/run/banana/game.pid"); }
 
 /* /run/banana/panel-off (one-panel): the backlight of the panel a game leaves dark, and on a second line, for a
  * launcher that asked one_panel_dark to follow the game (run-port), that panel's DRM connector ("DSI-1"). 0 if none */
@@ -2295,6 +2302,11 @@ static void handle(const struct input_event *e)
 			if (!lid_held) sleep_log("lid closed during a download: dark and awake until it is done");
 			lid_held = 1;
 		}
+		else if (lid_closed && cfg.lid_sleep && media_hold()) {
+			backlights_power(0);
+			if (!lid_held) sleep_log("lid closed with music playing: dark and awake until it stops");
+			lid_held = 2;
+		}
 		else if (lid_closed && cfg.lid_sleep) suspend_now("lid closed");
 		else if (!lid_closed || !cfg.lid_sleep) { backlights_power(!lid_closed); if (!lid_closed) panel_off_again(); }	/* no sleep: at least the panels go dark */
 		return;
@@ -2529,9 +2541,9 @@ int main(int argc, char **argv)
 		double tnow = mono(), wait = next_battery - tnow;
 		int game = pid_of("/run/banana/game.pid") != 0;
 		/* a job that must not be slept through (banana-scrape's downloads: its pid in /run/banana/awake.pid; a Files
-		 * job's: banana-ui's in /run/banana/files.pid; a download of Files': transfer_hold); looked at again every 5 s,
+		 * job's: banana-ui's in /run/banana/files.pid; a download of Files': transfer_hold; music: media_hold); looked at again every 5 s,
 		 * so the idle sleep, or the lid's, comes once it is over */
-		int awake = pid_of("/run/banana/awake.pid") != 0 || pid_of("/run/banana/files.pid") != 0 || transfer_hold();
+		int awake = pid_of("/run/banana/awake.pid") != 0 || pid_of("/run/banana/files.pid") != 0 || transfer_hold() || media_hold() || film_on();
 		if (awake && wait > 5) wait = 5;
 		/* (only deadlines still ahead: one already passed was acted on after the last poll, or is held back by what
 		 * the action checks (the charger, the lid, no backlight) and a uevent or an input event brings it back; counted
@@ -2624,10 +2636,10 @@ int main(int argc, char **argv)
 		 * changed what it recorded); quiet_scan records them only while the recorder is on */
 		if (quiet_scan()) undim();
 		if (recst.on && now >= recst.flush_at) { rec_flush(); recst.flush_at = now + 30; }
-		if (cfg.dim_min > 0 && !dimmed && !game && !lid_closed && now - last_input >= cfg.dim_min * 60.0) dim();
+		if (cfg.dim_min > 0 && !dimmed && !game && !lid_closed && !film_on() && now - last_input >= cfg.dim_min * 60.0) dim();
 		/* (not while charging: a sleep would put the charging light out; the menu stays dimmed instead) */
 		if (cfg.autosleep_min > 0 && !game && now - last_input >= cfg.autosleep_min * 60.0 && !charger_online() &&
-		    !pid_of("/run/banana/awake.pid") && !pid_of("/run/banana/files.pid") && !transfer_hold())
+		    !pid_of("/run/banana/awake.pid") && !pid_of("/run/banana/files.pid") && !transfer_hold() && !media_hold() && !film_on())
 			suspend_now("idle");
 		if (lid_sleep_at > 0 && now >= lid_sleep_at) { lid_sleep_at = 0; if (lid_closed) suspend_now("lid closed"); }
 		if (menu_sleep_at > 0 && now >= menu_sleep_at) { menu_sleep_at = 0; suspend_now("the menu's Sleep"); }
@@ -2643,9 +2655,9 @@ int main(int argc, char **argv)
 				kill(p, SIGTERM);
 			}
 		}
-		/* started or woken with the lid shut, or shut during a download that is over now */
-		if (lid_closed && cfg.lid_sleep && !lid_retry_off && lid_sleep_at == 0 && now - last_input > 5 && !transfer_hold())
-			suspend_now(lid_held ? "lid closed, the download done" : "lid still closed");
+		/* started or woken with the lid shut, or shut during a download or a song that is over now */
+		if (lid_closed && cfg.lid_sleep && !lid_retry_off && lid_sleep_at == 0 && now - last_input > 5 && !transfer_hold() && !media_hold())
+			suspend_now(lid_held == 2 ? "lid closed, the music over" : lid_held ? "lid closed, the download done" : "lid still closed");
 
 		pt_due = playtime_step(now);
 		panel_follow(now);
