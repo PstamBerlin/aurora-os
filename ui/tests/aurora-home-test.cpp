@@ -239,7 +239,7 @@ int main(int argc, char** argv)
 	}
 #ifdef HAVE_ZSTD
 	{
-		// a .zcci: a card made here (NCSD, its first partition's ExeFS with an "icon"), packed as Peel packs one, in
+		// a .zcci: a card made here (NCSD, its first partition's ExeFS with an "icon"), packed as Azahar packs one, in
 		// 64 KB frames with the table of their sizes at the end; the icon lies across two frames
 		std::vector<uint8_t> card(0x50000, 0);
 		auto put32 = [&](size_t at, uint32_t v) { for (int i = 0; i < 4; i++) card[at + i] = v >> (8 * i); };

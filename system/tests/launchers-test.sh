@@ -1134,7 +1134,7 @@ check "$(sed -e '/^input_r_x_/d' -e '/^input_r_y_/d' "$JP" | grep -c '^input_r_[
 check "$(sed -e '/^input_r_x_/d' -e '/^input_r_y_/d' "$JP" | grep -c '^input_l_[xy]_')" "4" "...and keeps the left stick"
 
 echo "run-3ds: a kit's game starts even when BananaOS's program or the launcher's form doesn't fit (0.6.0)"
-# run-3ds with its program folders on a made-up card; the programs are stand-ins that say who ran and how it ended; one of the ten is the built-in Peel 3DS's home
+# run-3ds with its program folders on a made-up card; the programs are stand-ins that say who ran and how it ended
 P3=$T/3ds; K3="$P3/roms/Pocket Native"; ID3=0004000000055D00
 mkdir -p "$P3/builtin" "$K3/pocket-native/games/$ID3" "$P3/data/cache"
 : > "$K3/pocket-native/games/$ID3/title.so"
@@ -1143,7 +1143,7 @@ printf '#!/bin/sh\necho kit >> "%s/ran"; exit 0\n' "$P3" > "$K3/pocket-native/po
 chmod +x "$P3/builtin/pocket-native" "$K3/pocket-native/pocket-native"
 sed -e "s|/data/store/apps/pocketnative|$P3/store|g" -e "s|/usr/share/pocket-native|$P3/builtin|g" -e "s|/data/cache/|$P3/data/cache/|g" \
     -e "s|/data/home|$P3|g" "$L/run-3ds" > "$P3/run-3ds"
-check "$(grep -c "$P3" "$P3/run-3ds")" "10" "(the test's copy of run-3ds has the made-up card's paths)"
+check "$(grep -c "$P3" "$P3/run-3ds")" "11" "(the test's copy of run-3ds has the made-up card's paths)"
 r3() { rm -f "$P3/ran"; sh "$P3/run-3ds" "$1" >/dev/null 2>&1; echo "$?:$(tr '\n' ' ' < "$P3/ran" 2>/dev/null)"; }
 printf '#!/bin/sh\nexec "$(dirname "$0")/pocket-native/run.sh" %s\n' "$ID3" > "$K3/Game.sh"
 check "$(r3 "$K3/Game.sh")" "0:builtin " "the kit's launcher: BananaOS's program, as before"
@@ -1170,6 +1170,24 @@ printf '#!/bin/sh\necho launcher >> "%s/ran"\n' "$P3" > "$K3/Other.sh"
 check "$(r3 "$K3/Other.sh")" "0:launcher " "a launcher run-3ds doesn't read: run as the kit wrote it, as the ports folder does"
 printf '#!/bin/sh\necho launcher >> "%s/ran"\nexec "$(dirname "$0")/pocket-native/run.sh" 0004000000099900\n' "$P3" > "$K3/Gone.sh"
 check "$(r3 "$K3/Gone.sh" | cut -d: -f2)" "launcher " "a game not in the kit's games folder: its launcher as it is too"
+
+# a game file (not a kit's .sh): our own player with Azahar's core. Saves from before we had it are found where they are
+echo "run-3ds: a game file plays with Aurora OS's own player, and older saves go on being used"
+G3=$T/3dsgame; mkdir -p "$G3/data" "$G3/share"
+printf '#!/bin/sh\necho "$AURORA_STICKS|$*"\n' > "$G3/play"
+printf '#!/bin/sh\necho "${TEST_BOARD:-rgds}"\n' > "$G3/board"
+chmod +x "$G3/play" "$G3/board"
+sed -e "s|/usr/share/aurora-3ds|$G3/share|g" -e "s|/usr/bin/aurora-play|$G3/play|g" -e "s|/usr/libexec/banana/board|$G3/board|g" \
+    -e "s|/data/|$G3/data/|g" "$L/run-3ds" > "$G3/run-3ds"
+: > "$G3/My game.3ds"
+g3() { sh "$G3/run-3ds" "$G3/My game.3ds" 2>/dev/null | sed "s|$G3/||g"; }
+check "$(g3)" "" "no core in this build: nothing starts"
+: > "$G3/share/azahar_libretro.so"
+check "$(g3)" "|--data data/aurora-play --saves data/aurora-play/save share/azahar_libretro.so My game.3ds" "a new card: saves in our own folder"
+mkdir -p "$G3/data/peel/save"
+check "$(TEST_BOARD=rgds-plus g3)" "1|--data data/aurora-play --saves data/peel/save share/azahar_libretro.so My game.3ds" "saves from before: used where they are (and the Plus has one stick)"
+mkdir -p "$G3/data/3ds-dev/save"
+check "$(g3 | cut -d' ' -f4)" "data/3ds-dev/save" "... the oldest place first"
 
 echo "run-store-app: an app that ends with Mali's driver loaded gets Panfrost back for the menu (EasyPSP, 0.6.0)"
 SA=$T/sapp; mkdir -p "$SA/bin" "$SA/mod" "$SA/app"

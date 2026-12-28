@@ -154,14 +154,17 @@ bool putBytes(const std::string& path, const void* data, size_t n)
 Buddies::Buddies(System& sys, const std::string& assets) : sys(sys), art(new aurora::Art(assets)), dice((uint32_t)time(nullptr) ^ (uint32_t)getpid() << 16) {}
 Buddies::~Buddies() { if (faces.joinable()) faces.join(); }
 
-// Peel, built in or from the Store, keeps the 3DS's own memory in its save folder (run-peel: the older place first, when
-// it is there)
+// 3DS games' own memory is in the 3DS core's save folder: run-3ds looks in the same places, in the same order (the first
+// two are from before Aurora OS had its own player)
 std::string Buddies::gamesFile() const
 {
 	std::string save;
-	if (there(sys.data() + "/3ds-dev/save")) save = sys.data() + "/3ds-dev/save";
-	else if (there(sys.data() + "/peel") || there("/usr/share/aurora-3ds")) save = sys.data() + "/peel/save";
-	else return "";
+	for (const char* d : { "/3ds-dev/save", "/peel/save" }) if (save.empty() && there(sys.data() + d)) save = sys.data() + d;
+	if (save.empty())
+	{
+		if (!there(sys.data() + "/aurora-play") && !there("/usr/share/aurora-3ds")) return "";
+		save = sys.data() + "/aurora-play/save";
+	}
 	return save + "/Azahar/nand/data/00000000000000000000000000000000/extdata/00048000/F000000B/user/CFL_DB.dat";
 }
 
@@ -175,7 +178,7 @@ void Buddies::load()
 	if (!fromGames) db = bytes(ownFile());
 	if (!dbOk(db)) db = emptyDb();
 	list = readDb(db);
-	if (!fromGames && !games.empty() && !list.empty()) save();	// (Peel came after the buddies)
+	if (!fromGames && !games.empty() && !list.empty()) save();	// (3DS games came after the buddies)
 }
 
 // The parts games draw a face from (res.h), where the 3DS core looks for the system's face file before it takes its own
@@ -205,7 +208,7 @@ bool Buddies::save()
 	bool ok = putBytes(ownFile(), db.data(), db.size());
 	const std::string games = gamesFile();
 	if (!ok) message = "The card didn't take it: is it full?";
-	else if (games.empty()) message = "Saved. Games see them once Peel is on the card";
+	else if (games.empty()) message = "Saved. Games see them after the first 3DS game";
 	else
 	{
 		const std::string dir = games.substr(0, games.rfind('/')), base = dir.substr(0, dir.rfind('/'));

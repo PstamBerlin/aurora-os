@@ -31,7 +31,7 @@ public:
 	const std::string& notice() const { return message; }
 	int tabNow() const { return tab; }
 	int chosen() const { return sel; }
-	std::string gamesFile() const;		// where 3DS games look; "" without Peel on the card
+	std::string gamesFile() const;		// where 3DS games look; "" without the 3DS core
 	void giveFaces();
 	std::thread faces;			// (makes the games' face file)
 	std::string ownFile() const { return sys.card() + "/buddies/CFL_DB.dat"; }

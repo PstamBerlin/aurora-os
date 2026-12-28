@@ -91,7 +91,7 @@ its licences and source archive, when a PSP or Dreamcast game is first started (
 
 ## Aurora OS: the 3DS core
 
-Aurora OS builds its own 3DS core (tools/azahar/build.sh) from the source archive of **Peel 3DS** by ievy3
-(github.com/ievy3/Peel, GPL-3.0-or-later): Azahar (GPL-2.0-or-later) with Peel's speed patches and
-profile-guided optimisation. One change of ours (tools/azahar/buddies.patch, GPL-2.0-or-later): games that ask for a Mii
-get one of Aurora Buddies. Thank you.
+Aurora OS builds its 3DS core from the published source of **Azahar** (github.com/azahar-emu/azahar,
+GPL-2.0-or-later, itself built on Citra and Lime3DS), with two changes of ours in tools/azahar: gles.patch (OpenGL ES on
+Linux) and buddies.patch (games that ask for a Mii get one of Aurora Buddies), both GPL-2.0-or-later too. The program
+around it, aurora-play, is Aurora OS's own (ui/src/play). Thank you, Azahar, Citra and Lime3DS.

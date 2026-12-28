@@ -499,7 +499,7 @@ int main(int argc, char** argv)
 	}
 	// Aurora Buddies: made with buttons and with a finger, saved to our folder and to where the 3DS core looks for them
 	{
-		put("/data/peel/launch", "");
+		put("/data/aurora-play/launch", "");
 		Shell sh(sys, assets, { root + "/data/roms/nds" });
 		menu::Buddies& b = sh.buddies();
 		b.seed(20261228);
@@ -510,7 +510,7 @@ int main(int argc, char** argv)
 		press(sh, Key::Left, 20); press(sh, Key::Up, 5);
 		press(sh, Key::Right, where / sh.home().rows()); press(sh, Key::Down, where % sh.home().rows());
 		sh.key(Key::A);
-		CHECK(sh.page() == Shell::People && b.all().empty() && b.gamesFile().find("/data/peel/save/Azahar/nand/") != std::string::npos);
+		CHECK(sh.page() == Shell::People && b.all().empty() && b.gamesFile().find("/data/aurora-play/save/Azahar/nand/") != std::string::npos);
 		sh.tick(1); shot(sh, "buddies-empty");
 		// a new one: every tab drawn, a part chosen, turned bigger, taken back
 		press(sh, Key::A);
@@ -554,10 +554,10 @@ int main(int argc, char** argv)
 			type(4, 3, 4);
 		}
 		CHECK(b.view() == menu::Buddies::List && b.all().size() == 1 && b.all()[0].name == "Pet" && b.all()[0].favourite && b.notice() == "Saved");
-		const std::string mine = read("/data/banana/buddies/CFL_DB.dat"), user = "/data/peel/save/Azahar/nand/data/00000000000000000000000000000000/extdata/00048000/F000000B/user/";
+		const std::string mine = read("/data/banana/buddies/CFL_DB.dat"), user = "/data/aurora-play/save/Azahar/nand/data/00000000000000000000000000000000/extdata/00048000/F000000B/user/";
 		CHECK(mine.size() == 310560 && read(user + "CFL_DB.dat") == mine && read(user + "gamecoin.dat").size() == 20 && there(user + "../boss") && there(user + "../metadata"));
 		CHECK(!there(user + "CFL_DB.dat.before-buddies"));	// (there was none)
-		const std::string title = "/data/peel/save/Azahar/nand/00000000000000000000000000000000/title/0004009b/00010202/content/00000000.app";
+		const std::string title = "/data/aurora-play/save/Azahar/nand/00000000000000000000000000000000/title/0004009b/00010202/content/00000000.app";
 		for (int i = 0; i < 600 && !there(title); i++) usleep(100000);	// (made beside the app)
 		CHECK(read(title).substr(0x100, 4) == "NCCH" && read(title).size() > 500000);
 		{
@@ -587,6 +587,19 @@ int main(int argc, char** argv)
 		press(sh, Key::X); CHECK(b.view() == menu::Buddies::List && b.all()[0].name == first);
 		press(sh, Key::B); CHECK(sh.page() == Shell::Home);
 		shot(sh, "buddies-home");
+		// a card with 3DS saves from before Aurora OS had its own player: those are used, the oldest place first (as run-3ds does)
+		{
+			const std::string was = root;
+			root = was + "/older";
+			mkdir(root.c_str(), 0755);
+			put("/data/peel/save/a", ""); put("/data/aurora-play/save/a", "");
+			menu::System older(root);
+			menu::Buddies c(older, "");
+			CHECK(c.gamesFile().find("/data/peel/save/Azahar/nand/") != std::string::npos);
+			put("/data/3ds-dev/save/a", "");
+			CHECK(c.gamesFile().find("/data/3ds-dev/save/Azahar/nand/") != std::string::npos);
+			root = was;
+		}
 		// a games' file that isn't one is kept beside ours, and ours come back
 		put(user + "CFL_DB.dat", "broken");
 		b.open();

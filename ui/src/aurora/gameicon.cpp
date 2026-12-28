@@ -13,7 +13,7 @@ namespace {
 
 uint32_t le32(const uint8_t* p);
 
-// A game file to read from: as it is, or a .zcci (Azahar's and Peel's compressed card: a "Z3DS" header, then the card
+// A game file to read from: as it is, or a .zcci (Azahar's compressed card: a "Z3DS" header, then the card
 // in zstd's seekable format, many small frames and a table of their sizes at the end), of which only the frames that
 // hold the icon are unpacked. Without zstd in the build a .zcci has no icon, as before.
 struct Src
@@ -46,7 +46,7 @@ bool openPacked(Src& s)
 	for (uint32_t i = 0; i < count; i++)
 	{
 		const uint32_t packed = le32(&table[i * each]), holds = le32(&table[i * each + 4]);
-		if (packed > (64u << 20) || holds > (64u << 20)) return false;	// (Peel's are 256 KB)
+		if (packed > (64u << 20) || holds > (64u << 20)) return false;	// (they are 256 KB)
 		s.frames.push_back({at, from, packed, holds});
 		at += packed; from += holds;
 	}
