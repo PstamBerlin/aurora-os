@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """Aurora's music and sounds, made and put into the theme: system/rootfs/usr/share/banana/themes/aurora/music.
-Needs numpy, scipy, ffmpeg and a C++ compiler. usage: make.py [WORKDIR]"""
-import os, shutil, subprocess, sys, tempfile
+Needs numpy, scipy, ffmpeg, a C++ compiler and, for all but the others, the recordings (fetch.py).
+usage: make.py [WORKDIR] [home] [short] [apps] [others]: the home screen's song, the clicks and little tunes, the apps'
+songs, the other songs for the home screen; without a word all four."""
+import concurrent.futures, os, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '../../../system/rootfs/usr/share/banana/themes/aurora/music')
-BUDDIES = os.path.join(HERE, '../make-buddies-music.py')
 work = sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp()
+what = sys.argv[2:] or ['home', 'short', 'apps', 'others']
 os.makedirs(work, exist_ok=True)
+pool = concurrent.futures.ThreadPoolExecutor(3)    # (a song needs a few hundred MB while it is made)
+
+
+def start(tool, *args): return pool.submit(subprocess.run, [sys.executable, os.path.join(HERE, tool), *args], stdout=subprocess.DEVNULL)
 
 
 def pack(pairs):
@@ -15,22 +21,27 @@ def pack(pairs):
     subprocess.run([f'{work}/pack', *[f for p in pairs for f in p]], check=True)
 
 
+def plain(src, dst, *how): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, *how, dst], check=True)
+
+
 subprocess.run([os.environ.get('CXX', 'c++'), '-std=c++17', '-O2', '-o', f'{work}/pack', os.path.join(HERE, 'pack.cpp')], check=True)
-run = [subprocess.Popen([sys.executable, os.path.join(HERE, f), work], stdout=subprocess.DEVNULL) for f in ('water.py', 'plaza.py')]
-for s in ('bubbles', 'moonrise', 'weekend'):
-    run.append(subprocess.Popen([sys.executable, os.path.join(HERE, 'menus.py'), work, s], stdout=subprocess.DEVNULL))
-subprocess.run([sys.executable, os.path.join(HERE, 'tunes.py'), work], check=True)
-subprocess.run([sys.executable, BUDDIES, f'{work}/buddies.wav'], check=True)
-if any(p.wait() for p in run): sys.exit('a song failed')
-# (Starfolks' tune is made at 24 kHz, and louder than the others)
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{work}/buddies.wav', '-af', 'volume=-3dB', '-ar', '48000', f'{work}/buddies48.wav'], check=True)
-shutil.rmtree(OUT, ignore_errors=True)
-songs = [(f'{work}/{src}.wav', f'{OUT}/{name}.wav') for src, name in
-         (('Aurora home', 'home'), ('Aurora home evening', 'evening'), ('Aurora menu', 'plaza'), ('bubbles', 'bubbles'),
-          ('moonrise', 'moonrise'), ('weekend', 'weekend'), ('buddies48', 'buddies'))]
-short = [(f'{work}/{d}/{f}', f'{OUT}/{d}/{f}') for d in ('tunes', 'clicks') for f in sorted(os.listdir(f'{work}/{d}'))]
-pack(songs)
-pack(short)
-# the menu inside a game (ui/pause) reads plain WAVs, under the names the emulators have
-for src, name in (('move2', 'scroll'), ('open', 'select'), ('back', 'back')):
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{work}/clicks/{src}.wav', '-ac', '1', '-c:a', 'pcm_s16le', f'{OUT}/../pause/{name}.wav'], check=True)
+run, songs = [], []
+if 'home' in what:
+    run += [start('home.py', work), start('home.py', work, 'evening')]
+    songs += [('home', 'home'), ('evening', 'evening')]
+if 'short' in what: run.append(start('short.py', work))
+if 'apps' in what:
+    APPS = 'settings', 'files', 'mail', 'buddies', 'consoles', 'badges', 'media'
+    run += [start('apps.py', work, a) for a in APPS]
+    songs += [(a, a) for a in APPS]
+if 'others' in what:
+    run += [start('plaza.py', work), *[start('menus.py', work, s) for s in ('bubbles', 'moonrise', 'weekend')]]
+    songs += [('Aurora menu', 'plaza'), ('bubbles', 'bubbles'), ('moonrise', 'moonrise'), ('weekend', 'weekend')]
+if any([p.result().returncode for p in run]): sys.exit('something could not be made')
+if songs: pack([(f'{work}/{src}.wav', f'{OUT}/{name}.wav') for src, name in songs])
+if 'short' in what:
+    for d in ('tunes', 'clicks'): shutil.rmtree(f'{OUT}/{d}', ignore_errors=True)
+    pack([(f'{work}/{d}/{f}', f'{OUT}/{d}/{f}') for d in ('tunes', 'clicks') for f in sorted(os.listdir(f'{work}/{d}'))])
+    # the menu inside a game (ui/pause) and BananaUI read plain WAVs with one channel, under the names they have
+    for d, rate in (('pause', '48000'), ('sounds', '44100')):
+        for f in sorted(os.listdir(f'{work}/{d}')): plain(f'{work}/{d}/{f}', f'{OUT}/../{d}/{f}', '-ac', '1', '-ar', rate, '-c:a', 'pcm_s16le')

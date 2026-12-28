@@ -327,7 +327,7 @@ int main(int argc, char** argv)
 		h = after(Key::Left, Touch::Key); CHECK(h.click == "bump" && !h.newTune);
 		h = after(Key::B, Touch::Back); CHECK(h.click == "bump");
 		// a page: it opens, the tune ends, the song goes behind it; its own steps; and back
-		sh.start(); h = ear.listen(sh, Touch::Key, false); CHECK(h.click == "open" && h.newTune && h.tune.empty());
+		sh.start(); h = ear.listen(sh, Touch::Key, false); CHECK(h.click == "app-power" && h.newTune && h.tune.empty());
 		h = after(Key::Up, Touch::Key); CHECK(!h.click.compare(0, 4, "move"));
 		h = after(Key::B, Touch::Back); CHECK(h.click == "back" && !h.newTune);
 		// a tile picked up and put down
@@ -340,7 +340,7 @@ int main(int argc, char** argv)
 		CHECK(menu::songFor(sh, "plaza", "-cozy", 0) == "plaza" && menu::songFor(sh, "off", "", 0).empty() && menu::songFor(sh, "auto", "", 301).empty());
 		// tunes: every one that can be asked for is there; the same game has the same one wherever it is
 		auto there = [&](const std::string& t) { return access((assets + "/music/tunes/" + t + ".wav").c_str(), R_OK) == 0; };
-		for (const auto& i : sh.home().items()) if (!i.key.empty() && i.key != "@power") CHECK(there(menu::tuneFor(i.key)));
+		for (const auto& i : sh.home().items()) if (!i.key.empty()) CHECK(there(menu::tuneFor(i.key)));
 		for (const char* g : { "/usr/share/aurora/games/Blocks.nds", "/x/Blocks 3D.nds", "/x/Desk.nds", "/x/Little One.nds", "/x/Little One 2.nds", "/x/Moon & Bloop.nds" }) { const std::string t = menu::tuneFor(g); CHECK(there(t) && t.find('-') == std::string::npos); }
 		std::set<std::string> kinds, all;
 		for (const char* id : { "nds", "3ds", "gb", "gba", "psp", "n64", "ports" })
@@ -352,9 +352,10 @@ int main(int argc, char** argv)
 			}
 		CHECK(kinds.size() == 5 && all.size() == 40);
 		CHECK(menu::tuneFor("/data/roms/nds/A Game.nds") == menu::tuneFor("/run/sd2/roms/nds/A Game.nds") && menu::tuneFor("/data/roms/nds/日本.nds").size() > 3);
-		CHECK(menu::tuneFor("").empty() && menu::tuneFor("dir:My own").empty() && menu::tuneFor("@power").empty());
+		CHECK(menu::tuneFor("").empty() && menu::tuneFor("dir:My own").empty() && menu::tuneFor("@power") == "power" && menu::tuneFor("@no such app").empty());
 		// and every click
-		for (const char* c : { "move0", "move1", "move2", "move3", "move4", "move5", "move6", "tick", "pop", "open", "back", "spin", "bump", "start" }) CHECK(access((assets + "/music/clicks/" + c + ".wav").c_str(), R_OK) == 0);
+		for (const char* c : { "move0", "move1", "move2", "move3", "move4", "move5", "move6", "tick", "pop", "open", "back", "spin", "bump", "start",
+			"app-settings", "app-network", "app-files", "app-power", "app-devices", "app-mail", "app-buddies", "app-consoles", "app-badges", "app-media", "app-widgets" }) CHECK(access((assets + "/music/clicks/" + c + ".wav").c_str(), R_OK) == 0);
 	}
 
 	{
@@ -745,6 +746,31 @@ int main(int argc, char** argv)
 		b.open();
 		CHECK(b.all().size() == 1 && b.all()[0].name == "Game");
 	}
+	// an app's own song, whatever the home screen plays, unless music is off; under the power card it goes on
+	{
+		const std::string was = root;
+		root = was + "/songs";
+		mkdir(root.c_str(), 0755);
+		put("/data/roms/nds/Apple.nds", "x"); put("/data/banana/x", "");
+		put("/usr/bin/aurora-mail", "#!/bin/sh\n"); chmod((root + "/usr/bin/aurora-mail").c_str(), 0755);	// (no tile without it)
+		menu::System own(root);
+		std::set<std::string> songs;
+		for (const char* app : { "@settings", "@files", "@mail", "@buddies", "@consoles", "@badges", "@media" })
+		{
+			Shell sh(own, assets, { root + "/data/roms/nds" });
+			CHECK(menu::songFor(sh, "weekend", "", 0) == "weekend");
+			CHECK(find(sh, [&](const aurora::Item& i) { return i.key == app; }));
+			sh.key(Key::A);
+			const std::string song = menu::songFor(sh, "weekend", "", 0);
+			CHECK(sh.page() != Shell::Home && song != "weekend" && access((assets + "/music/" + song + ".wav").c_str(), R_OK) == 0);
+			CHECK(menu::songFor(sh, "off", "", 0).empty());
+			sh.start();
+			if (sh.page() == Shell::Power) CHECK(menu::songFor(sh, "auto", "", 0) == song);
+			songs.insert(song);
+		}
+		CHECK(songs.size() == 7);
+		root = was;
+	}
 	// the widgets: put on, looked at in each size, and pressed
 	{
 		const std::string was = root;
@@ -762,6 +788,14 @@ int main(int argc, char** argv)
 			// (the button for them along the top)
 			for (float x = 200; x < 560 && !sh.home().picking(); x += 20) { sh.touchDown(x, 28, t += .1); sh.touchUp(x, 28, t += .05); if (sh.page() != Shell::Home) sh.key(Key::B); }
 			CHECK(sh.home().picking());
+			// (their card opens with a sound of its own, like an app, and shuts like one)
+			{
+				menu::Ear ear;
+				ear.listen(sh, menu::Touch::None, false);
+				sh.key(Key::B); CHECK(!sh.home().picking() && ear.listen(sh, menu::Touch::Back, false).click == "back");
+				for (float x = 200; x < 560 && !sh.home().picking(); x += 20) { sh.touchDown(x, 28, t += .1); sh.touchUp(x, 28, t += .05); if (sh.page() != Shell::Home) sh.key(Key::B); }
+				CHECK(sh.home().picking() && ear.listen(sh, menu::Touch::Finger, false).click == "app-widgets");
+			}
 			while (sh.home().shown()->key != all[0].key) sh.key(Key::Down);
 			for (size_t i = 0; i < all.size(); i++) { if (!sh.home().has(sh.home().shown()->key)) sh.key(Key::A); sh.key(Key::Down); }
 			for (const aurora::Item& w : all) CHECK(sh.home().has(w.key));

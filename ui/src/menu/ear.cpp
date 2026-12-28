@@ -9,7 +9,7 @@ namespace menu {
 std::string tuneFor(const std::string& key)
 {
 	if (key.empty()) return "";
-	if (key == "@files" || key == "@settings" || key == "@mail" || key == "@buddies" || key == "@consoles" || key == "@badges" || key == "@media") return key.substr(1);
+	for (const char* own : { "files", "settings", "mail", "buddies", "consoles", "badges", "media", "power", "widgets" }) if (key.compare(0, 1, "@") == 0 && key.substr(1) == own) return own;
 	if (key[0] == '@' || !key.compare(0, 4, "dir:")) return "";
 	const size_t slash = key.rfind('/');
 	std::string name = slash == std::string::npos ? key : key.substr(slash + 1);
@@ -33,10 +33,45 @@ std::string tuneFor(const std::string& key)
 	return std::string(kind) + "-" + std::to_string((h ^ h >> 16) % 8);
 }
 
+// every app of the system opens with a sound of its own: clicks/app-<name>.wav
+static std::string opening(Shell::Page p)
+{
+	switch (p)
+	{
+	case Shell::Settings: return "app-settings";
+	case Shell::Network: return "app-network";
+	case Shell::Card: return "app-files";
+	case Shell::Power: return "app-power";
+	case Shell::Devices: return "app-devices";
+	case Shell::Post: return "app-mail";
+	case Shell::People: return "app-buddies";
+	case Shell::Systems: return "app-consoles";
+	case Shell::Badges: return "app-badges";
+	case Shell::Playing: return "app-media";
+	default: return "open";
+	}
+}
+
+// and it has a song of its own while it is open: music/<name>.wav. The small pages of the settings share theirs.
+static std::string appSong(Shell::Page p)
+{
+	switch (p)
+	{
+	case Shell::Settings: case Shell::Network: case Shell::Devices: return "settings";
+	case Shell::Card: return "files";
+	case Shell::Post: return "mail";
+	case Shell::People: return "buddies";
+	case Shell::Systems: return "consoles";
+	case Shell::Badges: return "badges";
+	case Shell::Playing: return "media";
+	default: return "";
+	}
+}
+
 std::string songFor(const Shell& s, const std::string& music, const std::string& look, double quiet)
 {
 	if (music == "off" || quiet > 300 || s.media().sounding()) return "";
-	if (s.singing()) return "buddies";
+	if (s.singing()) return appSong(s.room());		// (an app's own song, whichever is chosen for the home screen)
 	for (const auto& m : aurora::MUSIC) if (music == m.value && music != "auto") return music;
 	return look == "-cozy" || look == "-night" ? "evening" : "home";
 }
@@ -50,10 +85,11 @@ Ear::Heard Ear::listen(const Shell& s, Touch hand, bool launch)
 	const bool home = s.page() == Shell::Home;
 	if (first) tuned = key;		// (nothing sings by itself when the menu comes up)
 	else if (launch) h.click = "open";
-	else if (s.page() != page) h.click = home || (page == Shell::Power && hand != Touch::Choose) || hand == Touch::Back ? "back" : "open";
+	else if (s.page() != page) h.click = home || (page == Shell::Power && hand != Touch::Choose) || hand == Touch::Back ? "back" : opening(s.page());
 	else if (home && g.folder() != folder) h.click = g.folder().empty() ? "back" : "open";
 	else if (aurora::lookName() != look || (home && g.rows() != rows)) h.click = "spin";
 	else if (home && (g.moving() != carry || g.choosing() != ask)) h.click = hand == Touch::Back ? "back" : "pop";
+	else if (home && g.picking() != pick) h.click = g.picking() ? "app-widgets" : "back";
 	else if (home && g.selected() != sel) h.click = "move" + std::to_string((g.selected() + 1) % 7);
 	else if (s.page() == Shell::Power && s.choice() != choice) h.click = "move" + std::to_string(3 - s.choice() % 4);
 	else if (hand == Touch::Back) h.click = home ? "bump" : "back";
@@ -66,7 +102,7 @@ Ear::Heard Ear::listen(const Shell& s, Touch hand, bool launch)
 	else if (!first && (launch || (page == Shell::Home && !home) || (g.moving() && !carry))) h.newTune = true;
 	first = false;
 	page = s.page(); folder = g.folder(); look = aurora::lookName();
-	carry = g.moving(); ask = g.choosing(); sel = g.selected(); rows = g.rows(); choice = s.choice();
+	carry = g.moving(); ask = g.choosing(); pick = g.picking(); sel = g.selected(); rows = g.rows(); choice = s.choice();
 	return h;
 }
 

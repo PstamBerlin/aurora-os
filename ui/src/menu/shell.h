@@ -45,7 +45,8 @@ public:
 	Buddies& buddies() { return people; }
 	Media& media() { return player; }
 	const Media& media() const { return player; }
-	bool singing() const { return at == People || (at == Power && before == People); }	// Starfolks has music
+	Page room() const { return at == Power ? before : at; }		// (the power card lies over the page it came up on)
+	bool singing() const { return room() != Home && room() != Power; }	// every app has a song of its own
 	std::string music() const;	// Settings' choice of song, a value of aurora::MUSIC
 	// how long the menu may wait for the next picture, in thousandths of a second: less while something moves by itself
 	int pace() const { return at == People ? 40 : at == Playing && player.lively() ? 10 : at == Home && live.lively() ? 40 : 500; }
