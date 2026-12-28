@@ -336,8 +336,16 @@ int main(int argc, char** argv)
 		h = after(Key::B, Touch::Back); CHECK(h.click == "back" && !h.newTune);
 		// a tile picked up and put down
 		h = after(Key::Y, Touch::Key); if (sh.home().moving()) { CHECK(h.click == "pop"); h = after(Key::B, Touch::Back); CHECK(h.click == "back"); }
-		// a game starts
-		h = ear.listen(sh, Touch::Choose, true); CHECK(h.click == "open" && h.newTune && h.tune.empty());
+		// a game opens with all of its tune, and nothing over it; what has none has the common sound
+		{
+			Shell one(sys, assets, { root + "/data/roms/nds" });
+			menu::Ear by;
+			by.listen(one, Touch::None, false);
+			for (int i = 0; i < 40 && one.game().empty(); i++) if (one.key(Key::A) != menu::Do::Launch) { one.key(Key::B); one.key(i % 6 == 5 ? Key::Right : Key::Down); }
+			CHECK(!one.game().empty());
+			h = by.listen(one, Touch::Choose, true); CHECK(h.whole && h.newTune && h.click.empty() && h.tune == menu::tuneFor(one.game()) && !h.tune.empty());
+		}
+		h = ear.listen(sh, Touch::Choose, true); CHECK(sh.game().empty() && h.click == "open" && h.newTune && h.tune.empty() && !h.whole);
 		// the songs
 		CHECK(menu::songFor(sh, "auto", "", 0) == "home" && menu::songFor(sh, "auto", "-clear", 0) == "home" && menu::songFor(sh, "auto", "-cozy", 0) == "evening" && menu::songFor(sh, "auto", "-night", 9) == "evening");
 		CHECK(menu::songFor(sh, "weekend", "", 0) == "weekend" && menu::songFor(sh, "no such song", "", 0) == "home");

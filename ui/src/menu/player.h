@@ -17,7 +17,11 @@ public:
 	~Player() override;
 	void song(const std::string& name);		// "": none. Asked again it just plays on
 	void away(bool on);
-	void tune(const std::string& name);		// "": none
+	void tune(const std::string& name);		// its first notes; "": none
+	// A game opens: all of its tune, or as much as fits in a moment that isn't a wait. Returns when it was heard;
+	// release() lets the rest fade.
+	static const int JINGLE = 1300;			// at most, in milliseconds
+	void jingle(const std::string& name);
 	void click(const std::string& name);
 	void levels(float clicks, float songs);		// 0 to 1
 	void own(std::shared_ptr<Source> s) override;	// (the media player's: see mixer.h)

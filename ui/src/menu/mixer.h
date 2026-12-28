@@ -1,6 +1,6 @@
-// What Aurora's menu sounds like at any moment, mixed: a song that goes round, the short tune of the game that is
-// chosen, for which the song makes room, and the clicks, which ring out over each other. It only counts samples, so it
-// is tested on any PC; player.cpp gives what comes out to the speakers. Everything is 48 kHz.
+// What Aurora's menu sounds like at any moment, mixed: a song that goes round, the first notes of the tune of what is
+// chosen (all of it when a game opens) and the clicks, which ring out over each other. The song is quieter under both.
+// It only counts samples, so it is tested on any PC; player.cpp gives what comes out to the speakers. Everything is 48 kHz.
 #pragma once
 #include <algorithm>
 #include <cmath>
@@ -205,17 +205,20 @@ public:
 		ringing.emplace_back();
 		ringing.back().sound = Reader(std::move(c));
 	}
-	// a game's tune, after a moment (so nothing plays while tiles go by); none: the one that plays goes away
-	void tune(std::shared_ptr<const Clip> c, float after)
+	// a game's tune, after a moment (so nothing plays while tiles go by); none: the one that plays goes away.
+	// most: only so many seconds of it, the last of them fading (0: all of it)
+	void tune(std::shared_ptr<const Clip> c, float after, float most = 0)
 	{
 		// (one that hasn't begun yet is just forgotten)
 		if (playing.sound.clip && !wait) { going = std::move(playing); going.to = 0; going.speed = 1 / (.06f * RATE); }
 		playing = Voice();
 		wait = 0;
 		if (!c || clicks <= 0) return;
+		ends = most > 0 ? std::min(c->frames, (size_t)(most * RATE)) : c->frames;
 		playing.sound = Reader(std::move(c));
 		wait = (size_t)(after * RATE);
 	}
+	bool tuning() const { return playing.sound.clip != nullptr; }
 	void hush()	// a game starts: everything goes within a third of a second
 	{
 		const float s = 1 / (.3f * RATE);
@@ -244,13 +247,16 @@ public:
 				a += air * ((k ? r : l) - a);
 				b += air * (a - b);
 			}
-			// room for a tune, up to a moment before its end
-			const Clip* t = playing.sound.clip.get();
-			const bool room = t && wait < (size_t)RATE / 12 && playing.sound.at + (size_t)RATE * 2 / 5 < t->frames;
-			duck += ((room ? .22f : 1.f) - duck) * (room ? quick : back);
+			// room for a tune, up to a moment before its end, and some for a click while it is still loud
+			const bool room = playing.sound.clip && wait < (size_t)RATE / 12 && playing.sound.at + (size_t)RATE * (whole() ? 40 : 15) / 100 < ends;
+			bool rings = false;
+			for (const Voice& v : ringing) rings = rings || (v.sound.clip && v.sound.at + (size_t)RATE * 3 / 20 < v.sound.clip->frames);
+			duck += ((room ? .22f : rings && clicks > 0 ? .42f : 1.f) - duck) * (room || rings ? quick : back);
+			if (playing.sound.clip && !whole() && playing.sound.at + (size_t)FADE >= ends) { playing.to = 0; playing.speed = 1.f / FADE; }
 			yield += ((mine && !over && !held ? 0.f : 1.f) - yield) * quick;
 			l = low[0][1] * near * duck * songs * yield; r = low[1][1] * near * duck * songs * yield;
-			if ((size_t)i < own) { l += block[2 * (size_t)i]; r += block[2 * (size_t)i + 1]; }
+			// (your own music only steps back a little)
+			if ((size_t)i < own) { const float mild = .5f + duck / 2; l += block[2 * (size_t)i] * mild; r += block[2 * (size_t)i + 1] * mild; }
 			float cl = 0, cr = 0;
 			going.add(cl, cr, false);
 			if (wait) wait--; else playing.add(cl, cr, false);
@@ -281,7 +287,9 @@ private:
 	};
 	Voice now, before, playing, going;
 	std::vector<Voice> ringing;
-	size_t wait = 0;
+	static constexpr int FADE = RATE / 5;	// how long the first notes of a tune take to go
+	size_t wait = 0, ends = 0;	// ends: the frame the tune that plays is over at
+	bool whole() const { return playing.sound.clip && ends >= playing.sound.clip->frames; }
 	bool far = false;
 	float air = 1, near = .8f, duck = 1, low[2][2] = {};
 

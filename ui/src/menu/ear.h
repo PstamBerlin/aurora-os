@@ -11,7 +11,8 @@ enum class Touch { None, Key, Back, Choose, Finger };	// what the hand did
 class Ear
 {
 public:
-	struct Heard { std::string click, tune; bool newTune = false; };	// click "": none. newTune: tune is new ("": it stops)
+	// click "": none. newTune: tune is new ("": it stops), its first notes; whole: a game opens with all of it
+	struct Heard { std::string click, tune; bool newTune = false, whole = false; };
 	// once a round of the menu's loop: the pages as they are now, after what was pressed. launch: a game starts
 	Heard listen(const Shell& s, Touch hand, bool launch);
 

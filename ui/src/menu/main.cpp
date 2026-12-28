@@ -282,7 +282,7 @@ int main()
 		{
 			if (!bell.empty()) sound.click(bell);
 			else if (!h.click.empty()) sound.click(h.click);
-			if (h.newTune) sound.tune(shell.media().sounding() ? "" : h.tune);	// (not over your own music)
+			if (h.newTune && !h.whole) sound.tune(shell.media().sounding() ? "" : h.tune);	// (not over your own music)
 			sound.away(shell.page() != menu::Shell::Home && !shell.singing());
 			sound.song(menu::songFor(shell, music, aurora::lookName(), now - pressedAt));
 		}
@@ -296,12 +296,13 @@ int main()
 			what = menu::Do::Nothing;
 			const std::string rom = shell.game();
 			const menu::Launch l = sys.launch(rom);
-			if (!l.problem.empty()) shell.say(l.problem);
+			if (!l.problem.empty()) { sound.click("bump"); shell.say(l.problem); }
 			else
 			{
 				shell.media().rest();
 				while (screen.busy()) { pollfd f = { screen.fd(), POLLIN, 0 }; if (poll(&f, 1, 100) <= 0) break; screen.events(); }
 				buttons.close();
+				if (h.whole) sound.jingle(h.tune);
 				sound.release();	// the game wants the speakers to itself
 				screen.close();	// the game draws the panels itself
 				const std::string why = play(sys, l, rom);

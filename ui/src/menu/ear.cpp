@@ -86,7 +86,7 @@ Ear::Heard Ear::listen(const Shell& s, Touch hand, bool launch)
 	Heard h;
 	const bool home = s.page() == Shell::Home;
 	if (first) tuned = key;		// (nothing sings by itself when the menu comes up)
-	else if (launch) h.click = "open";
+	else if (launch) { h.tune = tuneFor(s.game()); h.whole = !h.tune.empty(); if (!h.whole) h.click = "open"; }
 	else if (s.page() != page) h.click = home || (page == Shell::Power && hand != Touch::Choose) || hand == Touch::Back ? "back" : opening(s.page());
 	else if (home && g.folder() != folder) h.click = g.folder().empty() ? "back" : "open";
 	else if (aurora::lookName() != look || (home && g.rows() != rows)) h.click = "spin";

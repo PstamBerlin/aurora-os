@@ -109,9 +109,19 @@ int main(int argc, char** argv)
 		o = play(m, 11000); CHECK(o[2 * 5000] > 6000);
 		o = play(m, 30000); CHECK(o[2 * 25000] < 3000 && o[2 * 25000] > 1000);
 		o = play(m, 96000); CHECK(o[2 * 95000] > 6000);
+		// only its first notes: the song is back long before the tune would be over, and the last of it fades
+		m.tune(readClip(dir + "/t.wav"), .12f, .55f);
+		o = play(m, 24000); CHECK(o[2 * 20000] < 3000);
+		o = play(m, 48000); CHECK(o[2 * 47000] > 6000 && !m.tuning());
+		// a click: the song steps back while it is loud, less than for a tune, and comes again
+		wav(dir + "/still.wav", std::vector<int16_t>(24000, 0)); m.click(readClip(dir + "/still.wav"));
+		o = play(m, 12000); CHECK(o[2 * 11000] > 3000 && o[2 * 11000] < 5000);
+		o = play(m, 96000); CHECK(o[2 * 95000] > 6000);
 		// changed its mind before the moment was over: nothing of the first is heard
 		m.song(nullptr); play(m, 96000); CHECK(!m.sounding());
 		wav(dir + "/loud.wav", std::vector<int16_t>(9600, 5000)); wav(dir + "/other.wav", std::vector<int16_t>(9600, 700));
+		wav(dir + "/held.wav", std::vector<int16_t>(60000, 5000)); m.tune(readClip(dir + "/held.wav"), 0, .5f);
+		o = play(m, 30000); CHECK(o[2 * 10000] == 5000 && o[2 * 23000] < 1200 && !o[2 * 25000] && !m.sounding());
 		m.tune(readClip(dir + "/loud.wav"), .24f); play(m, 5000); m.tune(readClip(dir + "/other.wav"), .24f);
 		o = play(m, 30000); CHECK(top(o) == 700 && !m.sounding());
 		// clicks ring over each other; seven at once are six; too much is held at the top, never wrapped round
@@ -154,6 +164,14 @@ int main(int argc, char** argv)
 		CHECK(p.has("x") && !p.has("y"));
 		p.song(""); CHECK(soon(endsSilent));
 		forget(); p.tune("x"); CHECK(soon([] { return top(heard()) == 4000; }));
+		// a game that opens: all of its tune is heard before jingle() returns, a long one isn't waited for, none at all neither
+		wav(dir + "/tunes/y.wav", std::vector<int16_t>(24000, 4100)); wav(dir + "/tunes/long.wav", std::vector<int16_t>(300000, 4200));
+		CHECK(soon(endsSilent)); forget(); p.jingle("y");
+		CHECK(std::count(heard().begin(), heard().end(), (int16_t)4100) >= 2 * 20000);
+		const auto began = std::chrono::steady_clock::now();
+		p.jingle("none of that name"); p.jingle(""); CHECK(std::chrono::steady_clock::now() - began < std::chrono::milliseconds(100));
+		p.jingle("long"); CHECK(std::chrono::steady_clock::now() - began < std::chrono::milliseconds(Player::JINGLE + 900));
+		p.release(); CHECK(fake::open == 0);
 		// a game: closed when release() returns, though a song was playing, and it stays closed
 		p.song("a"); forget(); CHECK(soon([] { return top(heard()) > 5000; }));
 		p.release(); CHECK(fake::open == 0);
