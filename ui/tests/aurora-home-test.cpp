@@ -1,9 +1,11 @@
 // Starlight's home screen: the grid's moves, arranging, saving, and the icons read from game files; then both screens
 // drawn to PNG. aurora-home-test <theme assets> <games folder> <out prefix>
 #ifdef HAVE_ZSTD
-#include <cmath>
 #include <zstd.h>
 #endif
+#include <chrono>
+#include <cmath>
+#include <unistd.h>
 #include <cstring>
 #include <vector>
 #include <cassert>
@@ -18,6 +20,8 @@
 #include "../src/aurora/prefs.h"
 #include "../src/aurora/draw.h"
 #include "../src/aurora/start.h"
+#include "../src/aurora/banner.h"
+#include "banner-maker.h"
 extern "C" {
 #include "../pause/aurora_look.h"
 }
@@ -284,6 +288,92 @@ int main(int argc, char** argv)
 		remove(path.c_str());
 	}
 #endif
+	{
+		// the little scene of a 3DS game: a card made here (banner-maker.h)
+		const std::string path = out + "scene.cci";
+		auto write = [&](const making::Bytes& b) { FILE* f = fopen(path.c_str(), "wb"); CHECK(f && fwrite(b.data(), 1, b.size(), f) == b.size()); if (f) fclose(f); };
+		const making::Bytes made = making::banner();
+		write(making::card(made));
+		CHECK(readExefs(path, "banner") == made && readExefs(path, "icon").empty());
+		const Banner b = readBanner(path);
+		CHECK(b.parts.size() == 2 && b.textures.size() == 2);
+		if (b.parts.size() == 2)
+		{
+			const Banner::Part &box = b.parts[0], &sign = b.parts[1];
+			CHECK(box.kind == Banner::Kind::Solid && box.points.size() == 24 && box.corners.size() == 36 && box.lit);
+			CHECK(sign.kind == Banner::Kind::Clear && sign.points.size() == 4 && sign.corners.size() == 6);
+			CHECK(box.wrapU == 0 && box.wrapV == 0 && box.texture >= 0 && sign.texture >= 0 && box.texture != sign.texture);
+			// each hangs on its own bone: the box three lower, the sign in front of it
+			CHECK(b.low[0] == -14 && b.high[0] == 14 && b.low[1] == -11 && b.high[1] == 9 && b.low[2] == -8 && b.high[2] == 13);
+			// the sign has the picture of its language, not the one all share
+			if (sign.texture >= 0) CHECK(b.textures[(size_t)sign.texture].px[32 * 64 + 32] == 0xffffd54a);
+		}
+		const Sprite s = paintBanner(b, 430, 272, -.16f, true);
+		int full = 0, gold = 0;
+		for (uint32_t q : s.px) { full += q >> 24 == 255; gold += (q >> 16 & 255) > 220 && (q >> 8 & 255) > 170 && (q & 255) < 110; }
+		CHECK(full > 430 * 272 / 4 && gold > 2000 && !(s.px[0] >> 24));
+		// damaged ones: whatever is wrong in them, there is at most less to see
+		std::vector<uint8_t> plain = making::cgfx(true, 0xffff0000);
+		uint32_t dice = 7;
+		auto roll = [&](size_t n) { dice = dice * 1664525u + 1013904223u; return (size_t)(dice >> 8) % n; };
+		int left = 0;
+		for (int i = 0; i < 1500; i++)
+		{
+			std::vector<uint8_t> bad = i & 1 ? made : std::vector<uint8_t>(0x88, 0);
+			if (!(i & 1))	// (inside the packing, where every pointer is)
+			{
+				std::vector<uint8_t> inner = plain;
+				for (int k = 0; k < 6; k++) inner[roll(k & 1 ? inner.size() : 0x9c) + 0] = (uint8_t)roll(256);
+				for (int k = 0; k < 6; k++) { const size_t at = inner.size() - 1 - roll(6000); inner[at] = (uint8_t)roll(256); }
+				memcpy(bad.data(), "CBMD", 4); bad[8] = 0x88;
+				bad.push_back(0x11); for (int k = 0; k < 3; k++) bad.push_back((uint8_t)(inner.size() >> (8 * k)));
+				for (size_t at = 0; at < inner.size(); at++) { if (at % 8 == 0) bad.push_back(0); bad.push_back(inner[at]); }
+			}
+			else if (i % 3 == 0) bad.resize(roll(bad.size()));
+			else for (int k = 0; k < 4; k++) bad[roll(bad.size())] = (uint8_t)roll(256);
+			const Banner q = parseBanner(bad);
+			left += !q.empty();
+			if (i % 10 == 0) paintBanner(q, 60, 40, .2f, false);
+		}
+		printf("banners: of 1500 damaged ones %d still show something\n", left);
+
+		// on the home screen: read once its tile was chosen for a moment, it moves and then rests; gone with the game
+		Home h(assets);
+		Item it; it.key = path; it.title = "Our Test Game"; it.system = "3DS"; it.seconds = 7800;
+		Item other; other.key = "other.nds"; other.title = "Other"; other.system = "DS";
+		h.setItems({it, other});
+		Status s2; s2.date = "23 Dec"; s2.clock = "09:00"; s2.battery = 80;
+		Canvas top(1024, 768);
+		for (const Look& l : LOOK_COLORS)
+		{
+			useLook(l.value);
+			h.drawTop(top, s2);
+			CHECK(h.banner());
+			png(out + "scene" + (l.value[0] ? l.value : "-aurora") + "-top.png", top);
+		}
+		useLook("");
+		h.animate(true);
+		double now = 100;
+		h.key(Key::Down); h.tick(now); CHECK(!h.banner());
+		h.key(Key::Up); h.tick(now += .1); CHECK(!h.banner());
+		int frames = 0;
+		for (; frames < 400 && !h.banner(); frames++) { h.tick(now += .02); h.drawTop(top, s2); usleep(2000); }
+		CHECK(h.banner() && frames > 15);
+		std::vector<uint32_t> before;
+		int changes = 0, drawn = 0;
+		const auto from = std::chrono::steady_clock::now();
+		for (; drawn < 2000 && h.tick(now += .02); drawn++) { h.drawTop(top, s2); changes += top.px != before; before = top.px; if (drawn == 60) png(out + "scene-turning-top.png", top); }
+		const double took = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count() / std::max(1, drawn);
+		printf("a banner on the home screen: %d pictures, %.2f ms each\n", changes, took);
+		CHECK(changes > 60 && drawn < 700);	// it moved, and stands still in the end
+		h.tick(now += 5); h.drawTop(top, s2); before = top.px;
+		h.tick(now += 1); h.drawTop(top, s2); CHECK(top.px == before && h.banner());
+		h.key(Key::Down); h.tick(now += .02); CHECK(!h.banner());
+		// a file that is no game at all
+		write(making::Bytes(2000, 9));
+		CHECK(readBanner(path).empty());
+		remove(path.c_str());
+	}
 	// real game files
 	std::vector<std::string> names;
 	if (DIR* d = opendir(games.c_str())) { while (dirent* e = readdir(d)) if (e->d_name[0] != '.') names.push_back(e->d_name); closedir(d); }

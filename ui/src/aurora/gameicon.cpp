@@ -161,41 +161,72 @@ GameInfo threedsx(Src& f)
 	return smdh(f, le32(h + 0x20));
 }
 
-GameInfo ncch(Src& f, uint64_t base)
+// where a file of the ExeFS is, and how long; false: there is none, or the game is encrypted (no NoCrypto flag) and
+// left alone
+bool inExefs(Src& f, uint64_t base, const char* name, uint64_t& at, uint32_t& size)
 {
 	uint8_t h[0x200], e[0x200];
-	if (!readAt(f, base, h, sizeof h) || memcmp(h + 0x100, "NCCH", 4) != 0) return GameInfo();
-	if (!(h[0x188 + 7] & 4)) return GameInfo();	// encrypted (no NoCrypto flag): left alone
-	uint64_t exefs = base + (uint64_t)le32(h + 0x1a0) * 0x200;
-	if (!readAt(f, exefs, e, sizeof e)) return GameInfo();
+	char want[8] = {};
+	for (int i = 0; i < 8 && name[i]; i++) want[i] = name[i];
+	if (!readAt(f, base, h, sizeof h) || memcmp(h + 0x100, "NCCH", 4) != 0 || !(h[0x188 + 7] & 4)) return false;
+	const uint64_t exefs = base + (uint64_t)le32(h + 0x1a0) * 0x200;
+	if (!readAt(f, exefs, e, sizeof e)) return false;
 	for (int i = 0; i < 10; i++)
-		if (memcmp(e + i * 16, "icon\0\0\0\0", 8) == 0) return smdh(f, exefs + 0x200 + le32(e + i * 16 + 8));
-	return GameInfo();
+		if (memcmp(e + i * 16, want, 8) == 0) { at = exefs + 0x200 + le32(e + i * 16 + 8); size = le32(e + i * 16 + 12); return true; }
+	return false;
 }
 
-GameInfo cci(Src& f)
+// where the game itself begins: a card (.cci, .3ds, .zcci) has it as its first partition, a .cxi is one
+bool program(Src& f, const char* ext, uint64_t& base)
 {
 	uint8_t h[0x200];
-	if (!readAt(f, 0, h, sizeof h) || memcmp(h + 0x100, "NCSD", 4) != 0) return GameInfo();
-	return ncch(f, (uint64_t)le32(h + 0x120) * 0x200);
+	base = 0;
+	if (!strcasecmp(ext, "cxi")) return true;
+	if (!strcasecmp(ext, "zcci")) { if (!openPacked(f)) return false; }
+	else if (strcasecmp(ext, "cci") && strcasecmp(ext, "3ds")) return false;
+	if (!readAt(f, 0, h, sizeof h) || memcmp(h + 0x100, "NCSD", 4) != 0) return false;
+	base = (uint64_t)le32(h + 0x120) * 0x200;
+	return true;
 }
 
+const char* extension(const std::string& path)
+{
+	const size_t dot = path.rfind('.');
+	return dot == std::string::npos ? "" : path.c_str() + dot + 1;
+}
+
+}
+
+std::vector<uint8_t> readExefs(const std::string& path, const char* name)
+{
+	std::vector<uint8_t> out;
+	Src f;
+	f.file = fopen(path.c_str(), "rb");
+	if (!f.file) return out;
+	uint64_t base, at;
+	uint32_t size;
+	if (program(f, extension(path), base) && inExefs(f, base, name, at, size) && size && size <= (4u << 20))
+	{
+		out.resize(size);
+		if (!readAt(f, at, out.data(), size)) out.clear();
+	}
+	fclose(f.file);
+	return out;
 }
 
 GameInfo readGameInfo(const std::string& path)
 {
-	size_t dot = path.rfind('.');
-	const char* ext = dot == std::string::npos ? "" : path.c_str() + dot + 1;
+	const char* ext = extension(path);
 	FILE* file = fopen(path.c_str(), "rb");
 	if (!file) return GameInfo();
 	Src f;
 	f.file = file;
 	GameInfo g;
+	uint64_t base, at;
+	uint32_t size;
 	if (!strcasecmp(ext, "nds")) g = nds(f);
 	else if (!strcasecmp(ext, "3dsx")) g = threedsx(f);
-	else if (!strcasecmp(ext, "cci") || !strcasecmp(ext, "3ds")) g = cci(f);
-	else if (!strcasecmp(ext, "cxi")) g = ncch(f, 0);
-	else if (!strcasecmp(ext, "zcci")) { if (openPacked(f)) g = cci(f); }
+	else if (program(f, ext, base) && inExefs(f, base, "icon", at, size)) g = smdh(f, at);
 	fclose(file);
 	return g;
 }

@@ -23,4 +23,7 @@ struct GameInfo
 // odd file gives an empty GameInfo.
 GameInfo readGameInfo(const std::string& path);
 
+// one of the files in a 3DS game's ExeFS, "icon" or "banner", as it lies there; empty if there is none or it is encrypted
+std::vector<uint8_t> readExefs(const std::string& path, const char* name);
+
 }

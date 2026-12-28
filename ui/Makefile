@@ -20,10 +20,10 @@ SRC += src/settings_servers.cpp src/nas.cpp src/sysfolders.cpp src/fetch/names.c
 # (the Achievements page: a game's list from RetroAchievements, the game identified with rcheevos' rhash)
 SRC += src/achievements.cpp src/settings_achievements.cpp
 # (Starlight's home screen)
-SRC += src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
+SRC += src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/banner.cpp src/aurora/prefs.cpp
 # (Starlight's own menu, aurora-menu: its own program, with the home screen's drawing)
 AMENU_SRC = src/menu/main.cpp src/menu/screen.cpp src/menu/panels.cpp src/menu/buttons.cpp src/menu/shell.cpp src/menu/system.cpp src/menu/wifi.cpp \
-	src/menu/files.cpp src/menu/ear.cpp src/menu/consoles.cpp src/menu/badges.cpp src/menu/widgets.cpp src/menu/media.cpp src/menu/disc.cpp src/menu/reel.cpp src/menu/mail.cpp src/menu/talk.cpp src/menu/plaza.cpp src/menu/bar.cpp src/menu/buddies.cpp src/buddies/buddy.cpp src/buddies/face.cpp src/buddies/solid.cpp src/buddies/dances.cpp src/glow/glow.cpp src/buddies/res.cpp src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
+	src/menu/files.cpp src/menu/ear.cpp src/menu/consoles.cpp src/menu/badges.cpp src/menu/widgets.cpp src/menu/media.cpp src/menu/disc.cpp src/menu/reel.cpp src/menu/mail.cpp src/menu/talk.cpp src/menu/plaza.cpp src/menu/bar.cpp src/menu/buddies.cpp src/buddies/buddy.cpp src/buddies/face.cpp src/buddies/solid.cpp src/buddies/dances.cpp src/glow/glow.cpp src/buddies/res.cpp src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/banner.cpp src/aurora/prefs.cpp
 # (Starlight's own player around an emulator's core: 3DS games)
 APLAY_SRC = src/play/main.cpp src/play/core.cpp src/play/sound.cpp src/play/hands.cpp src/play/picture.cpp src/play/kms.cpp src/play/bare.cpp src/play/menu.cpp \
 	src/menu/panels.cpp src/menu/buttons.cpp src/menu/system.cpp src/aurora/prefs.cpp
@@ -200,16 +200,16 @@ tests/faces-test: tests/faces-test.cpp $(addprefix $(OBJ_DIR)/,src/buddies/res.o
 tests/figures-test: tests/figures-test.cpp $(addprefix $(OBJ_DIR)/,src/buddies/solid.o src/buddies/dances.o src/glow/glow.o src/buddies/face.o src/buddies/buddy.o)
 	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ $^ $(UI_LIBS) -lpthread
 
-tests/aurora-menu-test: tests/aurora-menu-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/menu/ear.o src/menu/system.o src/menu/wifi.o src/menu/files.o src/menu/consoles.o src/menu/badges.o src/menu/widgets.o src/menu/media.o src/menu/disc.o src/menu/reel.o src/menu/mail.o src/menu/talk.o src/menu/plaza.o src/menu/bar.o src/menu/buddies.o src/buddies/buddy.o src/buddies/face.o src/buddies/solid.o src/buddies/dances.o src/glow/glow.o src/buddies/res.o src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/menu/shell.h src/menu/ear.h src/menu/pages.h src/menu/badges.h src/menu/widgets.h src/menu/media.h src/menu/reel.h src/menu/mixer.h src/menu/beat.h src/menu/talk.h src/menu/plaza.h src/menu/bar.h src/near/note.h src/menu/buddies.h src/menu/system.h src/aurora/draw.h src/aurora/look.h src/aurora/sprite.h
-	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/aurora-menu-test.cpp $(filter %.o,$^) $(UI_LIBS)
+tests/aurora-menu-test: tests/aurora-menu-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/menu/ear.o src/menu/system.o src/menu/wifi.o src/menu/files.o src/menu/consoles.o src/menu/badges.o src/menu/widgets.o src/menu/media.o src/menu/disc.o src/menu/reel.o src/menu/mail.o src/menu/talk.o src/menu/plaza.o src/menu/bar.o src/menu/buddies.o src/buddies/buddy.o src/buddies/face.o src/buddies/solid.o src/buddies/dances.o src/glow/glow.o src/buddies/res.o src/aurora/home.o src/aurora/gameicon.o src/aurora/banner.o src/aurora/prefs.o) src/menu/shell.h src/menu/ear.h src/menu/pages.h src/menu/badges.h src/menu/widgets.h src/menu/media.h src/menu/reel.h src/menu/mixer.h src/menu/beat.h src/menu/talk.h src/menu/plaza.h src/menu/bar.h src/near/note.h src/menu/buddies.h src/menu/system.h src/aurora/draw.h src/aurora/look.h src/aurora/sprite.h
+	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/aurora-menu-test.cpp $(filter %.o,$^) $(UI_LIBS) -lpthread
 
 # the media player with songs, photos and videos that ffmpeg makes for it (tests/run.sh runs it)
-tests/media-test: tests/media-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/menu/ear.o src/menu/system.o src/menu/wifi.o src/menu/files.o src/menu/consoles.o src/menu/badges.o src/menu/widgets.o src/menu/media.o src/menu/disc.o src/menu/reel.o src/menu/mail.o src/menu/talk.o src/menu/plaza.o src/menu/bar.o src/menu/buddies.o src/buddies/buddy.o src/buddies/face.o src/buddies/solid.o src/buddies/dances.o src/glow/glow.o src/buddies/res.o src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/menu/shell.h src/menu/ear.h src/menu/pages.h src/menu/badges.h src/menu/widgets.h src/menu/media.h src/menu/reel.h src/menu/mixer.h src/menu/beat.h src/menu/talk.h src/menu/plaza.h src/menu/bar.h src/near/note.h src/menu/buddies.h src/menu/system.h src/aurora/draw.h src/aurora/look.h src/aurora/sprite.h
-	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/media-test.cpp $(filter %.o,$^) $(UI_LIBS)
+tests/media-test: tests/media-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/menu/ear.o src/menu/system.o src/menu/wifi.o src/menu/files.o src/menu/consoles.o src/menu/badges.o src/menu/widgets.o src/menu/media.o src/menu/disc.o src/menu/reel.o src/menu/mail.o src/menu/talk.o src/menu/plaza.o src/menu/bar.o src/menu/buddies.o src/buddies/buddy.o src/buddies/face.o src/buddies/solid.o src/buddies/dances.o src/glow/glow.o src/buddies/res.o src/aurora/home.o src/aurora/gameicon.o src/aurora/banner.o src/aurora/prefs.o) src/menu/shell.h src/menu/ear.h src/menu/pages.h src/menu/badges.h src/menu/widgets.h src/menu/media.h src/menu/reel.h src/menu/mixer.h src/menu/beat.h src/menu/talk.h src/menu/plaza.h src/menu/bar.h src/near/note.h src/menu/buddies.h src/menu/system.h src/aurora/draw.h src/aurora/look.h src/aurora/sprite.h
+	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/media-test.cpp $(filter %.o,$^) $(UI_LIBS) -lpthread
 
 # the Pokémon companion's decoder on data made from the documented layouts (tests/run.sh runs it)
-tests/aurora-home-test: tests/aurora-home-test.cpp $(addprefix $(OBJ_DIR)/,src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/aurora/home.h src/aurora/prefs.h
-	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/aurora-home-test.cpp $(filter %.o,$^) $(UI_LIBS)
+tests/aurora-home-test: tests/aurora-home-test.cpp $(addprefix $(OBJ_DIR)/,src/aurora/home.o src/aurora/gameicon.o src/aurora/banner.o src/aurora/prefs.o) src/aurora/home.h src/aurora/prefs.h
+	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/aurora-home-test.cpp $(filter %.o,$^) $(UI_LIBS) -lpthread
 
 tests/pokemon-test: tests/pokemon-test.cpp $(addprefix $(OBJ_DIR)/,src/pokemon.o src/pokemap.o src/zip.o src/zipdir.o) src/pokemon.h
 	$(CXX) $(CXXFLAGS) -Isrc -o $@ tests/pokemon-test.cpp $(addprefix $(OBJ_DIR)/,src/pokemon.o src/pokemap.o src/zip.o src/zipdir.o) -lz -lpthread

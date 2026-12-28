@@ -61,6 +61,7 @@ void boxArt(const std::string& game, Item& item);
 
 struct Art;	// (draw.h)
 struct Sprite;	// (sprite.h)
+struct Fetch;	// (home.cpp)
 
 // The grid scrolls sideways, its columns filled downwards, one to four tiles in each. The game played last has a wide
 // tile of its own in front (selected() is -1 there). A tile can be put anywhere, also with empty places before it.
@@ -116,6 +117,7 @@ public:
 	const Item* shown() const { return pick >= 0 ? &kinds[pick] : chosen(); }	// what the top screen is about
 	std::vector<std::string> games() const;				// the keys of all games, also in folders
 	bool reveal(const std::string& key);				// chooses it, its folder opened first
+	bool banner() const { return !scene.empty(); }		// the top screen shows the game's own little scene
 	void stale() { topFor.clear(); }		// another page drew on the top canvas: it is drawn whole again
 
 	const std::vector<Item>& items() const { return list; }	// (an empty place has no key)
@@ -181,6 +183,14 @@ private:
 	std::string tilesFor, skyFor, topFor, lowFor, modelFor, titleFor;
 	std::unique_ptr<Canvas> sky, low;
 	std::unique_ptr<Sprite> model, before, title;
+	// A 3DS game's own scene in place of the model. It is read beside the menu (Fetch) once its tile has been chosen for a
+	// moment, comes in, turns a little to both sides and rests; the game left, it is forgotten
+	std::unique_ptr<Fetch> fetch;
+	std::string scene, noScene;		// whose it is; a game found to have none
+	float sceneFor = 0;			// seconds since it came, on until it rests
+	double sceneTook = 0;			// how long a picture of it takes, in milliseconds
+	bool sceneStep = false;			// a new picture of it is due
+	bool sceneTick(double now, float dt);
 
 	int shape() const { return line ? 0 : nrows; }	// (its place in GRID)
 	bool wide() const { return !line && !last.key.empty() && inside.empty(); }
