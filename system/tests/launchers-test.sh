@@ -959,7 +959,7 @@ RR=$T/rr; mkdir -p "$RR/data/banana" "$RR/data/roms/gba" "$RR/data/roms/snes" "$
 cp "$R/system/rootfs/etc/banana/settings.conf" "$R/system/rootfs/etc/banana/retroarch.cfg" "$RR/etc/"
 : > "$RR/lr/gpsp_libretro.so"; : > "$RR/lr/snes9x_libretro.so"; : > "$RR/data/roms/gba/Zelda.gba"; : > "$RR/data/roms/snes/Mario.sfc"
 echo 'ra_frontend = retroarch' > "$RR/data/banana/settings.conf"
-for s in ra-secrets saves-flat gba-seed ra-coreopts board; do printf '#!/bin/sh\nexit 0\n' > "$RR/lx/$s"; done
+for s in ra-secrets saves-flat gba-seed ra-coreopts aurora-colours board; do printf '#!/bin/sh\nexit 0\n' > "$RR/lx/$s"; done
 printf '#!/bin/sh\necho "${2:-off}"\n' > "$RR/lx/shader-look"
 printf 'one_panel_dark() { :; }\none_panel_restore() { :; }\n' > "$RR/lx/one-panel"
 cat > "$RR/bin/retroarch" <<'EOF'
@@ -1521,7 +1521,7 @@ cp "$R/system/rootfs/etc/banana/settings.conf" "$R/system/rootfs/etc/banana/retr
 : > "$RCV/lr/gearcoleco_libretro.so"; : > "$RCV/lr/gw_libretro.so"
 : > "$RCV/data/roms/coleco/Test.col"; : > "$RCV/data/roms/gameandwatch/Ball.mgw"
 echo 'ra_frontend = retroarch' > "$RCV/data/banana/settings.conf"
-for s in ra-secrets saves-flat gba-seed ra-coreopts board; do printf '#!/bin/sh\nexit 0\n' > "$RCV/lx/$s"; done
+for s in ra-secrets saves-flat gba-seed ra-coreopts aurora-colours board; do printf '#!/bin/sh\nexit 0\n' > "$RCV/lx/$s"; done
 printf '#!/bin/sh\necho "bananafront $*" > "%s/bf_ran"\nexit 0\n' "$RCV" > "$RCV/lx/run-bananafront"
 printf '#!/bin/sh\nexit 0\n' > "$RCV/lx/bananafront"
 printf '#!/bin/sh\necho "${2:-off}"\n' > "$RCV/lx/shader-look"

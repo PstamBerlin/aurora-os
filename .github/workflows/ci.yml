@@ -104,8 +104,10 @@ jobs:
         run: sh system/tests/post-build-test.sh
       - name: Artifacts (the executable bits of what a build made, against made-up images and a 7-Zip stand-in)
         run: sh system/tests/artifact-exec-test.sh
-      - name: aurora-menu's trial and fallback
+      - name: aurora-menu and its spare
         run: sh system/tests/aurora-session-test.sh
+      - name: Aurora's colours for the other emulators' menus
+        run: sh system/tests/aurora-colours-test.sh
       - name: The universal card (every package both handhelds' defconfigs turn on is in banana_universal_defconfig)
         run: sh system/tests/universal-defconfig-test.sh
       - name: Shell scripts parse

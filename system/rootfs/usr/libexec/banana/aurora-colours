@@ -1,0 +1,60 @@
+#!/bin/sh
+# Aurora OS's look for the emulators that have a menu of their own we can only colour: RetroArch's and PPSSPP's.
+#   aurora-colours retroarch <file>     a theme for RetroArch's menu
+#   aurora-colours ppsspp <file>        a theme named Aurora for PPSSPP
+# The look is settings.conf's aurora_look. The colours are the home screen's (ui/src/aurora/look.h; the test compares
+# them): paper, card, line, ink, soft, accent and what is written on it. The paper lets the game shine through.
+CONF=${AURORA_SETTINGS:-/data/banana/settings.conf}
+look=$(sed -n 's/^ *aurora_look *= *//p' "$CONF" 2>/dev/null | tail -n 1)
+case $look in
+    -cozy) set -- "$1" "$2" 43265f 66407f a86fa8 fff4e8 f0d2dc ffc861 3a1c2e ;;
+    -night) set -- "$1" "$2" 07060d 17142a 332c57 f7f3ff c5b9ea ffd54d 241246 ;;
+    -clear) set -- "$1" "$2" b496ee c9b2f5 efe4ff 210c54 35187a 4a1fb0 ffffff ;;
+    *) set -- "$1" "$2" ffffff ffffff dfe1ee 33354c 62647d 6d4fe0 ffffff ;;
+esac
+[ -n "$2" ] || { echo "usage: aurora-colours retroarch|ppsspp FILE" >&2; exit 2; }
+kind=$1 out=$2 paper=$3 card=$4 line=$5 ink=$6 soft=$7 accent=$8 on=$9
+case $kind in
+retroarch)
+    text="rgui_entry_normal_color = \"0xFF$ink\"
+rgui_entry_hover_color = \"0xFF$accent\"
+rgui_title_color = \"0xFF$accent\"
+rgui_bg_dark_color = \"0xE0$paper\"
+rgui_bg_light_color = \"0xE0$paper\"
+rgui_border_dark_color = \"0xE0$line\"
+rgui_border_light_color = \"0xE0$line\"
+rgui_shadow_color = \"0x00$paper\"
+rgui_particle_color = \"0xC0$line\"" ;;
+ppsspp)
+    text="[Aurora]
+Name = \"Aurora\"
+ItemStyleFg = \"#${ink}FF\"
+ItemStyleBg = \"#${card}D0\"
+ItemFocusedStyleFg = \"#${on}FF\"
+ItemFocusedStyleBg = \"#${accent}FF\"
+ItemDownStyleFg = \"#${on}FF\"
+ItemDownStyleBg = \"#${accent}FF\"
+ItemDisabledStyleFg = \"#${soft}A0\"
+ItemDisabledStyleBg = \"#${card}90\"
+HeaderStyleFg = \"#${ink}FF\"
+HeaderStyleBg = \"#${card}D0\"
+InfoStyleFg = \"#${ink}FF\"
+InfoStyleBg = \"#${card}D0\"
+PopupStyleFg = \"#${ink}FF\"
+PopupStyleBg = \"#${card}FF\"
+TooltipStyleFg = \"#${ink}FF\"
+TooltipStyleBg = \"#${card}FF\"
+PopupTitleStyleFg = \"#${accent}FF\"
+PopupTitleStyleBg = \"#${card}00\"
+CollapsibleHeaderStyleFg = \"#${ink}FF\"
+CollapsibleHeaderStyleBg = \"#${line}D0\"
+BackgroundColor = \"#${paper}FF\"
+ScrollbarColor = \"#${accent}C0\"
+PopupSliderColor = \"#${line}FF\"
+PopupSliderFocusedColor = \"#${accent}FF\"
+ChoiceRoundRadius = 14.0" ;;
+*) echo "aurora-colours: no $kind" >&2; exit 2 ;;
+esac
+# (the same as it was: the card is left alone)
+[ -f "$out" ] && [ "$(cat "$out")" = "$text" ] && exit 0
+mkdir -p "$(dirname "$out")" && printf '%s\n' "$text" > "$out.new" && mv -f "$out.new" "$out"

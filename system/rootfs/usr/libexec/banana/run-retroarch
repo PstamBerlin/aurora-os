@@ -146,6 +146,15 @@ if [ ! -f $M ]; then
     grep -q '^mupen64plus-ThreadedRenderer = ' $O 2>/dev/null && sed -i 's|^mupen64plus-ThreadedRenderer = .*|mupen64plus-ThreadedRenderer = "True"|' $O || echo 'mupen64plus-ThreadedRenderer = "True"' >> $O
     touch $M
 fi
+# RetroArch's menu in Aurora OS's look: the theme follows the look chosen in Settings; that RetroArch uses it is set
+# once (another theme chosen in RetroArch's menu afterwards is kept)
+/usr/libexec/banana/aurora-colours retroarch /data/retroarch/aurora-theme.cfg
+M=/data/retroarch/.aurora-theme-1
+if [ ! -f $M ]; then
+    set_cfg rgui_menu_color_theme 0    # (0: the file below)
+    set_cfg rgui_menu_theme_preset /data/retroarch/aurora-theme.cfg
+    touch $M
+fi
 # The N64 core's frame buffers at the N64's own resolution (GLideN64 "Native res. factor" 1x, the output still
 # 640x480), once (a change in RetroArch's Core Options afterwards is kept). The Plus' Mali-G52 has one shader core and
 # at 640x480 it is the limit: Banjo-Kazooie unthrottled made 64 VIs a second (68 in a cutscene), 50 with the
