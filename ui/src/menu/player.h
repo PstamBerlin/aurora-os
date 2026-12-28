@@ -22,7 +22,7 @@ public:
 	// release() lets the rest fade.
 	static const int JINGLE = 1300;			// at most, in milliseconds
 	void jingle(const std::string& name);
-	void click(const std::string& name);
+	void click(const std::string& name, bool soft = false);
 	void levels(float clicks, float songs);		// 0 to 1
 	void own(std::shared_ptr<Source> s) override;	// (the media player's: see mixer.h)
 	void hold(bool on) override;

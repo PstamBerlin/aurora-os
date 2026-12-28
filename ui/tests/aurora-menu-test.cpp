@@ -322,17 +322,19 @@ int main(int argc, char** argv)
 		menu::Ear::Heard h = ear.listen(sh, Touch::None, false);
 		CHECK(h.click.empty() && !h.newTune);	// nothing by itself
 		h = ear.listen(sh, Touch::None, false); CHECK(h.click.empty() && !h.newTune);
-		// a step: a note, and the tune of the tile that is chosen now
+		// a step: hardly a sound, and the tune of the tile that is chosen now (after a rest on it: the player's)
 		h = after(Key::Down, Touch::Key);
-		CHECK(!h.click.compare(0, 4, "move") && h.newTune && sh.home().chosen() && h.tune == menu::tuneFor(sh.home().chosen()->key));
+		CHECK(h.click == "tick" && h.soft && h.newTune && sh.home().chosen() && h.tune == menu::tuneFor(sh.home().chosen()->key));
 		// at the edge nothing moves: a soft bump, and the tune isn't played again
 		for (int i = 0; i < 20; i++) sh.key(Key::Left);
 		ear.listen(sh, Touch::None, false);
-		h = after(Key::Left, Touch::Key); CHECK(h.click == "bump" && !h.newTune);
+		h = after(Key::Left, Touch::Key); CHECK(h.click == "bump" && h.soft && !h.newTune);
+		h = after(Key::Right, Touch::None); CHECK(h.click.empty() && h.newTune);	// (held down: it runs through them silently)
+		sh.key(Key::Left); ear.listen(sh, Touch::None, false);
 		h = after(Key::B, Touch::Back); CHECK(h.click == "bump");
 		// a page: it opens, the tune ends, the song goes behind it; its own steps; and back
 		sh.start(); h = ear.listen(sh, Touch::Key, false); CHECK(h.click == "app-power" && h.newTune && h.tune.empty());
-		h = after(Key::Up, Touch::Key); CHECK(!h.click.compare(0, 4, "move"));
+		h = after(Key::Up, Touch::Key); CHECK(h.click == "tick" && h.soft);
 		h = after(Key::B, Touch::Back); CHECK(h.click == "back" && !h.newTune);
 		// a tile picked up and put down
 		h = after(Key::Y, Touch::Key); if (sh.home().moving()) { CHECK(h.click == "pop"); h = after(Key::B, Touch::Back); CHECK(h.click == "back"); }

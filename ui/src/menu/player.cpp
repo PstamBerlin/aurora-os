@@ -34,6 +34,10 @@ Player::~Player()
 
 bool Player::has(const std::string& tune) const { return access((dir + "/tunes/" + tune + ".wav").c_str(), R_OK) == 0; }
 
+// So long a tile is chosen before its tune is tasted: going through them is quiet (Peter, 28 Dec 2026: "too much noise
+// when just going through"; every tile played its first notes after a tenth of a second)
+static const float REST = 1.f;
+
 void Player::song(const std::string& name)
 {
 	std::lock_guard<std::mutex> l(m);
@@ -67,13 +71,13 @@ void Player::jingle(const std::string& name)
 void Player::away(bool on) { std::lock_guard<std::mutex> l(m); mix.away(on); }
 void Player::levels(float clicks, float songs) { std::lock_guard<std::mutex> l(m); mix.clicks = clicks; mix.songs = songs; }
 
-void Player::click(const std::string& name)
+void Player::click(const std::string& name, bool soft)
 {
 	{
 		std::lock_guard<std::mutex> l(m);
 		auto it = kept.find(name);
 		if (it == kept.end() || closing) return;
-		mix.click(it->second);
+		mix.click(it->second, soft);
 	}
 	cv.notify_all();
 }
@@ -117,7 +121,7 @@ void Player::read()
 		l.lock();
 		if (song ? songNew || songAsked != name : tuneNew || tuneAsked != name) continue;	// something else is wanted by now
 		if (closing) continue;
-		if (song) mix.song(c); else mix.tune(c, .12f, .55f);	// (a taste of it: all of it is for when it opens)
+		if (song) mix.song(c); else mix.tune(c, REST, .55f);	// (a taste of it: all of it is for when it opens)
 		cv.notify_all();
 	}
 }

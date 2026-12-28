@@ -92,12 +92,13 @@ Ear::Heard Ear::listen(const Shell& s, Touch hand, bool launch)
 	else if (aurora::lookName() != look || (home && g.rows() != rows)) h.click = "spin";
 	else if (home && (g.moving() != carry || g.choosing() != ask)) h.click = hand == Touch::Back ? "back" : "pop";
 	else if (home && g.picking() != pick) h.click = g.picking() ? "app-widgets" : "back";
-	else if (home && g.selected() != sel) h.click = "move" + std::to_string((g.selected() + 1) % 7);
-	else if (s.page() == Shell::Power && s.choice() != choice) h.click = "move" + std::to_string(3 - s.choice() % 4);
+	else if (home && g.selected() != sel) h.click = hand == Touch::None ? "" : "tick";	// (a pad held down runs through them without a sound)
+	else if (s.page() == Shell::Power && s.choice() != choice) h.click = "tick";
 	else if (hand == Touch::Back) h.click = home ? "bump" : "back";
 	else if (hand == Touch::Choose) h.click = "pop";
 	else if (hand == Touch::Key) h.click = home ? "bump" : "tick";
 	else if (hand == Touch::Finger && !home) h.click = "tick";
+	h.soft = h.click == "tick" || h.click == "bump";
 	// a game's tune when it is chosen, not while tiles are moved about; leaving the home screen ends it
 	const bool still = home && !g.moving() && !g.choosing() && !launch;
 	if (still && key != tuned) { h.newTune = true; h.tune = tuneFor(key); tuned = key; }

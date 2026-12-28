@@ -118,6 +118,9 @@ int main(int argc, char** argv)
 		wav(dir + "/still.wav", std::vector<int16_t>(24000, 0)); m.click(readClip(dir + "/still.wav"));
 		o = play(m, 12000); CHECK(o[2 * 11000] > 3000 && o[2 * 11000] < 5000);
 		o = play(m, 96000); CHECK(o[2 * 95000] > 6000);
+		// a step from tile to tile: about a third as loud, and the song doesn't step back for it
+		m.click(readClip(dir + "/still.wav"), true);
+		o = play(m, 12000); CHECK(o[2 * 11000] > 6000);
 		// changed its mind before the moment was over: nothing of the first is heard
 		m.song(nullptr); play(m, 96000); CHECK(!m.sounding());
 		wav(dir + "/loud.wav", std::vector<int16_t>(9600, 5000)); wav(dir + "/other.wav", std::vector<int16_t>(9600, 700));
@@ -165,6 +168,7 @@ int main(int argc, char** argv)
 		CHECK(p.has("x") && !p.has("none of that name"));
 		p.song(""); CHECK(soon(endsSilent));
 		forget(); p.tune("x"); CHECK(soon([] { return top(heard()) == 4000; }));
+		CHECK(heard().size() > 2 * 40000);	// (only after a rest of a second on the tile)
 		// a game that opens: all of its tune is heard before jingle() returns, a long one isn't waited for, none at all neither
 		wav(dir + "/tunes/y.wav", std::vector<int16_t>(24000, 4100)); wav(dir + "/tunes/long.wav", std::vector<int16_t>(300000, 4200));
 		CHECK(soon(endsSilent)); forget(); p.jingle("y");

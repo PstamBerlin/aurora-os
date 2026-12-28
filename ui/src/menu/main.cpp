@@ -281,7 +281,7 @@ int main()
 		if (!talking)
 		{
 			if (!bell.empty()) sound.click(bell);
-			else if (!h.click.empty()) sound.click(h.click);
+			else if (!h.click.empty()) sound.click(h.click, h.soft);
 			if (h.newTune && !h.whole) sound.tune(shell.media().sounding() ? "" : h.tune);	// (not over your own music)
 			sound.away(shell.page() != menu::Shell::Home && !shell.singing());
 			sound.song(menu::songFor(shell, music, aurora::lookName(), now - pressedAt));

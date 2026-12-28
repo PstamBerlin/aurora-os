@@ -198,12 +198,14 @@ public:
 	}
 	// a page is open: the song goes on as if in the next room
 	void away(bool on) { far = on; }
-	void click(std::shared_ptr<const Clip> c)
+	// soft: one of many in a row (a step from tile to tile): quiet, and the song doesn't step back for it
+	void click(std::shared_ptr<const Clip> c, bool soft = false)
 	{
 		if (!c || clicks <= 0) return;
 		if (ringing.size() >= 6) ringing.erase(ringing.begin());
 		ringing.emplace_back();
 		ringing.back().sound = Reader(std::move(c));
+		if (soft) { ringing.back().soft = true; ringing.back().level = ringing.back().to = SOFT; }
 	}
 	// a game's tune, after a moment (so nothing plays while tiles go by); none: the one that plays goes away.
 	// most: only so many seconds of it, the last of them fading (0: all of it)
@@ -250,7 +252,7 @@ public:
 			// room for a tune, up to a moment before its end, and some for a click while it is still loud
 			const bool room = playing.sound.clip && wait < (size_t)RATE / 12 && playing.sound.at + (size_t)RATE * (whole() ? 40 : 15) / 100 < ends;
 			bool rings = false;
-			for (const Voice& v : ringing) rings = rings || (v.sound.clip && v.sound.at + (size_t)RATE * 3 / 20 < v.sound.clip->frames);
+			for (const Voice& v : ringing) rings = rings || (v.sound.clip && !v.soft && v.sound.at + (size_t)RATE * 3 / 20 < v.sound.clip->frames);
 			duck += ((room ? .22f : rings && clicks > 0 ? .42f : 1.f) - duck) * (room || rings ? quick : back);
 			if (playing.sound.clip && !whole() && playing.sound.at + (size_t)FADE >= ends) { playing.to = 0; playing.speed = 1.f / FADE; }
 			yield += ((mine && !over && !held ? 0.f : 1.f) - yield) * quick;
@@ -273,6 +275,7 @@ private:
 	{
 		Reader sound;
 		float level = 1, to = 1, speed = 0;
+		bool soft = false;
 		void add(float& l, float& r, bool round)
 		{
 			if (!sound.clip) return;
@@ -287,6 +290,7 @@ private:
 	};
 	Voice now, before, playing, going;
 	std::vector<Voice> ringing;
+	static constexpr float SOFT = .35f;
 	static constexpr int FADE = RATE / 5;	// how long the first notes of a tune take to go
 	size_t wait = 0, ends = 0;	// ends: the frame the tune that plays is over at
 	bool whole() const { return playing.sound.clip && ends >= playing.sound.clip->frames; }
