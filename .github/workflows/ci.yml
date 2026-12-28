@@ -158,7 +158,7 @@ jobs:
     timeout-minutes: 360
     strategy:
       matrix:
-        board: [rgds-plus]   # Aurora OS: the RG DS Plus only for now (Peter, 22 Dec)
+        board: [rgds, rgds-plus]
     env:
       BR2_DL_DIR: ${{ github.workspace }}/dl
     steps:
@@ -231,7 +231,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       matrix:
-        board: [rgds-plus]   # Aurora OS: the RG DS Plus only for now (Peter, 22 Dec)
+        board: [rgds, rgds-plus]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
