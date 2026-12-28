@@ -35,20 +35,20 @@ diff -ru a/src/citra_libretro/citra_libretro.cpp b/src/citra_libretro/citra_libr
  static void context_reset() {
      LOG_DEBUG(Frontend, "context_reset");
  
-@@ -458,6 +482,9 @@
-             if (!loaded) {
+@@ -459,6 +483,9 @@
                  LOG_CRITICAL(Frontend, "Glad failed to load (frontend-provided symbols)!");
                  return;
-+            }
+             }
 +            if (Settings::values.use_gles && !GLAD_GL_ES_VERSION_3_2) {
 +                LoadExtensionsOfES31();
-             }
++            }
          } else {
              // Else, try to load them on our own
+             if (!gladLoadGL()) {
 diff -ru a/src/video_core/renderer_opengl/gl_driver.cpp b/src/video_core/renderer_opengl/gl_driver.cpp
 --- a/src/video_core/renderer_opengl/gl_driver.cpp
 +++ b/src/video_core/renderer_opengl/gl_driver.cpp
-@@ -177,7 +177,14 @@
+@@ -177,9 +177,16 @@
      nv_fragment_shader_interlock = GLAD_GL_NV_fragment_shader_interlock;
      intel_fragment_shader_ordering = GLAD_GL_INTEL_fragment_shader_ordering;
      blend_minmax_factor = GLAD_GL_AMD_blend_minmax_factor || GLAD_GL_NV_blend_minmax_factor;
@@ -64,6 +64,8 @@ diff -ru a/src/video_core/renderer_opengl/gl_driver.cpp b/src/video_core/rendere
 +}
 +
  void Driver::FindBugs() {
+ #ifdef __unix__
+     const bool is_linux = true;
 diff -ru a/src/video_core/renderer_opengl/gl_driver.h b/src/video_core/renderer_opengl/gl_driver.h
 --- a/src/video_core/renderer_opengl/gl_driver.h
 +++ b/src/video_core/renderer_opengl/gl_driver.h
