@@ -8,11 +8,14 @@
 
 namespace buddies {
 
-enum class Rare { None, Flip, Pump, Twirl, Slide, Robot };
+enum class Rare { None, Flip, Pump, Twirl, Slide, Robot, Front, Double, Wheel, Spin, Headstand, Rocket, Splits, Star };
 struct RareMove { Rare move; const char* word; const char* name; };
 const RareMove RARES[] = { { Rare::Flip, "flip", "Backflip" }, { Rare::Pump, "pump", "Double pump" }, { Rare::Twirl, "twirl", "Twirl" },
-	{ Rare::Slide, "slide", "Moon slide" }, { Rare::Robot, "robot", "Robot" } };
-const int NRARES = 5;
+	{ Rare::Slide, "slide", "Moon slide" }, { Rare::Robot, "robot", "Robot" }, { Rare::Front, "front", "Front flip" },
+	{ Rare::Double, "double", "Double backflip" }, { Rare::Wheel, "wheel", "Cartwheel" }, { Rare::Spin, "spin", "Head spin" },
+	{ Rare::Headstand, "headstand", "Headstand" }, { Rare::Rocket, "rocket", "Rocket" }, { Rare::Splits, "splits", "Splits" },
+	{ Rare::Star, "star", "Flying star" } };
+const int NRARES = (int)(sizeof RARES / sizeof *RARES);
 
 inline std::string rareKey(const Buddy& b)
 {

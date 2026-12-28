@@ -172,7 +172,7 @@ bool Buddy::operator==(const Buddy& o) const
 	uint8_t a[RECORD], b[RECORD];
 	pack(*this, 0, a);
 	pack(o, 0, b);
-	return !std::memcmp(a, b, RECORD);
+	return !std::memcmp(a, b, RECORD) && hat == o.hat && hatColor == o.hatColor && outfit == o.outfit;
 }
 
 std::vector<uint8_t> emptyDb()

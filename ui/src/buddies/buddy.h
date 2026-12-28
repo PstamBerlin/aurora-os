@@ -11,6 +11,8 @@ namespace buddies {
 // how many kinds of each part there are; every value from 0 up to it is one games know
 const int FACES = 12, SKINS = 6, WRINKLES = 12, MAKEUPS = 12, HAIRS = 132, HAIR_COLORS = 8, EYES = 60, EYE_COLORS = 6, BROWS = 24,
 	NOSES = 18, MOUTHS = 36, MOUTH_COLORS = 5, MUSTACHES = 6, BEARDS = 6, GLASSES = 9, GLASS_COLORS = 6, SHIRTS = 12;
+const int HATS = 26, OUTFITS = 8;	// (ours alone: hats.h)
+const int FOIL_CAP = 24, BLACK = 11;
 
 struct Buddy
 {
@@ -32,6 +34,7 @@ struct Buddy
 	uint8_t system[8] = {}, mac[6] = {};
 	uint8_t options = 0, origin = 0x30;	// (the region and letters a buddy from elsewhere came with)
 	int share = 1;
+	int hat = 0, hatColor = 0, outfit = 0;	// not in the file: hats.h
 
 	bool operator==(const Buddy& o) const;
 };

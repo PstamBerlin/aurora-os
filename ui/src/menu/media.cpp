@@ -184,6 +184,9 @@ void Media::open(std::vector<buddies::Buddy> own)
 	for (size_t i = 0; i < folk.size(); i++) { const auto it = have.find(buddies::rareKey(folk[i])); if (it != have.end()) moves[i] = it->second; }
 	guests = 0;
 	star = -1; proud.clear();
+	deck.clear();
+	for (int i = 0; i < buddies::DANCES; i++) deck.push_back(i);
+	for (size_t i = deck.size(); i-- > 1;) { dice = dice * 1103515245u + 12345; std::swap(deck[i], deck[(dice >> 16) % (i + 1)]); }
 	// ours dance along while there are few of yours
 	static const int HAIR[] = { 0x46, 0x21, 12 }, COLOR[] = { 6, 3, 1 }, COAT[] = { 0, 5, 3 };
 	for (int i = 0; folk.size() < 3; i++)
@@ -867,90 +870,8 @@ void Media::firstDances()
 	sys.setRares(all);
 }
 
-// a rare move at beat t of four
-void Media::perform(buddies::Rare r, float t, float& x, buddies::Move& m) const
-{
-	using buddies::Pose;
-	using buddies::Rare;
-	const float pi = 3.14159265f, f = t - std::floor(t), two = std::fmod(t, 2.f), arc = 4 * f * (1 - f);
-	const int n = (int)t;
-	auto ease = [](float u) { u = std::max(0.f, std::min(1.f, u)); return u * u * (3 - 2 * u); };
-	m = buddies::Move();
-	// (from the arms of the step before to the new ones, in the first third of the step)
-	auto arms = [&](Pose was, Pose now, float u) { m.was = was; m.pose = now; m.go = ease(u * 3); };
-	switch (r)
-	{
-	case Rare::Flip:	// down, up and round, and landed on the second beat
-	{
-		const float u = std::max(0.f, std::min(1.f, (two - .45f) / 1.2f));
-		if (two < 1.6f) arms(Pose::Rest, Pose::ArmsUp, (two - .3f) / .6f);
-		else arms(Pose::ArmsUp, Pose::Rest, (two - 1.6f) * 2.5f);
-		m.hop = 150 * 4 * u * (1 - u);
-		m.flip = u < 1 ? -ease(u) : 0;
-		m.yaw = .85f * ease((two - .1f) * 2.5f) * (1 - ease((two - 1.6f) * 2.5f));	// (half from the side one sees it best)
-		if (two < .45f) m.bob = 16 * std::sin(two / .45f * pi);
-		break;
-	}
-	case Rare::Pump:
-	{
-		const int k = (int)(t * 2) & 1;
-		arms(k ? Pose::PumpLeft : Pose::PumpRight, k ? Pose::PumpRight : Pose::PumpLeft, std::fmod(t * 2, 1.f));
-		m.lean = 9 * std::sin(t * pi); m.yaw = .28f * std::sin(t * pi); m.bob = 5 * std::fabs(std::sin(t * 2 * pi)); x += 5 * std::sin(t * pi);
-		break;
-	}
-	case Rare::Twirl: m.pose = m.was = Pose::ArmsUp; m.hop = 12 * arc; m.yaw = 2 * pi * (std::floor(t / 2) + ease(two / 1.8f)); break;
-	case Rare::Slide:	// seen from the side, gliding backwards while the feet walk forwards
-	{
-		const bool back = t >= 2;
-		const float round = ease(two * 3) * 2 - 1;	// (turning takes a third of a beat)
-		m.yaw = (back ? 1.15f : -1.15f) * round;
-		m.stride = std::sin(t * 2 * pi); m.lean = back ? 6 : -6; m.nod = .12f * std::sin(t * 2 * pi);
-		x += (back ? 1 - two / 2 : two / 2) * 60 - 30;
-		break;
-	}
-	case Rare::Robot:	// from one stiff pose to the next, all in the first moment of the beat
-	{
-		static const Pose P[] = { Pose::LeftUp, Pose::PumpLeft, Pose::RightUp, Pose::PumpRight };
-		const float e = std::min(1.f, f * 7), way = (n & 1 ? 1 : -1) * (2 * e - 1);
-		m.was = P[(n + 3) & 3]; m.pose = P[n & 3]; m.go = e;
-		m.yaw = .6f * way; m.look = .35f * way; m.lean = 8 * way;
-		break;
-	}
-	default: break;
-	}
-}
-
-// How somebody dances at a beat, together with the others: on every beat they land, and what they do changes every eight.
-// i: which of n
-static buddies::Move steps(double beats, int i, int n, float& x)
-{
-	using buddies::Pose;
-	const float pi = 3.14159265f;
-	const int step = (int)std::floor(beats);
-	const float f = (float)(beats - step), arc = 4 * f * (1 - f), side = (float)std::sin(std::fmod(beats, 4.) * pi / 2), spin = 2 * pi * f * f * (3 - 2 * f);
-	auto pose = [&](int at) {
-		const bool odd = at & 1;
-		switch (at / 8 % 4)
-		{
-		case 0: return odd ? Pose::LeftUp : Pose::RightUp;
-		case 1: return odd ? Pose::Rest : Pose::ArmsUp;
-		case 2: return odd ? Pose::Clap : Pose::Rest;
-		default: return at % n == i ? Pose::ArmsUp : odd ? Pose::Clap : Pose::Rest;
-		}
-	};
-	buddies::Move m;
-	const float g = std::min(1.f, f * 2.6f);
-	m.pose = pose(step); m.was = step ? pose(step - 1) : Pose::Rest; m.go = g * g * (3 - 2 * g);
-	switch (step / 8 % 4)
-	{
-	case 0: m.hop = 9 * arc; m.lean = 6 * (float)std::sin(std::fmod(beats, 2.) * pi); m.yaw = .3f * side; break;
-	case 1: m.hop = 30 * arc; if (step % 8 == 7) m.yaw = spin; break;		// jumping, the last one all the way round
-	case 2: m.hop = 8 * arc; x += 16 * side; m.lean = 5 * side; m.yaw = .55f * (float)std::cos(std::fmod(beats, 4.) * pi / 2); m.stride = .8f * (float)std::sin(std::fmod(beats, 2.) * pi); break;
-	default: if (step % n == i) { m.hop = 40 * arc; m.yaw = spin; } else m.hop = 5 * arc; break;	// one after the other
-	}
-	return m;
-}
-
+// On every beat they land. All of them do the same dance for eight beats, then the next in a shuffled order; every fourth
+// time each does one of their own
 void Media::drawFolk(Canvas& c, double beats, float in)
 {
 	const int n = (int)folk.size(), step = (int)std::floor(beats);
@@ -968,17 +889,22 @@ void Media::drawFolk(Canvas& c, double beats, float in)
 		float x = W / 2 + (i - (n - 1) / 2.f) * space;
 		if (alive > .5f)
 		{
-			if (who < 0) m = steps(beats, i, n, x);
-			else if (i == who) perform(buddies::RARES[buddies::rareOf(moves[(size_t)i])].move, (float)(beats - std::floor(beats / 4) * 4), x, m);
+			const int turn = step / 8;
+			auto what = [&](int t) { return deck[(size_t)((t % 4 == 3 ? t + i * 7 : t) % (int)deck.size())]; };
+			if (who < 0) { m = buddies::danceMove(what(turn), turn ? what(turn - 1) : -1, std::fmod(beats, 8.), x); m.mood = buddies::danceFace(what(turn), step / 2 + i); }
+			else if (i == who) m = buddies::rareMove(buddies::RARES[buddies::rareOf(moves[(size_t)i])].move, (float)(beats - std::floor(beats / 4) * 4), x), m.mood = m.hop > 40 || m.flip ? buddies::Mood::Wow : buddies::Mood::Happy;
 			else	// the others clap, and look at them
 			{
-				m.pose = step & 1 ? buddies::Pose::Clap : buddies::Pose::Rest; m.was = step & 1 ? buddies::Pose::Rest : buddies::Pose::Clap; m.go = std::min(1.f, f * 2.6f);
+				const buddies::Pose clap{ buddies::Hand::Clap, buddies::Hand::Clap };
+				(step & 1 ? m.pose : m.was) = clap; m.go = std::min(1.f, f * 2.6f);
 				m.hop = 6 * 4 * f * (1 - f); m.yaw = i < who ? .35f : -.35f; m.look = m.yaw * .6f;
+				m.mood = step / 2 + i & 1 ? buddies::Mood::Wow : buddies::Mood::Laugh;
 			}
 		}
 		m.hop *= alive;
 		m.bob += land + (1 - alive) * 2 * (float)std::sin(clock * 2 + i);
 		m.blink = std::fmod(clock + i * .77, 3.9) < .13;
+		m.time = (float)std::fmod(clock, 600.) + i * .37f;
 		all.push_back({ &folk[(size_t)i], x, floor_, 226, m });
 	}
 	buddies::drawBuddies(c, all);	// (who isn't made yet comes in a frame later)

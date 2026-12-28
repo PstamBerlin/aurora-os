@@ -1,5 +1,6 @@
 #include "face.h"
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <thread>
 #include "../aurora/draw.h"
@@ -760,7 +761,92 @@ HairCut hairCut(int hair)
 	return { page > 10 ? 10 : page, place, NECK[std::min(page, 10)], page == 1 || page == 2 || page == 3 || page == 9 || page == 10 ? 26.f : -18.f };
 }
 
-void drawLayer(Brush& b, const Buddy& in, int what, bool blink)
+namespace {
+
+// The eye of a mood, in its box as drawEye's; false: their own one stays
+bool moodEye(Brush& b, Mood mood, int side, const EyeInk& ink)
+{
+	const Brush::Matrix was = b.place(0, 0, (float)side, 1);
+	bool ours = true;
+	switch (mood)
+	{
+	case Mood::Happy: case Mood::Shy: b.move(-.82f, .34f).bend(0, -.98f, .82f, .34f).stroke(.24f, ink.line); break;
+	case Mood::Laugh: b.move(.78f, -.56f).line(-.6f, 0).line(.78f, .56f).stroke(.22f, ink.line); break;
+	case Mood::Sleepy: b.move(-.8f, -.05f).bend(0, .72f, .8f, -.05f).stroke(.2f, ink.line); break;
+	case Mood::Wink: if (side > 0) b.move(-.82f, .3f).bend(0, -.9f, .82f, .3f).stroke(.24f, ink.line); else ours = false; break;
+	case Mood::Love:
+		for (int i = 0; i < 2; i++)
+		{
+			const float s = i ? 1.02f : 1.2f;
+			b.move(0, .95f * s).curve(-1.35f * s, .05f, -.95f * s, -1.05f * s, 0, -.36f * s).curve(.95f * s, -1.05f * s, 1.35f * s, .05f, 0, .95f * s).fill(i ? 0xffff4f7bu : 0xffb01e4cu);
+		}
+		b.oval(-.42f * side, -.36f, .17f, .13f).fill(0xccffffffu);
+		break;
+	case Mood::Dizzy:
+	{
+		b.move(0, 0);
+		for (int i = 1; i <= 34; i++) { const float a = i * .42f, r = i / 34.f * .92f; b.line(r * std::cos(a), r * std::sin(a)); }
+		b.stroke(.15f, ink.line);
+		break;
+	}
+	case Mood::Wow:
+		b.oval(0, 0, .92f, 1.12f).fill(ink.white);
+		b.oval(0, 0, .92f, 1.12f).stroke(.13f, ink.line);
+		b.oval(0, 0, .44f, .5f).fill(ink.iris);
+		b.oval(0, .02f, .24f, .28f).fill(ink.line);
+		b.oval(-.17f * side, -.2f, .14f, .15f).fill(ink.shine);
+		break;
+	default: ours = false;
+	}
+	b.m = was;
+	return ours;
+}
+
+bool moodMouth(Brush& b, Mood mood, const MouthInk& k)
+{
+	auto smile = [&](float w, float up, float deep)
+	{
+		auto open = [&] { b.move(-w, up).bend(0, up + .2f, w, up).curve(w * .9f, deep, -w * .9f, deep, -w, up); };
+		open(); b.fill(k.inside);
+		b.move(-w * .5f, deep * .56f).curve(-w * .36f, deep * .2f, w * .36f, deep * .2f, w * .5f, deep * .56f).curve(w * .3f, deep * .77f, -w * .3f, deep * .77f, -w * .5f, deep * .56f).fill(0xffff7f8fu);
+		b.move(-w * .9f, up + .04f).bend(0, up + .22f, w * .9f, up + .04f).bend(w * .82f, up + .3f, w * .7f, up + .32f).line(-w * .7f, up + .32f).bend(-w * .82f, up + .3f, -w * .9f, up + .04f).fill(k.teeth);
+		open(); b.stroke(.09f, k.line);
+	};
+	switch (mood)
+	{
+	case Mood::Happy: smile(.82f, -.36f, 1.05f); return true;
+	case Mood::Love: smile(.66f, -.28f, .8f); return true;
+	case Mood::Laugh: smile(1.02f, -.5f, 1.55f); return true;
+	case Mood::Sing:
+		b.oval(0, .14f, .44f, .66f).fill(k.inside);
+		b.oval(0, .52f, .28f, .22f).fill(0xffff7f8fu);
+		b.oval(0, .14f, .44f, .66f).stroke(.1f, k.line);
+		return true;
+	case Mood::Wow: b.oval(0, .2f, .3f, .42f).fill(k.inside); b.oval(0, .2f, .3f, .42f).stroke(.09f, k.line); return true;
+	case Mood::Sad: b.move(-.62f, .42f).curve(-.4f, -.34f, .4f, -.34f, .62f, .42f).stroke(.15f, k.line); return true;
+	case Mood::Cross:
+		// teeth pressed together
+		b.box(-.66f, -.22f, 1.32f, .62f, .22f).fill(k.teeth);
+		b.move(-.62f, .09f).line(.62f, .09f).stroke(.07f, k.line);
+		for (int i = -1; i <= 1; i++) b.move(i * .33f, -.2f).line(i * .33f, .38f).stroke(.07f, k.line);
+		b.box(-.66f, -.22f, 1.32f, .62f, .22f).stroke(.11f, k.line);
+		return true;
+	case Mood::Sleepy: b.oval(.1f, .1f, .2f, .17f).fill(k.inside); return true;
+	case Mood::Wink:
+		smile(.7f, -.3f, .8f);
+		b.move(-.02f, .3f).line(.5f, .24f).curve(.6f, 1.1f, .04f, 1.14f, -.02f, .3f).fill(0xffff7f8fu);	// the tongue out
+		b.move(.24f, .4f).line(.27f, .78f).stroke(.06f, 0xffd9566au);
+		return true;
+	case Mood::Cool: b.move(-.6f, .14f).bend(.2f, .5f, .72f, -.26f).stroke(.15f, k.line); return true;
+	case Mood::Dizzy: b.move(-.72f, .1f).curve(-.5f, -.36f, -.34f, .5f, -.06f, .08f).curve(.2f, -.34f, .4f, .5f, .72f, .04f).stroke(.13f, k.line); return true;
+	case Mood::Shy: b.move(-.34f, 0).bend(0, .4f, .34f, 0).stroke(.14f, k.line); return true;
+	default: return false;
+	}
+}
+
+}
+
+void drawLayer(Brush& b, const Buddy& in, int what, Mood mood)
 {
 	Buddy w = in;
 	limit(w);
@@ -780,13 +866,10 @@ void drawLayer(Brush& b, const Buddy& in, int what, bool blink)
 	if (all(Features))
 	{
 		// the hair's shadow on the forehead
-		for (int i = 0; i < 3; i++)
-		{
-			was = b.place(0, 4 + i * 4.f, turned, 1);
-			b.gather(true); hairFront(b, page, place, j, hair); b.gather(false);
-			b.fill(faint(dark(skin, .55f), .11f));
-			b.m = was;
-		}
+		was = b.place(0, 9, turned, 1);
+		b.gather(true); hairFront(b, page, place, j, hair); b.gather(false);
+		b.fill(faint(0xff8a3a4cu, .26f));
+		b.m = was;
 		drawMakeup(b, w.makeup, skin);
 		drawWrinkles(b, w.wrinkles, skin);
 		{
@@ -796,9 +879,10 @@ void drawLayer(Brush& b, const Buddy& in, int what, bool blink)
 			b.m = was;
 		}
 		{
-			const float s = 1 + .4f * w.mouthSize;
-			was = b.place(0, faceY(29.25f, w.mouthY), s * 12.6f, s * 9.6f * (.12f * w.mouthTall + .64f));
-			drawMouth(b, w.mouth, mouthInk(w.mouthColor));
+			// (a small mouth opens wider when there is something to say)
+			const float s = (1 + .4f * w.mouthSize) * (mood > Mood::Blink ? 1.22f - .03f * w.mouthSize : 1);
+			was = b.place(0, faceY(29.25f, w.mouthY), s * 12.6f, s * 9.6f * (mood > Mood::Blink ? 1 : .12f * w.mouthTall + .64f));
+			if (!moodMouth(b, mood, mouthInk(w.mouthColor))) drawMouth(b, w.mouth, mouthInk(w.mouthColor));
 			b.m = was;
 		}
 		if (w.mustache)
@@ -808,19 +892,31 @@ void drawLayer(Brush& b, const Buddy& in, int what, bool blink)
 			drawMustache(b, w.mustache, HAIR_COLOR[w.beardColor]);
 			b.m = was;
 		}
+		if (mood == Mood::Happy || mood == Mood::Laugh || mood == Mood::Love || mood == Mood::Shy || mood == Mood::Wink)	// red cheeks
+			for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 7; i++) b.oval(s * 62.f, faceY(25.2f, w.eyeY), 24 - i * 2.6f, 16 - i * 1.8f).fill(faint(0xffff5a78u, mood == Mood::Shy ? .12f : .075f));
 		EyeInk ink;
 		ink.iris = EYE_COLOR[w.eyeColor];
 		for (int s = -1; s <= 1; s += 2)
 		{
 			const float size = 1 + .4f * w.eyeSize, x = (3.4f + w.eyeApart * .89f + size * 2.05f) * U;
-			was = b.place(s * x, faceY(18.45f, w.eyeY), size * 11.6f, size * 11 * (blink ? .55f : .12f * w.eyeTall + .64f), s * (w.eyeTurn - 4) * -.19f);
-			drawEye(b, blink ? order(EYES)[8] : w.eye, s, ink);
+			was = b.place(s * x, faceY(18.45f, w.eyeY), size * 11.6f, size * 11 * (mood == Mood::Blink ? .55f : mood > Mood::Blink ? 1 : .12f * w.eyeTall + .64f), s * (mood > Mood::Blink ? 0 : w.eyeTurn - 4) * -.19f);
+			if (!moodEye(b, mood, s, ink)) drawEye(b, mood == Mood::Blink ? order(EYES)[8] : w.eye, s, ink);
+			if (mood == Mood::Cool) b.move(-1.1f, -.42f).line(1.1f, -.42f).line(1.1f, -1.3f).line(-1.1f, -1.3f).fill(skin), b.move(-1, -.42f).line(1, -.42f).stroke(.18f, ink.line);	// (half shut)
 			b.m = was;
+			if (mood == Mood::Sad && s > 0)	// a tear
+			{
+				const float ex = s * x + size * 4, ey = faceY(18.45f, w.eyeY) + size * 11;
+				b.move(ex, ey - 4).curve(ex + 11, ey + 13, ex + 8, ey + 24, ex, ey + 24).curve(ex - 8, ey + 24, ex - 11, ey + 13, ex, ey - 4).fill(0xff59b8ffu);
+				b.oval(ex - 3, ey + 14, 2.4f, 4).fill(0xccffffffu);
+			}
 		}
 		for (int s = -1; s <= 1; s += 2)
 		{
 			const float size = 1 + .4f * w.browSize, x = (3.4f + w.browApart * .89f + size * 2.05f) * U;
-			was = b.place(s * x, faceY(16.55f, w.browY), size * 11, size * 10 * (.12f * w.browTall + .64f), s * (w.browTurn - 6) * -.19f);
+			// up, or turned, with what they feel
+			const float up = mood == Mood::Wow ? 15 : mood == Mood::Laugh ? 9 : mood == Mood::Happy || mood == Mood::Sing ? 6 : mood == Mood::Cross ? -7 : mood == Mood::Cool && s > 0 ? 10 : 0;
+			const float turn = mood == Mood::Sad || mood == Mood::Shy ? .42f : mood == Mood::Cross ? -.45f : 0;
+			was = b.place(s * x, faceY(16.55f, w.browY) - up, size * 11, size * 10 * (.12f * w.browTall + .64f), s * (turn + (w.browTurn - 6) * (turn != 0 ? -.05f : -.19f)));
 			drawBrow(b, w.brow, s, HAIR_COLOR[w.browColor]);
 			b.m = was;
 		}
@@ -889,6 +985,78 @@ void shadow(aurora::Canvas& c, const Buddy& who, float x, float y, float k, floa
 	b.oval(0, 2, (34 + who.width * .38f) * 1.5f * near, 13 * near).fill(0x33000000);
 }
 
+// What floats round their head while they feel something: x, y the head's middle, k pixels for one unit
+void signs(aurora::Canvas& c, const Dancer& d, float x, float y, float k)
+{
+	Brush b(c);
+	b.place(x, y, k, k);
+	const float t = d.m.time;
+	auto heart = [&](float X, float Y, float s, uint32_t col) { b.move(X, Y + s).curve(X - 1.5f * s, Y, X - s, Y - 1.1f * s, X, Y - .35f * s).curve(X + s, Y - 1.1f * s, X + 1.5f * s, Y, X, Y + s).fill(col); };
+	// three of a kind that rise one after the other, and are gone at the top
+	auto rise = [&](float speed, auto one) {
+		for (int i = 0; i < 3; i++)
+		{
+			const float u = std::fmod(t * speed + i / 3.f, 1.f), o = std::min(1.f, std::min(u * 6, (1 - u) * 3));
+			one(i, (i & 1 ? -1 : 1) * (118 + 16 * std::sin(u * 5 + i * 2)), -20 - u * 130, .7f + .5f * u, o);
+		}
+	};
+	switch (d.m.mood)
+	{
+	case Mood::Sing:
+		rise(.5f, [&](int i, float X, float Y, float s, float o) {
+			static const uint32_t COL[] = { 0xff7a57e0, 0xffff5f9e, 0xff18a0e0 };
+			const uint32_t col = faint(COL[i], o);
+			b.oval(X, Y + 14 * s, 10 * s, 8 * s).fill(col);
+			b.move(X + 8 * s, Y + 14 * s).line(X + 8 * s, Y - 22 * s).bend(X + 22 * s, Y - 16 * s, X + 20 * s, Y - 2 * s).stroke(5 * s, col);
+		});
+		break;
+	case Mood::Love: rise(.6f, [&](int i, float X, float Y, float s, float o) { heart(X, Y, 15 * s, faint(i == 1 ? 0xffff86a8u : 0xffff4f7bu, o)); }); break;
+	case Mood::Sleepy:
+		rise(.35f, [&](int, float X, float Y, float s, float o) {
+			X = std::fabs(X) - 10; const float r = 15 * s;
+			b.move(X - r, Y - r).line(X + r, Y - r).line(X - r, Y + r).line(X + r, Y + r).stroke(6 * s, faint(0xff5c7be8u, o));
+		});
+		break;
+	case Mood::Cross:	// steam out of both ears
+		for (int e = -1; e <= 1; e += 2) for (int i = 0; i < 3; i++)
+		{
+			const float u = std::fmod(t * 1.3f + i / 3.f, 1.f);
+			b.oval(e * (112 + 62 * u), -4 - 26 * u, 9 + 15 * u, 8 + 13 * u).fill(faint(0xffffffffu, .85f * (1 - u)));
+		}
+		break;
+	case Mood::Wow:
+		for (int i = -2; i <= 2; i++)
+		{
+			const float a = i * .42f, r = 158 + 7 * std::sin(t * 9), l = i ? 26 : 34;
+			b.move(r * std::sin(a), -r * std::cos(a) - 6).line((r + l) * std::sin(a), -(r + l) * std::cos(a) - 6).stroke(8, 0xffffb020u);
+		}
+		break;
+	case Mood::Dizzy:
+		for (int i = 0; i < 4; i++)
+		{
+			const float a = t * 4 + i * PI / 2, X = 118 * std::cos(a), Y = -128 + 24 * std::sin(a);
+			b.move(X, Y - 15);
+			for (int j = 1; j < 10; j++) { const float g = j * PI / 5, r = j & 1 ? 6.5f : 15; b.line(X + r * std::sin(g), Y - r * std::cos(g)); }
+			b.fill(0xffffc42eu);
+		}
+		break;
+	case Mood::Cool:	// it glints
+	{
+		const float u = std::fmod(t * .7f, 1.f), s = 24 * std::sin(std::min(1.f, u * 2) * PI);
+		if (s > 1) b.move(104, -96 - s).bend(104, -96, 104 + s, -96).bend(104, -96, 104, -96 + s).bend(104, -96, 104 - s, -96).bend(104, -96, 104, -96 - s).fill(0xffffffffu);
+		break;
+	}
+	case Mood::Laugh:	// tears of it, to both sides
+		for (int e = -1; e <= 1; e += 2) for (int i = 0; i < 2; i++)
+		{
+			const float u = std::fmod(t * 1.6f + i / 2.f, 1.f);
+			b.oval(e * (92 + 58 * u), -24 - 44 * u + 78 * u * u, 6, 7).fill(faint(0xff59b8ffu, 1 - u * u));
+		}
+		break;
+	default: break;
+	}
+}
+
 }
 
 bool drawBuddies(aurora::Canvas& c, const std::vector<Dancer>& all, int make)
@@ -896,22 +1064,28 @@ bool drawBuddies(aurora::Canvas& c, const std::vector<Dancer>& all, int make)
 	const float s = c.w / aurora::W;
 	struct One { const Dancer* d; std::shared_ptr<Solid> s; float k; Shot shot; };
 	std::vector<One> on;
+	int faces = 1;
 	for (const Dancer& d : all)
 	{
 		One o{ &d, nullptr, d.h / 500 * s, {} };
 		o.s = solid(*d.who, fineFor(o.k), make > 0);
 		if (!o.s) continue;
-		if (d.m.blink) shutEyes(*o.s);
+		// (a face takes a while too: one new one a frame, until then their own)
+		if (d.m.mood != Mood::Own && feel(*o.s, d.m.mood, faces > 0)) faces--;
+		if (d.m.blink) feel(*o.s, Mood::Blink, true);
 		on.push_back(std::move(o));
 		if (!solid(*d.who, fineFor(on.back().k), false)) make--;
 	}
 	// each on a thread of its own: there are four cores, and the rest of the picture is waiting
+	const auto began = std::chrono::steady_clock::now();
 	std::vector<std::thread> help;
 	for (size_t i = 1; i < on.size(); i++) help.emplace_back([&on, i] { render(*on[i].s, on[i].d->m, on[i].k, on[i].shot); });
 	if (!on.empty()) render(*on[0].s, on[0].d->m, on[0].k, on[0].shot);
 	for (std::thread& t : help) t.join();
+	if (!on.empty()) glow::took(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count());
 	for (const One& o : on) shadow(c, *o.d->who, o.d->x * s, o.d->y * s, o.k, o.d->m.hop);
 	for (const One& o : on) put(c, o.shot, o.d->x * s, o.d->y * s);
+	for (const One& o : on) signs(c, *o.d, o.d->x * s + o.shot.hx, o.d->y * s + o.shot.hy, o.k);
 	return on.size() == all.size();
 }
 
@@ -922,22 +1096,24 @@ void drawBuddy(aurora::Canvas& c, const Buddy& who, float x, float y, float w, f
 	drawBuddies(c, { { &who, x + w / 2, y + h - 8 * k, 500 * k, m } }, 1);
 }
 
-bool drawPortrait(aurora::Canvas& c, const Buddy& who, float x, float y, float size, bool paint)
+bool drawPortrait(aurora::Canvas& c, const Buddy& who, float x, float y, float size, bool paint, bool whole)
 {
 	// A page full of them: each is a picture kept while it is in use, its solid head only made for it
-	struct Picture { Buddy look; float k; Shot shot; unsigned used; };
+	struct Picture { Buddy look; bool whole; float k; Shot shot; unsigned used; };
 	static std::vector<Picture> kept;
 	static unsigned clock = 0;
-	const float s = c.w / aurora::W, k = size / 325 * s, px = (x + size / 2) * s, py = std::round((y + size * .53f) * s);
+	const float s = c.w / aurora::W, tall = hatTall(who.hat), k = size / ((whole ? 480 : 325) + tall) * s, px = (x + size / 2) * s;
+	const float py = std::round(whole ? (y + size * .98f) * s : (y + size * .53f) * s + tall * .5f * k);
 	Buddy l = looks(who);
-	l.shirt = 0; l.height = l.width = 64;
+	if (!whole) { l.shirt = l.outfit = 0; l.height = l.width = 64; }
+	if (!l.hat) l.hatColor = 0;
 	clock++;
-	for (Picture& p : kept) if (p.k == k && p.look == l) { p.used = clock; put(c, p.shot, px, py); return true; }
+	for (Picture& p : kept) if (p.k == k && p.whole == whole && p.look == l) { p.used = clock; put(c, p.shot, px, py); return true; }
 	if (!paint) return false;
-	Picture p{ l, k, {}, clock };
+	Picture p{ l, whole, k, {}, clock };
 	Move m;
-	m.yaw = .16f;
-	render(*makeSolid(l, std::max(.5f, std::min(1.5f, k * 1.3f))), m, k, p.shot, true);
+	m.yaw = whole ? .3f : .16f;
+	render(*makeSolid(l, std::max(.5f, std::min(1.5f, k * 1.3f))), m, k, p.shot, !whole);
 	put(c, p.shot, px, py);
 	// the ones not asked for the longest go first: 3 million pixels are 12 MB
 	size_t all = p.shot.px.size();

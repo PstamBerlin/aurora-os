@@ -20,6 +20,7 @@
 #include <vector>
 #include "buttons.h"
 #include "screen.h"
+#include "../glow/glow.h"
 #include "shell.h"
 #include "status.h"
 #include "system.h"
@@ -186,6 +187,7 @@ int main()
 	menu::System sys;
 	const std::string data = sys.card();
 	mkdir("/run/banana", 0755);
+	glow::automatic = true;	// (the figures get simpler when this console is too slow for them)
 	menu::Shell shell(sys, "/usr/share/banana/themes/aurora",
 		{ "/data/roms/nds", "/data/roms/3ds", "/usr/share/aurora/games", "/run/sd2/roms/nds", "/run/sd2/roms/3ds" });
 	menu::Buttons buttons;

@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 #include "../buddies/buddy.h"
-#include "../buddies/face.h"
+#include "../buddies/dances.h"
 #include "../buddies/rare.h"
 #include "reel.h"
 #include "system.h"
@@ -84,6 +84,7 @@ private:
 	std::vector<std::string> moves;	// each one's word (buddies/rare.h)
 	std::string proud;		// "Rare! Peter does the Backflip!"
 	int star = -1;			// who did
+	std::vector<int> deck;		// the dances, shuffled
 	double starAt = -99;
 	std::string message;
 	Tab at = Music;
@@ -164,7 +165,6 @@ private:
 	void drawFilm(aurora::Canvas& c, const aurora::Status& s);
 	void drawVoice(aurora::Canvas& c, const aurora::Status& s);
 	void firstDances();
-	void perform(buddies::Rare r, float t, float& x, buddies::Move& m) const;	// t in beats
 	void drawFolk(aurora::Canvas& c, double beats, float in);
 	void drawList(aurora::Canvas& c);
 	void drawRow(aurora::Canvas& c, int i, float y);

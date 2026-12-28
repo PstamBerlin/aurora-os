@@ -100,7 +100,7 @@ int main(int argc, char** argv)
 		int hits = 0, kinds[buddies::NRARES] = {};
 		for (int i = 0; i < 200000; i++) { std::string word; const int got = buddies::firstDance(dice, word); if (got >= 0) { hits++; kinds[got]++; } CHECK(!word.empty() && buddies::rareOf(word) == got); }
 		CHECK(hits > 1800 && hits < 2200);
-		for (int k : kinds) CHECK(k > 300);
+		for (int k : kinds) CHECK(k > 80);	// (2000 among 13)
 		std::string word;
 		buddies::firstDance(dice, word, 0);
 		CHECK(word == "-" && buddies::firstDance(dice, word, 100) == -1 && word == "-");
