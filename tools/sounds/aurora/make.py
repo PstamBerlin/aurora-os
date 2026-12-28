@@ -28,3 +28,6 @@ songs = [(f'{work}/{src}.wav', f'{OUT}/{name}.wav') for src, name in
 short = [(f'{work}/{d}/{f}', f'{OUT}/{d}/{f}') for d in ('tunes', 'clicks') for f in sorted(os.listdir(f'{work}/{d}'))]
 pack(songs)
 pack(short)
+# the menu inside a game (ui/pause) reads plain WAVs, under the names the emulators have
+for src, name in (('move2', 'scroll'), ('open', 'select'), ('back', 'back')):
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{work}/clicks/{src}.wav', '-ac', '1', '-c:a', 'pcm_s16le', f'{OUT}/../pause/{name}.wav'], check=True)

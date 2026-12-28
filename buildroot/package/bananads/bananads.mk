@@ -36,6 +36,12 @@ define BANANADS_MELONDS_PATCH
 endef
 BANANADS_POST_PATCH_HOOKS += BANANADS_MELONDS_PATCH
 
+# Aurora OS's menu inside a game, which our patch has menu.c include
+define BANANADS_AURORA_MENU
+	cp $(BR2_EXTERNAL_BANANA_PATH)/../ui/pause/*.h $(@D)/bananads/src/
+endef
+BANANADS_POST_PATCH_HOOKS += BANANADS_AURORA_MENU
+
 # The handhelds' build (BananaDS's docs/BANANALINUX.md, B1): melonDS's JIT, no SDL window, ALSA, the KMS frontend,
 # no LAN play (libenet), tuned for the Cortex-A55 with link-time optimization
 BANANADS_CONF_OPTS = \

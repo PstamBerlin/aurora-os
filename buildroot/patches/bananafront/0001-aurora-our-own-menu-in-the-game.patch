@@ -1,0 +1,723 @@
+Aurora OS's own menu inside a game (tools/aurora-menus.py wrote this; the drawing is in ui/pause)
+
+--- a/src/menu.c
++++ b/src/menu.c
+@@ -57,33 +57,8 @@
+ 
+ static long long now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000LL + t.tv_nsec / 1000000; }
+ 
+-/* ---------- colours: ROCKNIXDS Pixel's dark theme through BananaOS's palette (BananaLinux tools/banana-palette.sh:
+- * blue-greys turned warm charcoal, the blue accents banana yellow); the teal card stays, as banana-ui's ---------- */
+-#define C_BG      0x191820
+-#define C_DOT     0x25232b
+-#define C_PANEL   0x211f26
+-#define C_BORDER  0x4a443f
+-#define C_LIGHT   0xf1ede2
+-#define C_GREY    0xa39d8e
+-#define C_BLUE    0xf0b429      /* the selected tile's plate: banana yellow (dark text on it, C_ONSEL) */
+-#define C_CYAN    0xffe68a      /* the accent text: light banana */
+-#define C_DARK    0x17161c
+-#define C_ONSEL   0x17161c      /* text and icons on the yellow plate */
+-#define C_ONSELSUB 0x3a2e14
+-#define C_RED     0xa3283a
+-#define C_REDL    0xff8a96
+-#define C_REDDIM  0x6b2a33
+-#define C_TEAL    0x1f4645
+-#define C_TEALDOT 0x27524f
+-#define C_TEALTXT 0xa9c3c2
+-#define C_TEALLN  0x4c6a69
+-#define C_LINE    0x3a3540
+-#define C_PILLBG  0x2e2b33      /* a secondary pill's inside */
+-#define C_BODY    0xd5cfc2      /* body text in dialogs */
+-#define C_DIM     0x6b6559      /* an empty slot's number and date */
+-#define C_EMPTY0  0x1a191f      /* an empty slot's hatching */
+-#define C_EMPTY1  0x24222a
+-#define C_NOPIC   0x38333b
++#include "aurora_look.h"   /* Aurora OS: its colours */
++#define AURORA_BF
+ 
+ /* ---------- drawing: XRGB8888 canvases in ordinary memory, copied to the panel's buffer when done ---------- */
+ typedef struct { uint32_t *px; int w, h; float s; } canvas;   /* s: panel width / 640 (layouts are made at 640x480) */
+@@ -139,44 +114,6 @@
+     rrect(c, x0, y0, x1, y1, rad, border, 1.0f);
+     rrect(c, x0 + bw, y0 + bw, x1 - bw, y1 - bw, fmaxf(rad - bw, 1.0f), inside, 1.0f);
+ }
+-static void dotbox(canvas *c, int x0, int y0, int x1, int y1, float rad, int bw, uint32_t border, uint32_t bg, uint32_t dot) {
+-    box(c, x0, y0, x1, y1, rad, bw, border, bg);
+-    int step = S(6), d = S(1) < 1 ? 1 : S(1), in = bw + (int)(rad * 0.3f);
+-    for (int y = y0 + in + step / 2; y + d <= y1 - in; y += step)
+-        for (int x = x0 + in + step / 2; x + d <= x1 - in; x += step) fill(c, x, y, x + d, y + d, dot, 1.0f);
+-}
+-
+-/* pixel art: rows of '#' scaled by an integer factor */
+-static void bitmap(canvas *c, const char *const *rows, int n, int x, int y, int k, uint32_t rgb) {
+-    for (int r = 0; r < n; r++) for (int col = 0; rows[r][col]; col++)
+-        if (rows[r][col] == '#') fill(c, x + col * k, y + r * k, x + (col + 1) * k, y + (r + 1) * k, rgb, 1.0f);
+-}
+-static const char *const IC_PLAY[12] = { "............", "...#........", "...##.......", "...###......", "...####.....", "...#####....",
+-    "...######...", "...#####....", "...####.....", "...###......", "...##.......", "...#........" };
+-static const char *const IC_SAVE[12] = { "##########..", "#..#####.##.", "#..#####..##", "#..#####...#", "#..........#", "#..........#",
+-    "#.########.#", "#.#......#.#", "#.#......#.#", "#.#......#.#", "#.########.#", "############" };
+-static const char *const IC_LOAD[12] = { "............", ".####.......", "#....#......", "#.....######", "#..........#", "#....##....#",
+-    "#....##....#", "#..######..#", "#...####...#", "#....##....#", "#..........#", "############" };
+-static const char *const IC_SLIDERS[12] = { "............", "..##........", "############", "..##........", "............", "........##..",
+-    "############", "........##..", "............", ".....##.....", "############", ".....##....." };
+-static const char *const IC_LIST[12] = { "............", "##.#########", "##.#########", "............", "............", "##.#########",
+-    "##.#########", "............", "............", "##.#########", "##.#########", "............" };
+-static const char *const IC_EXIT[12] = { "######......", "#....#......", "#....#...#..", "#....#...##.", "#....#######", "#....#######",
+-    "#....#...##.", "#....#...#..", "#....#......", "#....#......", "######......", "............" };
+-static const char *const IC_VOL[12] = { "............", ".....#......", "....##...#..", "...###....#.", "####.#..#..#", "#..#.#...#.#",
+-    "#..#.#...#.#", "####.#..#..#", "...###....#.", "....##...#..", ".....#......", "............" };
+-static const char *const IC_SUN[12] = { ".....##.....", ".#...##...#.", "..#......#..", "....####....", "...######...", "##.######.##",
+-    "##.######.##", "...######...", "....####....", "..#......#..", ".#...##...#.", ".....##....." };
+-static const char *const IC_MIC[12] = { "....####....", "...######...", "...######...", "...######...", "...######...", ".#.######.#.",
+-    ".#..####..#.", "..#......#..", "...######...", ".....##.....", ".....##.....", "...######..." };
+-/* the slot numbers' 5x7 face (the same shapes as ROCKNIXDS's Pixelify Sans after its issue #34 fix) */
+-static const char *const DIG[10][7] = {
+-    { ".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###." }, { "..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###." },
+-    { ".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####" }, { "#####", "...#.", "..#..", "...#.", "....#", "#...#", ".###." },
+-    { "...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#." }, { "#####", "#....", "####.", "....#", "....#", "#...#", ".###." },
+-    { "..##.", ".#...", "#....", "####.", "#...#", "#...#", ".###." }, { "#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..." },
+-    { ".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###." }, { ".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##.." } };
+-
+ /* ---------- text (stb_truetype) ---------- */
+ typedef struct { stbtt_fontinfo f; unsigned char *data; int ok; float asc; } font;   /* asc: per pixel of size */
+ static font F_MED, F_REG;
+@@ -576,10 +513,12 @@
+ }
+ 
+ static int fonts_ready(void) {   /* the menu's and the pop-ups' fonts, loaded once */
+-    const char *const med[] = { getenv("BANANAFRONT_MENU_FONT"), "/usr/share/banana/rnds/fonts/PixelifySans-Medium.ttf",
++    const char *const med[] = { "/usr/share/banana/themes/aurora/fonts/Manrope-ExtraBold.ttf",
++        getenv("BANANAFRONT_MENU_FONT"), "/usr/share/banana/rnds/fonts/PixelifySans-Medium.ttf",
+         "/storage/.config/emulationstation/themes/rocknixds-pixel-dark/rnds/fonts/PixelifySans-Medium.ttf",
+         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf" };
+-    const char *const reg[] = { getenv("BANANAFRONT_MENU_FONT_REG"), "/usr/share/banana/rnds/fonts/PixelifySans-Regular.ttf",
++    const char *const reg[] = { "/usr/share/banana/themes/aurora/fonts/Manrope-Bold.ttf",
++        getenv("BANANAFRONT_MENU_FONT_REG"), "/usr/share/banana/rnds/fonts/PixelifySans-Regular.ttf",
+         "/storage/.config/emulationstation/themes/rocknixds-pixel-dark/rnds/fonts/PixelifySans-Regular.ttf",
+         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf" };
+     static int lang_done;
+@@ -590,7 +529,7 @@
+             mlog("[menu] language %s, translated by %s\n", lang_name(), lang_by());
+         }
+     }
+-    return font_load(&F_MED, med, 5) && font_load(&F_REG, reg, 5);
++    return font_load(&F_MED, med, 6) && font_load(&F_REG, reg, 6);
+ }
+ static int setup(void) {
+     if (inited) return inited > 0;
+@@ -607,7 +546,7 @@
+     const char *snd[SND_N] = { "scroll.wav", "select.wav", "back.wav" };
+     for (int k = 0; k < SND_N; k++) {
+         char p[300];
+-        snprintf(p, sizeof p, "/usr/share/banana/rnds/sounds/%s", snd[k]);
++        snprintf(p, sizeof p, "/usr/share/banana/themes/aurora/pause/%s", snd[k]);
+         if (access(p, R_OK)) snprintf(p, sizeof p, "/storage/.config/emulationstation/themes/rocknixds-pixel-dark/rnds/sounds/%s", snd[k]);
+         load_wav(k, p);
+     }
+@@ -615,54 +554,6 @@
+     return 1;
+ }
+ 
+-/* ---------- top panel ---------- */
+-static void grab_background(void) {
+-    if (single) return;   /* BananaFront */
+-    canvas *c = &CV[0];
+-    if (H.grab_top(H.ctx, bgtop, pw[0] * 4, pw[0], ph[0])) {
+-        for (size_t i = 0, n = (size_t)pw[0] * ph[0]; i < n; i++) {   /* the game, at a third of its brightness */
+-            uint32_t p = bgtop[i];
+-            bgtop[i] = ((p >> 16 & 255) * 85 / 256) << 16 | ((p >> 8 & 255) * 85 / 256) << 8 | (p & 255) * 85 / 256;
+-        }
+-    } else {
+-        canvas t = { bgtop, pw[0], ph[0], c->s }; dots(&t, 0, 0, pw[0], ph[0], C_BG, C_DOT);
+-    }
+-}
+-static void status_bar(canvas *c) {
+-    int chg = 0, pct = H.battery ? H.battery(H.ctx, &chg) : -1;
+-    float x = S(22);
+-    if (pct >= 0) {
+-        char b[16]; snprintf(b, sizeof b, "%d%%", pct);
+-        text_raw(c, &F_MED, b, x, S(12), S(18), C_LIGHT, 0, 0);
+-        x += text_w(&F_MED, b, S(18), 99) + S(10);
+-        int bx = (int)x, by = S(15), bw = S(26), bh = S(14);           /* the battery, outlined, filled to its level */
+-        fill(c, bx, by, bx + bw, by + bh, pct <= 15 && !chg ? C_REDL : C_LIGHT, 1.0f);
+-        fill(c, bx + S(2), by + S(2), bx + bw - S(2), by + bh - S(2), C_DARK, 1.0f);
+-        fill(c, bx + bw, by + S(4), bx + bw + S(3), by + bh - S(4), C_LIGHT, 1.0f);
+-        int lv = (bw - S(6)) * (pct > 100 ? 100 : pct) / 100;
+-        fill(c, bx + S(3), by + S(3), bx + S(3) + lv, by + bh - S(3), pct <= 15 && !chg ? C_REDL : C_LIGHT, 1.0f);
+-        if (chg) text(c, &F_MED, "+", bx + bw + S(8), S(12), S(18), C_LIGHT, 0, 0);
+-    }
+-    char tm[32]; time_t t = time(0); struct tm lt; localtime_r(&t, &lt); strftime(tm, sizeof tm, "%m/%d %H:%M", &lt);
+-    text_raw(c, &F_MED, tm, c->w - S(22), S(12), S(18), C_LIGHT, 0, 2);
+-}
+-/* an RGB565 256x192 picture into a rectangle (nearest) */
+-static void draw_pic(canvas *c, const uint16_t *pic, int rows, int x0, int y0, int w, int h) {
+-    for (int y = 0; y < h; y++) {
+-        if (y0 + y < 0 || y0 + y >= c->h) continue;
+-        const uint16_t *row = pic + (size_t)(y * rows / h) * 256; uint32_t *d = c->px + (size_t)(y0 + y) * c->w;
+-        for (int x = 0; x < w; x++) {
+-            if (x0 + x < 0 || x0 + x >= c->w) continue;
+-            uint16_t p = row[x * 256 / w];
+-            uint32_t r = (p >> 11) & 31, g = (p >> 5) & 63, b = p & 31;
+-            d[x0 + x] = (r << 3 | r >> 2) << 16 | (g << 2 | g >> 4) << 8 | (b << 3 | b >> 2);
+-        }
+-    }
+-}
+-static void hatch(canvas *c, int x0, int y0, int x1, int y1, uint32_t a, uint32_t b) {   /* an empty slot */
+-    int k = S(6) > 1 ? S(6) : 2;
+-    for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) blendpx(c, x, y, ((x + y) / k) & 1 ? a : b, 1.0f);
+-}
+ /* RetroAchievements (ra.c): the progress and the latest unlocks with their badges; without a game that has
+  * achievements the card is laid out without them */
+ #define NREC 3
+@@ -699,137 +590,10 @@
+     long m = (long)(ms / 60000);
+     snprintf(o, n, "%ldh %02ldm", m / 60, m % 60);
+ }
+-static void draw_top(void) {
+-    canvas *c = &CV[0];
+-    memcpy(c->px, bgtop, (size_t)pw[0] * ph[0] * 4);
+-    status_bar(c);
+-    int x0 = S(24), y0 = S(48), x1 = c->w - S(24), y1 = c->h - S(22);
+-    dotbox(c, x0, y0, x1, y1, S(16), S(3) < 2 ? 2 : S(3), C_LIGHT, C_TEAL, C_TEALDOT);
+-    int L = S(52);
+-    if (scr == SC_SAVE || scr == SC_LOAD || (scr == SC_OVERWRITE)) {
+-        /* the slot's two screens, top over bottom, on the left; its number, date and what A does beside them */
+-        slot *s = &SL[sel_slot];
+-        int ph_ = S(348), pw_ = ph_ * 2 / 3, px = x0 + S(30), py = (y0 + y1 - ph_) / 2;
+-        box(c, px - S(3), py - S(3), px + pw_ + S(3), py + ph_ + S(3), S(6), S(3), C_LIGHT, C_DARK);
+-        if (s->used && s->pic && s->pic_rows == 384) draw_pic(c, s->pic, 384, px, py, pw_, ph_);
+-        else if (s->used && s->pic) {               /* a picture of the top screen alone: that one, the bottom left blank */
+-            draw_pic(c, s->pic, 192, px, py, pw_, ph_ / 2);
+-            fill(c, px, py + ph_ / 2, px + pw_, py + ph_, C_PANEL, 1.0f);
+-        } else if (s->used) {
+-            fill(c, px, py, px + pw_, py + ph_, C_PANEL, 1.0f);
+-            char l1[200], l2[200]; int n = wrap2(&F_REG, "No picture in this save", S(18), pw_ - S(20), l1, l2, sizeof l1, 1);
+-            text(c, &F_REG, l1, px + pw_ / 2.0f, py + ph_ / 2 - S(n > 1 ? 22 : 10), S(18), C_GREY, 0, 1);
+-            if (n > 1) text(c, &F_REG, l2, px + pw_ / 2.0f, py + ph_ / 2 + S(2), S(18), C_GREY, 0, 1);
+-        } else { hatch(c, px, py, px + pw_, py + ph_, C_EMPTY0, C_EMPTY1); text(c, &F_MED, "Empty slot", px + pw_ / 2.0f, py + ph_ / 2 - S(12), S(22), C_GREY, pw_ - S(12), 1); }
+-        int ix = px + pw_ + S(30), iw = x1 - S(28) - ix, iy = py + S(6);
+-        char t[48]; snprintf(t, sizeof t, "Slot %d", sel_slot + 1);
+-        text(c, &F_MED, t, ix, iy, S(28), C_LIGHT, iw, 0); iy += S(40);
+-        if (s->used) { char w[48]; when_text(s->mt, w, sizeof w); text(c, &F_REG, w, ix, iy, S(18), C_TEALTXT, iw, 0); iy += S(30); }
+-        fill(c, ix, iy, x1 - S(28), iy + S(2), C_TEALLN, 1.0f); iy += S(16);
+-        const char *hint = scr == SC_LOAD ? (s->used ? "A: load this save. You can undo it after." : "Nothing saved here yet")
+-                                          : (s->used ? "A: save here (replaces this save)" : "A: save here");
+-        char l1[200], l2[200]; int n = wrap2(&F_REG, hint, S(17), iw, l1, l2, sizeof l1, 1);
+-        text(c, &F_REG, l1, ix, iy, S(17), C_TEALTXT, iw, 0);
+-        if (n > 1) text(c, &F_REG, l2, ix, iy + S(24), S(17), C_TEALTXT, iw, 0);
+-    } else {
+-        /* PAUSED pill, the game, its genre */
+-        int cw = x1 - L - S(28);
+-        const char *paused = lang_active() ? "Paused" : "PAUSED";   /* (the translator's line is "Paused") */
+-        float pwid = text_w(&F_MED, paused, S(14), 99) + S(18);
+-        rrect(c, L, S(68), L + (int)pwid, S(68) + S(24), S(4), C_LIGHT, 1.0f);
+-        text(c, &F_MED, paused, L + S(9), S(71), S(14), C_DARK, 0, 0);
+-        int y = ra_has ? S(102) : S(126);           /* without achievements the rest sits lower, centred */
+-        char l1[200], l2[200]; int n = wrap2(&F_MED, gtitle, S(28), cw, l1, l2, sizeof l1, 0);
+-        text(c, &F_MED, l1, L, y, S(28), C_LIGHT, cw, 0); y += S(34);
+-        if (n > 1) { text(c, &F_MED, l2, L, y, S(28), C_LIGHT, cw, 0); y += S(34); }
+-        if (ggenre[0]) { text_raw(c, &F_REG, ggenre, L, y, S(16), C_TEALTXT, cw, 0); y += S(26); }
+-        y += S(6);
+-        fill(c, L, y, x1 - S(28), y + S(2), C_TEALLN, 1.0f);
+-        y += S(14);
+-        /* this session, the last save */
+-        char v[48];
+-        fmt_dur(now_ms() - session_t0, v, sizeof v);
+-        text_raw(c, &F_MED, v, L, y, S(22), C_LIGHT, 0, 0);
+-        text(c, &F_REG, "THIS SESSION", L, y + S(28), S(13), C_TEALTXT, 0, 0);
+-        int nb = newest_slot(), cx = L + S(200);
+-        if (nb >= 0) {
+-            snprintf(v, sizeof v, "Slot %d", nb + 1); text(c, &F_MED, v, cx, y, S(22), C_LIGHT, 0, 0);
+-            char w[48]; when_text(SL[nb].mt, w, sizeof w);
+-            char lab[80]; snprintf(lab, sizeof lab, "LAST SAVE  %s", w);
+-            text(c, &F_REG, lab, cx, y + S(28), S(13), C_TEALTXT, x1 - cx - S(28), 0);
+-        } else {
+-            text(c, &F_MED, "None yet", cx, y, S(22), C_LIGHT, 0, 0);
+-            text(c, &F_REG, "LAST SAVE", cx, y + S(28), S(13), C_TEALTXT, 0, 0);
+-        }
+-        y += S(56);
+-        /* without achievements: BananaDS's buttons, so they are found */
+-        if (!ra_has) {
+-            fill(c, L, y, x1 - S(28), y + S(2), C_TEALLN, 1.0f);
+-            y += S(16);
+-            text(c, &F_MED, "BUTTONS", L, y, S(14), C_TEALTXT, 0, 0);
+-            y += S(28);
+-            static const char *const keys[][2] = { { "F / L3", "this menu" }, { "F + R", "save to slot 1" },
+-                                                   { "F + L", "load slot 1" }, { "F + START", "save your spot and quit" } };
+-            for (int i = 0; i < 4 && y + S(24) <= y1 - S(12); i++, y += S(30)) {
+-                float kw = text_w(&F_MED, keys[i][0], S(15), 99) + S(14);
+-                rrect(c, L, y - S(3), L + (int)kw, y + S(21), S(4), C_LIGHT, 1.0f);
+-                text(c, &F_MED, keys[i][0], L + S(7), y, S(15), C_DARK, 0, 0);
+-                text(c, &F_REG, keys[i][1], L + S(132), y + S(1), S(16), C_LIGHT, cw - S(132), 0);
+-            }
+-        }
+-        /* RetroAchievements: progress, then the latest unlocks with their badges */
+-        if (ra_has) {
+-            text(c, &F_MED, "LATEST ACHIEVEMENTS", L, y, S(14), C_TEALTXT, 0, 0);
+-            snprintf(v, sizeof v, "%u / %u", ra_un, ra_tot);
+-            text_raw(c, &F_MED, v, x1 - S(28), y, S(14), C_TEALTXT, 0, 2);
+-            int bx0 = L, bx1 = x1 - S(28), bb = y + S(22);
+-            fill(c, bx0, bb, bx1, bb + S(10), C_LIGHT, 1.0f);
+-            fill(c, bx0 + S(2), bb + S(2), bx1 - S(2), bb + S(8), C_DARK, 1.0f);
+-            int fw = (int)((long long)(bx1 - bx0 - S(4)) * ra_un / ra_tot);
+-            if (ra_un && fw < S(2)) fw = S(2);
+-            fill(c, bx0 + S(2), bb + S(2), bx0 + S(2) + fw, bb + S(8), 0x4fb3b0, 1.0f);
+-            y = bb + S(20);
+-            int rh = S(52), bs = S(42);
+-            if (!nrec) text(c, &F_REG, "None unlocked yet. Good luck!", L, y + S(8), S(16), C_TEALTXT, cw, 0);
+-            for (int i = 0; i < nrec && y + rh <= y1 - S(10); i++, y += rh) {
+-                ra_recent_t *r = &REC[i];
+-                box(c, L, y, L + bs, y + bs, S(6), S(2) < 1 ? 1 : S(2), C_LIGHT, C_DARK);
+-                if (rec_img[i]) draw_img(c, rec_img[i], rec_w[i], rec_h[i], L + S(2), y + S(2), bs - 2 * S(2), S(4));
+-                int tx = L + bs + S(14), tw = x1 - S(28) - tx;
+-                char w[48]; when_text((time_t)r->when, w, sizeof w);
+-                float ww = text_w(&F_REG, w, S(13), 99);
+-                text_raw(c, &F_MED, r->title, tx, y + S(2), S(17), C_LIGHT, tw - ww - S(12), 0);
+-                text(c, &F_REG, w, x1 - S(28), y + S(5), S(13), C_TEALTXT, 0, 2);
+-                text_raw(c, &F_REG, r->desc, tx, y + S(24), S(14), C_TEALTXT, tw, 0);
+-            }
+-        }
+-    }
+-}
+-
+ /* ---------- bottom panel ---------- */
+ typedef struct { int x0, y0, x1, y1; } rect;
+ static rect R_TILE[6], R_SLOT[NSLOT], R_ROW[8], R_BAR[8], R_FOOT_L, R_FOOT_R, R_HEAD_B, R_DLG_B, R_DLG_A, R_DLG_X, R_UNDO, R_MBRI, R_MBRI_BAR, R_KEYS;
+ static int in_rect(rect r, int x, int y) { return x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1; }
+-
+-static void keycap(canvas *c, int x, int y, int sz, const char *k) {   /* the theme's light square with a button letter */
+-    rrect(c, x, y, x + sz, y + sz, S(5), C_LIGHT, 1.0f);
+-    text_raw(c, &F_MED, k, x + sz / 2.0f, y + (sz - sz * 0.62f) / 2 - S(1), sz * 0.62f, C_DARK, 0, 1);
+-}
+-/* a footer/dialog pill: [key] label; returns its rect */
+-static rect pill(canvas *c, int x, int y, int right, const char *k, const char *label, uint32_t border, uint32_t txt, uint32_t bg) {
+-    int h = S(40), ks = S(24), pad = S(10);
+-    float lw = text_w(&F_MED, label, S(18), 99);
+-    int w = pad + ks + S(10) + (int)lw + pad + S(4);
+-    if (right) x -= w;
+-    box(c, x, y, x + w, y + h, S(10), S(3) < 2 ? 2 : S(3), border, bg);
+-    keycap(c, x + pad, y + (h - ks) / 2, ks, k);
+-    text(c, &F_MED, label, x + pad + ks + S(10), y + (h - S(18)) / 2.0f - S(1), S(18), txt, 0, 0);
+-    return (rect){ x, y, x + w, y + h };
+-}
+-static const char *const IC_RESTART[12] = { "............", "....####.#..", "...#....##..", "..#....###..", ".#..........", ".#..........",
+-    ".#..........", ".#........#.", "..#......#..", "...#....#...", "....####....", "............" };
+-static const char *tile_label[6] = { "Resume", "Save", "Load", "Quick settings", "Restart game", "Quit game" };
+-static const char *const *tile_icon[6] = { IC_PLAY, IC_SAVE, IC_LOAD, IC_SLIDERS, IC_RESTART, IC_EXIT };
+ 
+ /* the Hotkeys page's rows, from the frontend when it opens */
+ #define NKEYS 12
+@@ -840,291 +604,7 @@
+     if (H.hotkey) while (nkeys < NKEYS && H.hotkey(H.ctx, nkeys, &KEYS[nkeys].keys, &KEYS[nkeys].what)) nkeys++;
+ }
+ 
+-static void draw_header(canvas *c, const char *h, const char *sub, int sub_page) {
+-    int x = S(20);
+-    if (sub_page) { keycap(c, x, S(16), S(26), "B"); R_HEAD_B = (rect){ x - S(6), S(8), x + S(34), S(50) }; x += S(38); }
+-    else R_HEAD_B = (rect){ 0, 0, 0, 0 };
+-    text(c, &F_MED, h, x, S(16), S(22), C_LIGHT, 0, 0);
+-    float hw = text_w(&F_MED, h, S(22), 99), sw = sub && *sub ? text_w(&F_REG, sub, S(16), 99) : 0;
+-    if (sw > S(300)) sw = S(300);
+-    int lx0 = x + (int)hw + S(14), lx1 = c->w - S(20) - (sw > 0 ? (int)sw + S(14) : 0);
+-    if (lx1 > lx0) fill(c, lx0, S(27), lx1, S(30), C_LINE, 1.0f);
+-    if (sub && *sub) { mq_pick = 1; text(c, &F_REG, sub, c->w - S(20), S(19), S(16), C_GREY, S(300), 2); mq_pick = 0; }
+-}
+-static void bar(canvas *c, int x, int y, int v, int sel) {      /* 10 segments, the theme's progress look */
+-    for (int k = 0; k < 10; k++) fill(c, x + k * S(15), y, x + k * S(15) + S(11), y + S(20), k < (v + 5) / 10 ? (sel ? C_ONSEL : C_CYAN) : (sel ? 0xc9921f : C_LINE), 1.0f);
+-}
+-/* a Volume / Brightness row (Quick settings, and Brightness under the main page's tiles): its icon, its name, the bar
+- * and the percent; *bar_r: where a tap sets the level */
+-static void level_row(canvas *c, int x0, int y, int x1, int rh, int sel, const char *const *ic, const char *lab, int val, rect *bar_r) {
+-    int bw = S(3) < 2 ? 2 : S(3);
+-    box(c, x0, y, x1, y + rh, S(10), bw, sel ? C_LIGHT : C_LINE, sel ? C_BLUE : C_PANEL);
+-    int k = S(2) < 2 ? 2 : S(2);
+-    bitmap(c, ic, 12, x0 + S(16), y + (rh - 12 * k) / 2, k, sel ? C_ONSEL : C_LIGHT);
+-    text(c, &F_MED, lab, x0 + S(56), y + (rh - S(20)) / 2.0f - S(1), S(20), sel ? C_ONSEL : C_LIGHT, 0, 0);
+-    int bx = x1 - S(110) - S(146);
+-    bar(c, bx, y + (rh - S(20)) / 2, val, sel);
+-    *bar_r = (rect){ bx - S(8), y, bx + S(150), y + rh };
+-    char v[16]; snprintf(v, sizeof v, "%d%%", val);
+-    text_raw(c, &F_MED, v, x1 - S(18), y + (rh - S(20)) / 2.0f - S(1), S(20), sel ? C_ONSEL : C_CYAN, 0, 2);
+-}
+-static int bar_value(rect b, int px, canvas *c) {   /* a tap on a row's bar: its level, in steps of 5 */
+-    int v = (px - b.x0 - S(8)) * 100 / S(146); v = (v + 2) / 5 * 5;
+-    return v < 0 ? 0 : v > 100 ? 100 : v;
+-}
+-/* a question over the page: B no, A yes; with alt, a second row under them: X alt, in red (Quit without saving) */
+-static void dialog3(canvas *c, const char *title, const char *body, const char *no, const char *yes, int danger, const char *alt) {
+-    fill(c, 0, 0, c->w, c->h, C_DARK, 0.65f);
+-    int w = S(460), h = alt ? S(260) : S(210), x0 = (c->w - w) / 2, y0 = alt ? S(100) : S(120);
+-    box(c, x0, y0, x0 + w, y0 + h, S(14), S(3), C_LIGHT, C_DARK);
+-    text(c, &F_MED, title, x0 + S(26), y0 + S(22), S(24), C_LIGHT, w - S(52), 0);
+-    char l1[200], l2[200]; int n = wrap2(&F_REG, body, S(17), w - S(52), l1, l2, sizeof l1, 1);
+-    text(c, &F_REG, l1, x0 + S(26), y0 + S(66), S(17), C_BODY, w - S(52), 0);
+-    if (n > 1) text(c, &F_REG, l2, x0 + S(26), y0 + S(90), S(17), C_BODY, w - S(52), 0);
+-    int by = y0 + h - (alt ? S(110) : S(60));
+-    R_DLG_A = pill(c, x0 + w - S(24), by, 1, "A", yes, danger ? C_REDL : C_LIGHT, danger ? C_LIGHT : C_ONSEL, danger ? C_RED : C_BLUE);
+-    R_DLG_B = pill(c, R_DLG_A.x0 - S(12), by, 1, "B", no, C_GREY, C_LIGHT, C_PILLBG);
+-    R_DLG_X = alt ? pill(c, x0 + w - S(24), by + S(50), 1, "X", alt, C_REDDIM, C_REDL, C_DARK) : (rect){ 0, 0, 0, 0 };
+-}
+-static void dialog(canvas *c, const char *title, const char *body, const char *no, const char *yes, int danger) {
+-    dialog3(c, title, body, no, yes, danger, 0);
+-}
+-static void draw_bottom(void) {
+-    canvas *c = &CV[1];
+-    dots(c, 0, 0, c->w, c->h, C_BG, C_DOT);
+-    int gx0 = S(20), gx1 = c->w - S(20), gy0 = S(58), gy1 = S(404), bw = S(3) < 2 ? 2 : S(3);
+-    int s = scr == SC_OVERWRITE ? SC_SAVE : (scr == SC_QUIT || scr == SC_RESTART || scr == SC_QUIT_NOSAVE) ? SC_MAIN : scr;
+-    if (scr == SC_BUSY) {
+-        draw_header(c, "Please wait", "", 0);
+-        int w = S(420), h = S(150), x0 = (c->w - w) / 2, y0 = S(150);
+-        box(c, x0, y0, x0 + w, y0 + h, S(14), bw, C_LIGHT, C_DARK);
+-        text(c, &F_MED, busy_msg, c->w / 2.0f, y0 + S(40), S(24), C_LIGHT, w - S(40), 1);
+-        text(c, &F_REG, "One moment...", c->w / 2.0f, y0 + S(86), S(17), C_GREY, 0, 1);
+-        return;
+-    }
+-    if (s == SC_MAIN) {
+-        char sub[120]; snprintf(sub, sizeof sub, "%s", gtitle);
+-        draw_header(c, "Paused", sub, 0);
+-        int rh = S(54), gap = S(12), ty1 = gy1 - rh - S(10), tw = (gx1 - gx0 - 2 * gap) / 3, th = (ty1 - gy0 - gap) / 2;
+-        int nb = newest_slot();
+-        for (int i = 0; i < 6; i++) {
+-            int x = gx0 + (i % 3) * (tw + gap), y = gy0 + (i / 3) * (th + gap), sel = i == sel_main, red = i == 5;
+-            R_TILE[i] = (rect){ x, y, x + tw, y + th };
+-            uint32_t bd = sel ? (red ? C_REDL : C_LIGHT) : (red ? C_REDDIM : C_BORDER), bg = sel ? (red ? C_RED : C_BLUE) : C_PANEL;
+-            uint32_t fg = sel ? (red ? 0xffffff : C_ONSEL) : (red ? C_REDL : C_LIGHT), sub2 = sel ? (red ? 0xffd6dc : C_ONSELSUB) : (red ? 0xc98a92 : C_GREY);
+-            box(c, x, y, x + tw, y + th, S(14), bw, bd, bg);
+-            int k = S(4) < 2 ? 2 : S(4), cy = y + (th - S(108)) / 2;   /* icon, name and hint, centred in the tile */
+-            bitmap(c, tile_icon[i], 12, x + (tw - 12 * k) / 2, cy, k, fg);
+-            mq_pick = sel; text(c, &F_MED, tile_label[i], x + tw / 2.0f, cy + S(60), S(20), fg, tw - S(16), 1); mq_pick = 0;
+-            char h[64] = "";
+-            switch (i) {
+-            case 0: snprintf(h, sizeof h, "or press F"); break;
+-            case 1: snprintf(h, sizeof h, "%d slots", NSLOT); break;
+-            case 2: if (nb >= 0) snprintf(h, sizeof h, "last: slot %d", nb + 1); else snprintf(h, sizeof h, "no saves yet"); break;
+-            case 3: snprintf(h, sizeof h, H.opt_count && H.opt_count(H.ctx) ? "volume, shader, effects" : "volume, brightness"); break;
+-            case 4: snprintf(h, sizeof h, "from the title screen"); break;
+-            case 5: snprintf(h, sizeof h, H.resume_on ? "keeps your spot" : "back to the menu"); break;
+-            }
+-            text(c, &F_REG, h, x + tw / 2.0f, cy + S(92), S(14), sub2, tw - S(16), 1);
+-        }
+-        R_MBRI = (rect){ gx0, gy1 - rh, gx1, gy1 };
+-        level_row(c, gx0, gy1 - rh, gx1, rh, sel_main == MAIN_BRI, IC_SUN, "Brightness", bri, &R_MBRI_BAR);
+-    } else if (s == SC_SAVE || s == SC_LOAD) {
+-        char sub[48]; snprintf(sub, sizeof sub, "Slot %d of %d", sel_slot + 1, NSLOT);
+-        draw_header(c, s == SC_SAVE ? "Save" : "Load", sub, 1);
+-        int gap = S(10), cw = (gx1 - gx0 - 3 * gap) / 4, ch = (gy1 - gy0 - gap) / 2, nb = newest_slot();
+-        for (int n = 0; n < NSLOT; n++) {
+-            slot *sl = &SL[n];
+-            int x = gx0 + (n % 4) * (cw + gap), y = gy0 + (n / 4) * (ch + gap), sel = n == sel_slot, dim = s == SC_LOAD && !sl->used;
+-            R_SLOT[n] = (rect){ x, y, x + cw, y + ch };
+-            box(c, x, y, x + cw, y + ch, S(10), bw, sel ? C_LIGHT : dim ? C_LINE : C_BORDER, sel ? C_BLUE : dim ? C_EMPTY0 : C_PANEL);
+-            int k = S(3) < 2 ? 2 : S(3);
+-            bitmap(c, DIG[(n + 1) % 10], 7, x + S(10), y + S(10), k, dim ? C_DIM : sel ? C_ONSEL : C_LIGHT);
+-            const char *tag = n == nb ? "LAST" : "";
+-            if (*tag) text(c, &F_MED, tag, x + cw - S(10), y + S(10), S(13), sel ? C_ONSEL : C_CYAN, 0, 2);
+-            /* both screens, top over bottom (2:3), centred; a picture of the top screen alone: that one, card-wide (4:3) */
+-            int ty0 = y + S(36), tth = ch - S(36) - S(28), ttw = tth * 2 / 3, tx0 = x + (cw - ttw) / 2, tx1 = tx0 + ttw;
+-            if (sl->used && sl->pic && sl->pic_rows == 384) draw_pic(c, sl->pic, 384, tx0, ty0, ttw, tth);
+-            else if (sl->used && sl->pic) {
+-                int ow = cw - S(16), oh = ow * 3 / 4, oy = ty0 + (tth - oh) / 2;
+-                draw_pic(c, sl->pic, 192, x + S(8), oy, ow, oh);
+-            } else if (sl->used) fill(c, tx0, ty0, tx1, ty0 + tth, C_NOPIC, 1.0f);
+-            else hatch(c, tx0, ty0, tx1, ty0 + tth, dim ? C_EMPTY0 : C_EMPTY0, dim ? C_EMPTY0 : C_EMPTY1);
+-            char w[48]; if (sl->used) when_text(sl->mt, w, sizeof w); else snprintf(w, sizeof w, "Empty");
+-            text(c, &F_REG, w, x + cw / 2.0f, ty0 + tth + S(7), S(13), dim ? C_DIM : sel ? C_ONSEL : C_BODY, cw - S(12), 1);
+-        }
+-    } else if (s == SC_SET) {
+-        draw_header(c, "Quick settings", "changes apply at once", 1);
+-        int y = gy0, rh = nrows > 6 ? S(38) : nrows > 3 ? S(48) : S(54), gap = nrows > 6 ? S(5) : nrows > 3 ? S(6) : S(10);
+-        for (int r = 0; r < nrows; r++) {
+-            int sel = r == sel_set, id = rows[r];
+-            R_ROW[r] = (rect){ gx0, y, gx1, y + rh }; R_BAR[r] = (rect){ 0, 0, 0, 0 };
+-            if (id == ROW_VOL || id == ROW_BRI) {
+-                level_row(c, gx0, y, gx1, rh, sel, id == ROW_VOL ? IC_VOL : IC_SUN, id == ROW_VOL ? "Volume" : "Brightness",
+-                          id == ROW_VOL ? vol : bri, &R_BAR[r]);
+-                y += rh + gap; continue;
+-            }
+-            box(c, gx0, y, gx1, y + rh, S(10), bw, sel ? C_LIGHT : C_LINE, sel ? C_BLUE : C_PANEL);
+-            const char *const *ic = id == ROW_MIC ? IC_MIC : IC_SLIDERS;
+-            int k = S(2) < 2 ? 2 : S(2);
+-            bitmap(c, ic, 12, gx0 + S(16), y + (rh - 12 * k) / 2, k, sel ? C_ONSEL : C_LIGHT);
+-            const char *lab = id == ROW_MIC ? "Microphone" : id == ROW_CHEAT ? "Cheats" : H.opt_label(H.ctx, id - ROW_OPT);
+-            text(c, &F_MED, lab, gx0 + S(56), y + (rh - S(20)) / 2.0f - S(1), S(20), sel ? C_ONSEL : C_LIGHT, 0, 0);
+-            char v[32] = "";
+-            if (id == ROW_MIC) snprintf(v, sizeof v, "Test / blow");
+-            else if (id == ROW_CHEAT) {
+-                int n = H.cheat_count(H.ctx), on = 0;
+-                for (int i = 0; i < n; i++) on += H.cheat_get(H.ctx, i) != 0;
+-                if (n) snprintf(v, sizeof v, "%d of %d on", on, n); else snprintf(v, sizeof v, "None found");
+-            }
+-            else { snprintf(v, sizeof v, "< %s >", lang_tr(H.opt_value_name(H.ctx, id - ROW_OPT, H.opt_get(H.ctx, id - ROW_OPT)))); lang_keep(v); }
+-            text(c, &F_MED, v, gx1 - S(18), y + (rh - S(20)) / 2.0f - S(1), S(20), sel ? C_ONSEL : C_CYAN, 0, 2);
+-            y += rh + gap;
+-        }
+-        const char *help = "";
+-        switch (rows[sel_set]) {
+-        case ROW_VOL: help = "Left / right to change, or tap the bar"; break;
+-        case ROW_BRI: help = "Left / right to change, both screens"; break;
+-        case ROW_MIC: help = "A live meter of the mic, and a blow for games that ask for one"; break;
+-        case ROW_CHEAT: help = "Action Replay codes for this game: A to see them"; break;
+-        default: help = "Left / right to change: it applies at once, and stays for the next game"; break;
+-        }
+-        text(c, &F_REG, help, gx0 + S(4), y + S(6), S(16), C_GREY, gx1 - gx0, 0);
+-    }
+-    else if (s == SC_CHEAT) {
+-        int n = H.cheat_count(H.ctx), on = 0;
+-        for (int i = 0; i < n; i++) on += H.cheat_get(H.ctx, i) != 0;
+-        char sub[48]; if (n) snprintf(sub, sizeof sub, "%d of %d on", on, n); else sub[0] = 0;
+-        draw_header(c, "Cheats", sub, 1);
+-        if (!n) {
+-            const char *l[] = { "No cheats for this game yet.", "",
+-                "In RetroArch: Online Updater > Update Cheats", "(BananaDS finds the game's file there),",
+-                "or put a melonDS .mch file in", "/data/bananads/cheats/ named after the game." };
+-            for (int i = 0; i < 6; i++)
+-                text(c, i ? &F_REG : &F_MED, l[i], gx0 + S(8), gy0 + S(16) + i * S(30), i ? S(17) : S(21), i ? C_BODY : C_LIGHT, gx1 - gx0 - S(16), 0);
+-        } else {
+-            int rh = S(38), gap = S(5), vis = CHEAT_ROWS;
+-            if (sel_cheat >= n) sel_cheat = n - 1;
+-            if (sel_cheat < top_cheat) top_cheat = sel_cheat;
+-            if (sel_cheat >= top_cheat + vis) top_cheat = sel_cheat - vis + 1;
+-            int y = gy0;
+-            for (int r = 0; r < vis; r++) {
+-                int i = top_cheat + r;
+-                R_ROW[r] = (rect){ 0, 0, 0, 0 };
+-                if (i >= n) break;
+-                int sel = i == sel_cheat, o = H.cheat_get(H.ctx, i) != 0;
+-                R_ROW[r] = (rect){ gx0, y, gx1, y + rh };
+-                box(c, gx0, y, gx1, y + rh, S(10), bw, sel ? C_LIGHT : C_LINE, sel ? C_BLUE : C_PANEL);
+-                int pw = S(58), px1 = gx1 - S(12), py0 = y + S(8), py1 = y + rh - S(8);
+-                rrect(c, px1 - pw, py0, px1, py1, (float)S(6), o ? (sel ? C_ONSEL : C_CYAN) : C_LINE, 1.0f);
+-                text(c, &F_MED, o ? "On" : "Off", px1 - pw / 2.0f, py0 + S(2), S(17), o ? (sel ? C_CYAN : C_DARK) : C_LIGHT, 0, 1);
+-                text_raw(c, &F_REG, H.cheat_name(H.ctx, i), gx0 + S(16), y + (rh - S(18)) / 2.0f - S(1), S(18),
+-                     sel ? C_ONSEL : C_LIGHT, gx1 - gx0 - pw - S(44), 0);
+-                y += rh + gap;
+-            }
+-            if (n > vis) {   /* where in the list: a thin bar at the right edge */
+-                int ty0 = gy0, ty1 = gy0 + vis * (rh + gap) - gap, th = (ty1 - ty0) * vis / n; if (th < S(12)) th = S(12);
+-                int t0 = ty0 + (int)((long long)(ty1 - ty0 - th) * top_cheat / (n - vis));
+-                fill(c, gx1 + S(6), t0, gx1 + S(10), t0 + th, C_GREY, 1.0f);
+-            }
+-            text(c, &F_REG, "Up / down to pick, L / R a page; some games need a restart for a code to work", gx0 + S(4), y + S(4), S(15), C_GREY, gx1 - gx0, 0);
+-        }
+-    }
+-    else if (s == SC_KEYS) {
+-        draw_header(c, "Hotkeys", "while you play", 1);
+-        int rh = nkeys > 8 ? S(34) : S(38), y = gy0 + S(4), kx = gx0 + S(8), dx = gx0 + S(196);
+-        for (int i = 0; i < nkeys; i++, y += rh) {
+-            if (i) fill(c, gx0, y - S(4), gx1, y - S(3), C_LINE, 1.0f);
+-            float kw = text_w_raw(&F_MED, KEYS[i].keys, S(16), 99) + S(16);   /* the theme's light key pill, as the top panel's */
+-            rrect(c, kx, y + S(2), kx + (int)kw, y + rh - S(10), S(4), C_LIGHT, 1.0f);
+-            text_raw(c, &F_MED, KEYS[i].keys, kx + S(8), y + (rh - S(8) - S(16)) / 2.0f, S(16), C_DARK, 0, 0);
+-            text(c, &F_REG, KEYS[i].what, dx, y + S(4), S(17), C_LIGHT, gx1 - dx, 0);
+-        }
+-    }
+-    else if (s == SC_MIC) {
+-        draw_header(c, "Microphone", "", 1);
+-        float lv = 0, fl = 0, th = 0; int st = H.mic_meter ? H.mic_meter(H.ctx, &lv, &fl, &th) : -1;
+-        /* above the room's noise floor, like the mic's own test: a blow counts past floor + threshold (medium when
+-         * ES has the mic off) */
+-        float line = th > 0 ? th : 0.15f;
+-        lv = lv > fl ? lv - fl : 0;
+-        int heard = st == 1 && lv > line;
+-        /* the bar: the room's own flicker (a little above its average) counts as silence; up at once, down slowly */
+-        #define QUIET 0.015f
+-        static float shown;
+-        float v = lv > QUIET ? lv - QUIET : 0;
+-        shown = v > shown ? v : shown * 0.8f;
+-        int x0 = gx0, x1 = gx1, y0 = gy0, y1 = S(276);
+-        box(c, x0, y0, x1, y1, S(14), bw, heard ? C_CYAN : C_BORDER, C_PANEL);
+-        text(c, &F_MED, "Blow on the mic", x0 + S(22), y0 + S(18), S(22), C_LIGHT, 0, 0);
+-        const char *stt = st < 0 ? "No microphone found" : st == 0 ? "Starting..." : heard ? "Heard!" : "Listening";
+-        float sw = text_w(&F_MED, stt, S(17), 99) + S(24);
+-        rrect(c, x1 - S(20) - (int)sw, y0 + S(16), x1 - S(20), y0 + S(16) + S(30), S(6), heard ? C_CYAN : C_LINE, 1.0f);
+-        text(c, &F_MED, stt, x1 - S(20) - sw / 2, y0 + S(21), S(17), heard ? C_DARK : C_LIGHT, 0, 1);
+-        /* the meter: 24 segments on a square-root scale (a quiet room still moves it), the line, the recent peak */
+-        #define MAPV(v) (sqrtf(fminf(fmaxf((v) / 0.4f, 0.0f), 1.0f)))   /* square root: small sounds still show */
+-        int mx0 = x0 + S(22), mx1 = x1 - S(22), my0 = y0 + S(72), my1 = my0 + S(56), nseg = 24, gap = S(4);
+-        float segw = (float)(mx1 - mx0 - (nseg - 1) * gap) / nseg;
+-        int lit = (int)lroundf(MAPV(shown) * nseg);
+-        float lpos = MAPV(line - QUIET) * nseg;
+-        for (int k = 0; k < nseg; k++) {
+-            int sx = mx0 + (int)(k * (segw + gap)), ex = mx0 + (int)(k * (segw + gap) + segw);
+-            uint32_t col = k < lit ? (k + 0.5f >= lpos ? C_CYAN : C_LIGHT) : C_LINE;
+-            fill(c, sx, my0, ex, my1, col, 1.0f);
+-        }
+-        int lx = mx0 + (int)(lpos * (segw + gap)) - gap / 2;
+-        fill(c, lx - S(2), my0 - S(10), lx + S(2), my1 + S(10), C_REDL, 1.0f);
+-        #undef MAPV
+-        #undef QUIET
+-        char l1[200], l2[200], msg[240];
+-        if (th > 0) snprintf(msg, sizeof msg, "The game hears a word or a blow past the red line (sensitivity: %s).",
+-                             th < 0.035f ? "high" : th < 0.1f ? "medium" : "low");
+-        else snprintf(msg, sizeof msg, "The microphone's gate is off, so the game hears everything it picks up.");
+-        int n = wrap2(&F_REG, msg, S(16), x1 - x0 - S(44), l1, l2, sizeof l1, 1);
+-        text(c, &F_REG, l1, x0 + S(22), my1 + S(26), S(16), C_BODY, x1 - x0 - S(44), 0);
+-        if (n > 1) text(c, &F_REG, l2, x0 + S(22), my1 + S(50), S(16), C_BODY, x1 - x0 - S(44), 0);
+-        text(c, &F_REG, "A: blow for 3 s, for when the real mic isn't picked up", gx0 + S(4), y1 + S(16), S(16), C_GREY, gx1 - gx0, 0);
+-    }
+-    /* footer */
+-    int fy = c->h - S(56);
+-    const char *bl = s == SC_MAIN ? "Resume" : "Back", *al = "Select", *mid = "";
+-    if (s == SC_SAVE) al = "Save"; else if (s == SC_LOAD) al = "Load";
+-    else if (s == SC_SET) al = rows[sel_set] == ROW_MIC || rows[sel_set] == ROW_CHEAT ? "Open" : "OK";
+-    else if (s == SC_CHEAT) al = H.cheat_count(H.ctx) ? (H.cheat_get(H.ctx, sel_cheat) ? "Turn off" : "Turn on") : "Back";
+-    else if (s == SC_MIC) al = "Blow for 3 s";
+-    else if (s == SC_KEYS) al = "OK";
+-    if (s == SC_MAIN) mid = "D-pad or tap";
+-    /* the translator, where the menu's language shows (the file's translated-by: "简体中文 · Majirefy") */
+-    char credit[160];
+-    if (s == SC_SET && lang_active() && *lang_by()) {
+-        snprintf(credit, sizeof credit, "%s · %s", lang_name(), lang_by()); lang_keep(credit); mid = credit;
+-    }
+-    R_FOOT_L = pill(c, S(20), fy, 0, "B", bl, C_LIGHT, C_LIGHT, C_DARK);
+-    R_FOOT_R = pill(c, c->w - S(20), fy, 1, "A", al, C_CYAN, C_CYAN, C_DARK);
+-    R_UNDO = R_KEYS = (rect){ 0, 0, 0, 0 };
+-    if (s == SC_LOAD && undo_ok) R_UNDO = pill(c, R_FOOT_R.x0 - S(12), fy, 1, "Y", "Undo last load", C_GREY, C_LIGHT, C_PILLBG);
+-    else {
+-        int keys = s == SC_MAIN && H.hotkey;
+-        if (keys) R_KEYS = pill(c, R_FOOT_R.x0 - S(12), fy, 1, "X", "Hotkeys", C_GREY, C_LIGHT, C_PILLBG);
+-        if (*mid) text(c, &F_REG, mid, keys ? (R_FOOT_L.x1 + R_KEYS.x0) / 2.0f : c->w / 2.0f, fy + S(11), S(15), C_GREY, 0, 1);
+-    }
+-    if (scr == SC_OVERWRITE) {
+-        char t[64]; snprintf(t, sizeof t, "Replace slot %d?", sel_slot + 1);
+-        char w[48]; when_text(SL[sel_slot].mt, w, sizeof w);
+-        char b[160]; snprintf(b, sizeof b, "The save from %s will be replaced by this one.", w);
+-        dialog(c, t, b, "Cancel", "Replace", 0);
+-    } else if (scr == SC_QUIT && H.resume_on && H.quit_nosave)   /* saving the spot first; quitting without it, under it */
+-        dialog3(c, "Quit to the menu?", "Your spot is saved. Next time the game picks up right here.", "Keep playing",
+-                "Save and quit", 0, "Quit without saving");
+-    else if (scr == SC_QUIT)
+-        dialog(c, "Quit to the menu?", H.resume_on ? "Your spot is saved. Next time the game picks up right here."
+-                                                   : "Anything since your last save will be lost.", "Keep playing", "Quit", 1);
+-    else if (scr == SC_QUIT_NOSAVE)
+-        dialog(c, "Quit without saving?", "Anything since your last save will be lost.", "Cancel", "Quit", 1);
+-    else if (scr == SC_RESTART)
+-        dialog(c, "Restart the game?", "Back to the title screen. Anything since your last save will be lost.",
+-               "Keep playing", "Restart", 1);
+-}
++#include "aurora_pause.h"   /* Aurora OS: every page */
+ 
+ static void show(int i) {
+     uint32_t *px; int pitch, w, h;
+@@ -1135,12 +615,15 @@
+ }
+ static void redraw(void) {
+     if (!dirty_bot && (mq_moving || (mq_wake_at && mq_now() >= mq_wake_at))) dirty_bot = 1;   /* a marquee's next step */
+-    if (dirty_top) { if (!single) { draw_top(); show(0); } dirty_top = 0; }   /* BananaFront: no top panel */
+-    if (dirty_bot) { mq_moving = 0; mq_wake_at = 0; draw_bottom(); show(1); dirty_bot = 0; }
++    au_notice();
++    if (dirty_top) { if (!single) { draw_top(); au_show(0); } dirty_top = 0; }
++    else if (au_moving(0)) au_show(0);
++    if (dirty_bot) { mq_moving = 0; mq_wake_at = 0; draw_bottom(); au_picked(); au_show(1); dirty_bot = 0; }
++    else if (au_moving(1)) au_show(1);
+ }
+ 
+ /* ---------- actions ---------- */
+-static void close_menu(void) { open_ = 0; }
++static void close_menu(void) { au_leave(); open_ = 0; }
+ static void busy(const char *msg) {
+     snprintf(busy_msg, sizeof busy_msg, "%s", msg); scr = SC_BUSY; dirty_bot = 1; redraw();
+ }
+@@ -1391,10 +874,6 @@
+  * /run/banana/osd. A picture is drawn once, over black and over white (its colour and coverage), then only blended
+  * each frame. */
+ #define OV_SLIDE_MS 160
+-static const char *const PX_STAR[9] = { "....#....", "...###...", "#########", ".#######.", "..#####..", "..##.##..", ".##...##.", "##.....##", "........." };
+-static const char *const PX_INFO[9] = { "...###...", "..#####..", "..##.##..", "....##...", "...##....", "...##....", ".........", "...##....", "...##...." };
+-static const char *const PX_MUTE[12] = { "............", ".....#......", "....##......", "...###.#...#", "####.#..#.#.", "#..#.#...#..",
+-    "#..#.#...#..", "####.#..#.#.", "...###.#...#", "....##......", ".....#......", "............" };
+ typedef struct { uint32_t *rgb; uint8_t *a; int w, h, x, y; } ovpic;   /* a picture with coverage, where it goes */
+ static ovpic OP, OV;                                   /* the pop-up's card, the volume / brightness pill */
+ static int op_on, ov_on, ov_kind, ov_pct = -1, ov_built_pct = -2, ov_built_kind = -1, ov_for_w;
+@@ -1425,69 +904,7 @@
+     o->w = w; o->h = h; o->x = x; o->y = y;
+     return 1;
+ }
+-/* ROCKNIXDS's card: a light border, the panel inside with the theme's dots */
+-static void ov_card(canvas *c, int x0, int y0, int x1, int y1) {
+-    int bw = S(2) < 2 ? 2 : S(2);
+-    dotbox(c, x0, y0, x1, y1, (float)S(10), bw, C_LIGHT, C_PANEL, C_DOT);
+-}
+-/* text whose baseline is at y (ui.c's draw_text) */
+-static void ov_text(canvas *c, font *F, const char *t, float x, float base, float px, uint32_t rgb, float maxw) {
+-    text(c, F, t, x, base - F->asc * px, px, rgb, maxw, 0);
+-}
+-static void ov_text_raw(canvas *c, font *F, const char *t, float x, float base, float px, uint32_t rgb, float maxw) {
+-    text_raw(c, F, t, x, base - F->asc * px, px, rgb, maxw, 0);
+-}
+-static void ov_draw_popup(canvas *c) {
+-    int x0 = S(8), y0 = S(4), x1 = c->w - S(8), y1 = c->h - S(4), h = y1 - y0, bs = h - S(16), tx;
+-    ov_card(c, x0, y0, x1, y1);
+-    int iw = 0, ih = 0, ch;
+-    uint8_t *img = *op_badge ? stbi_load(op_badge, &iw, &ih, &ch, 4) : 0;
+-    if (img) {   /* the badge in a light frame */
+-        int bw = S(2) < 2 ? 2 : S(2);
+-        rrect(c, x0 + S(8), y0 + S(8), x0 + S(8) + bs, y0 + S(8) + bs, (float)S(6), C_LIGHT, 1.0f);
+-        draw_img(c, img, iw, ih, x0 + S(8) + bw, y0 + S(8) + bw, bs - 2 * bw, (float)S(4));
+-        stbi_image_free(img);
+-    } else {     /* no badge: a tile in the accent colour, a star for an unlock, else an "i" */
+-        rrect(c, x0 + S(8), y0 + S(8), x0 + S(8) + bs, y0 + S(8) + bs, (float)S(6), op_accent, 1.0f);
+-        int k = bs / 14 > 0 ? bs / 14 : 1;
+-        bitmap(c, op_accent == 0xffd84a ? PX_STAR : PX_INFO, 9, x0 + S(8) + (bs - 9 * k) / 2, y0 + S(8) + (bs - 9 * k) / 2, k, 0x12181f);
+-    }
+-    tx = x0 + S(8) + bs + S(12);
+-    float maxw = (float)(x1 - S(14) - tx);
+-    ov_text(c, &F_MED, op_l1, (float)tx, (float)(y0 + S(26)), (float)S(17), op_accent, maxw);
+-    ov_text(c, &F_REG, op_l2, (float)tx, (float)(y0 + S(52)), (float)S(20), C_LIGHT, maxw);
+-}
+-static void ov_draw_level(canvas *c) {   /* the pill's own picture: c is exactly the pill */
+-    int x0 = 0, y0 = 0, x1 = c->w, y1 = c->h, cy = (y0 + y1) / 2;
+-    ov_card(c, x0, y0, x1, y1);
+-    int k = S(2) < 2 ? 2 : S(2);
+-    const char *const *ic = ov_kind ? IC_SUN : ov_pct <= 0 ? PX_MUTE : IC_VOL;
+-    bitmap(c, ic, 12, x0 + S(14), cy - 6 * k, k, !ov_kind && ov_pct <= 0 ? C_REDL : C_LIGHT);
+-    char t[8]; snprintf(t, sizeof t, "%d%%", ov_pct);
+-    float tw = text_w_raw(&F_MED, t, (float)S(19), 8);
+-    ov_text_raw(c, &F_MED, t, (float)(x1 - S(14)) - tw, (float)(y0 + S(28)), (float)S(19), C_CYAN, tw + 2);
+-    int bx0 = x0 + S(14) + 12 * k + S(12), bx1 = x1 - S(14) - (int)ceilf(text_w_raw(&F_MED, "100%", (float)S(19), 8)) - S(10);
+-    float seg = (bx1 - bx0) / 10.0f; int gap = S(3) < 2 ? 2 : S(3);
+-    for (int i = 0; i < 10; i++) {
+-        int sx = bx0 + (int)(i * seg), ex = bx0 + (int)((i + 1) * seg) - gap;
+-        fill(c, sx, cy - S(8), ex, cy + S(8), i < (ov_pct + 5) / 10 ? C_CYAN : C_LINE, 1.0f);
+-    }
+-}
+-static void ov_draw_fps(canvas *c) {   /* the counter's own picture: c is exactly its card */
+-    ov_card(c, 0, 0, c->w, c->h);
+-    /* the game's own rate when it draws 3D and runs slower than the emulator (a heavy scene: the DS's frames come
+-     * every other one); the emulator's, which is also the 2D games' */
+-    char t[40];
+-    if (of_game >= 0 && of_val - of_game >= 15)
+-        snprintf(t, sizeof t, "%d.%d FPS  emu %d", of_game / 10, of_game % 10, (of_val + 5) / 10);
+-    else snprintf(t, sizeof t, "%d.%d FPS", of_val / 10, of_val % 10);
+-    ov_text_raw(c, &F_MED, t, (float)S(12), (float)S(23), (float)S(17), C_CYAN, (float)(c->w - S(20)));
+-    if (of_ff) {
+-        char f[16]; if (of_ff == 99) snprintf(f, sizeof f, ">> Max"); else snprintf(f, sizeof f, ">> %dx", of_ff);
+-        float fw = text_w_raw(&F_MED, f, (float)S(17), 16);
+-        ov_text_raw(c, &F_MED, f, (float)(c->w - S(12)) - fw, (float)S(23), (float)S(17), C_LIGHT, fw + 2);
+-    }
+-}
++#include "aurora_popups.h"
+ void bmenu_fps(int fps_x10, int ff) { of_val = fps_x10; of_ff = ff; }
+ void bmenu_fps_game(int fps_x10) { of_game = fps_x10; }
+ static pthread_mutex_t own_mu = PTHREAD_MUTEX_INITIALIZER;   /* the frontend's pop-up, waiting for its turn */
+@@ -1502,7 +919,7 @@
+     pthread_mutex_lock(&own_mu);
+     if (own_ms > 0) {
+         snprintf(op_l1, sizeof op_l1, "%s", own_l1); snprintf(op_l2, sizeof op_l2, "%s", own_l2);
+-        op_badge[0] = 0; op_accent = C_CYAN; ms = own_ms; own_ms = 0;
++        op_badge[0] = 0; op_accent = 0; ms = own_ms; own_ms = 0;
+     }
+     pthread_mutex_unlock(&own_mu);
+     return ms;
+@@ -1596,7 +1013,7 @@
+         if (of_val != of_built || of_ff != of_built_ff || w != of_for_w || of_game != of_built_game) {
+             canvas probe = { 0, w, strip, sc }, *c = &probe;
+             int wide = of_game >= 0 && of_val - of_game >= 15;   /* "30.0 FPS  emu 60" */
+-            if (!ov_make(&OF, of_ff ? S(210) + (wide ? S(70) : 0) : wide ? S(188) : S(118), S(34), S(6), S(6), sc, ov_draw_fps)) of_val = -1;
++            if (!ov_make(&OF, of_ff ? S(160) + (wide ? S(70) : 0) : wide ? S(180) : S(108), S(32), S(6), S(6), sc, ov_draw_fps)) of_val = -1;
+             of_built = of_val; of_built_ff = of_ff; of_for_w = w; of_built_game = of_game;
+         }
+         if (of_val >= 0) { if (px) ov_blit(&OF, px, pitch, h, 0); drew = 1; }
