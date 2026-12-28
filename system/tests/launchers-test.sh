@@ -1145,7 +1145,7 @@ printf '#!/bin/sh\necho kit >> "%s/ran"; exit 0\n' "$P3" > "$K3/pocket-native/po
 chmod +x "$P3/builtin/pocket-native" "$K3/pocket-native/pocket-native"
 sed -e "s|/data/store/apps/pocketnative|$P3/store|g" -e "s|/usr/share/pocket-native|$P3/builtin|g" -e "s|/data/cache/|$P3/data/cache/|g" \
     -e "s|/data/home|$P3|g" "$L/run-3ds" > "$P3/run-3ds"
-check "$(grep -c "$P3" "$P3/run-3ds")" "11" "(the test's copy of run-3ds has the made-up card's paths)"
+check "$(grep -c "$P3" "$P3/run-3ds")" "12" "(the test's copy of run-3ds has the made-up card's paths)"
 r3() { rm -f "$P3/ran"; sh "$P3/run-3ds" "$1" >/dev/null 2>&1; echo "$?:$(tr '\n' ' ' < "$P3/ran" 2>/dev/null)"; }
 printf '#!/bin/sh\nexec "$(dirname "$0")/pocket-native/run.sh" %s\n' "$ID3" > "$K3/Game.sh"
 check "$(r3 "$K3/Game.sh")" "0:builtin " "the kit's launcher: BananaOS's program, as before"
@@ -1190,6 +1190,19 @@ mkdir -p "$G3/data/peel/save"
 check "$(TEST_BOARD=rgds-plus g3)" "1|--data data/aurora-play --saves data/peel/save share/azahar_libretro.so My game.3ds" "saves from before: used where they are (and the Plus has one stick)"
 mkdir -p "$G3/data/3ds-dev/save"
 check "$(g3 | cut -d' ' -f4)" "data/3ds-dev/save" "... the oldest place first"
+mkdir -p "$G3/data/store/apps/peel3ds" "$G3/data/banana"
+printf '#!/bin/sh\necho "peel|$PEEL_MAP_TITLE|${PEEL_GAME_SETTINGS##*/}|$*"\n' > "$G3/data/store/apps/peel3ds/run-peel"
+check "$(g3 | cut -d' ' -f1)" "|--data" "Peel's folder without its program: our own player"
+chmod +x "$G3/data/store/apps/peel3ds/run-peel"
+check "$(g3)" "peel|||My game.3ds" "Peel 3DS installed from the Store plays, as long as our own player is too slow"
+mkdir -p "$G3/data/roms/3ds"; : > "$G3/data/roms/3ds/My game.3ds"
+# (Peel's own name for this game: the FNV-1a hash of "SD 1  /  My game.3ds")
+check "$(sh "$G3/run-3ds" "$G3/data/roms/3ds/My game.3ds" 2>/dev/null | cut -d'|' -f1-3)" \
+    "peel|My game|$(python3 -c 'h = 0xcbf29ce484222325
+for c in b"SD 1  /  My game.3ds": h = (h ^ c) * 0x100000001b3 % 2**64
+print(h)').conf" "... with the game's settings where Peel's own library keeps them"
+echo "3ds_player = starlight" > "$G3/data/banana/settings.conf"
+check "$(g3 | cut -d' ' -f1)" "|--data" "3ds_player = starlight in settings.conf: our own player after all"
 
 echo "run-store-app: an app that ends with Mali's driver loaded gets Panfrost back for the menu (EasyPSP, 0.6.0)"
 SA=$T/sapp; mkdir -p "$SA/bin" "$SA/mod" "$SA/app"
