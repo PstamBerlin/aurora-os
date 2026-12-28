@@ -3,7 +3,7 @@ name: 3DS core
 on:
   workflow_dispatch:
   push:
-    paths: [tools/azahar/**, .github/workflows/azahar.yml]
+    paths: [tools/azahar/**, .github/workflows/azahar.yml, ui/src/play/**, ui/tests/3ds/**, ui/tests/play-3ds.py]
 jobs:
   core:
     runs-on: ubuntu-24.04-arm
@@ -24,3 +24,18 @@ jobs:
         with:
           name: azahar-core
           path: core/azahar_libretro.so
+      # ... and our own player around it, on the same kind of processor as the console's: 3DS programs of ours really run
+      # (drawn by the runner's processor, so how fast says nothing about the console)
+      - name: The player, its programs and what the compiler needs
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy libdrm-dev libgbm-dev libegl-dev libgles-dev libfreetype-dev libasound2-dev zlib1g-dev \
+              libegl-mesa0 libgl1-mesa-dri python3-pil
+          make -j"$(nproc)" -C ui aurora-play CXXFLAGS="-O2 -Wextra -Wno-unused-parameter -Wno-missing-field-initializers"
+      - name: Play
+        run: python3 ui/tests/play-3ds.py ui/aurora-play core/azahar_libretro.so pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: play-pictures
+          path: pictures/*.png

@@ -2,6 +2,9 @@
 /.buildroot/
 /ui/banana-ui
 /ui/aurora-menu
+/ui/aurora-play
+/ui/tests/play-test
+/ui/tests/fake-core.so
 /ui/tests/aurora-menu-test
 /ui/tests/buddy-test
 /ui/tests/faces-test

@@ -50,6 +50,8 @@ make -s -C "$HERE" tests/aurora-home-test >/dev/null && "$HERE/tests/aurora-home
 make -s -C "$HERE" tests/aurora-menu-test >/dev/null && "$HERE/tests/aurora-menu-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora" "$OUT/aurora/" || { echo "FAIL Aurora OS's own menu"; fail=1; }
 mkdir -p "$OUT/player"
 make -s -C "$HERE" tests/player-test >/dev/null && "$HERE/tests/player-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora/music" "$OUT/player" || { echo "FAIL Aurora OS's music and clicks"; fail=1; }
+mkdir -p "$OUT/play"
+make -s -C "$HERE" tests/play-test >/dev/null && "$HERE/tests/play-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora" "$HERE/tests/fake-core.so" "$OUT/play" || { echo "FAIL Aurora OS's own player"; fail=1; }
 make -s -C "$HERE" tests/buddy-test >/dev/null && "$HERE/tests/buddy-test" || { echo "FAIL Aurora Buddies' file"; fail=1; }
 make -s -C "$HERE" tests/faces-test >/dev/null && "$HERE/tests/faces-test" || { echo "FAIL Aurora Buddies' faces for games"; fail=1; }
 sh "$HERE/../tools/systems-history.sh" --check || fail=1

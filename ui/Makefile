@@ -24,6 +24,9 @@ SRC += src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
 # (Aurora OS's own menu, aurora-menu: its own program, with the home screen's drawing)
 AMENU_SRC = src/menu/main.cpp src/menu/screen.cpp src/menu/panels.cpp src/menu/buttons.cpp src/menu/shell.cpp src/menu/system.cpp src/menu/wifi.cpp \
 	src/menu/files.cpp src/menu/ear.cpp src/menu/consoles.cpp src/menu/mail.cpp src/menu/buddies.cpp src/buddies/buddy.cpp src/buddies/face.cpp src/buddies/res.cpp src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
+# (Aurora OS's own player around an emulator's core: 3DS games)
+APLAY_SRC = src/play/main.cpp src/play/core.cpp src/play/sound.cpp src/play/hands.cpp src/play/picture.cpp src/play/kms.cpp src/play/bare.cpp src/play/menu.cpp \
+	src/menu/panels.cpp src/menu/buttons.cpp src/menu/system.cpp src/aurora/prefs.cpp
 PKGS = freetype2 libdrm zlib
 # zstd, when it is there: the icon of a .zcci game (src/aurora/gameicon.cpp); without it such a game has none
 ZSTD := $(shell $(PKG_CONFIG) --exists libzstd 2>/dev/null && echo 1)
@@ -158,6 +161,25 @@ aurora-menu: $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(AMENU_SRC)) $(OBJ_DIR)/src/menu/p
 		$(if $(filter 1,$(ZSTD)),$(shell $(PKG_CONFIG) --libs libzstd)) \
 		$(if $(filter 1,$(ALSA)),$(shell $(PKG_CONFIG) --libs alsa)) -lpthread
 
+aurora-play: $(filter-out $(OBJ_DIR)/src/play/sound.o,$(patsubst %.cpp,$(OBJ_DIR)/%.o,$(APLAY_SRC))) $(OBJ_DIR)/src/play/sound-a$(ALSA).o
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ $(shell $(PKG_CONFIG) --libs freetype2 libdrm egl glesv2 gbm) \
+		$(if $(filter 1,$(ALSA)),$(shell $(PKG_CONFIG) --libs alsa)) -ldl -lpthread
+
+$(OBJ_DIR)/src/play/sound-a0.o: src/play/sound.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -MMD -MP -c -o $@ $<
+
+$(OBJ_DIR)/src/play/sound-a1.o: src/play/sound.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) $(shell $(PKG_CONFIG) --cflags alsa) -DBANANA_ALSA -MMD -MP -c -o $@ $<
+
+# ... what of it a PC can test, with a core that does nothing much
+tests/fake-core.so: tests/fake-core.cpp third_party/libretro.h
+	$(CXX) $(CXXFLAGS) -shared -fPIC -o $@ $<
+
+tests/play-test: tests/play-test.cpp $(OBJ_DIR)/src/play/core.o $(OBJ_DIR)/src/play/menu.o src/play/core.h src/play/menu.h src/play/picture.h src/play/sound.h pause/aurora_glass.h tests/fake-core.so
+	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/play-test.cpp $(filter %.o,$^) $(UI_LIBS) -ldl
+
 # Aurora Buddies' file: the records games read, and the order the parts are offered in
 tests/buddy-test: tests/buddy-test.cpp src/buddies/buddy.cpp src/buddies/buddy.h
 	$(CXX) $(CXXFLAGS) -o $@ tests/buddy-test.cpp src/buddies/buddy.cpp
@@ -286,6 +308,7 @@ tests/arcade-tile-test: tests/arcade-tile-test.cpp $(LIB_TEST_OBJS) src/library.
 install:
 	install -D -m 755 banana-ui $(DESTDIR)/usr/bin/banana-ui
 	install -D -m 755 aurora-menu $(DESTDIR)/usr/bin/aurora-menu
+	install -D -m 755 aurora-play $(DESTDIR)/usr/bin/aurora-play
 	install -D -m 755 aurora-cast $(DESTDIR)/usr/bin/aurora-cast
 	install -D -m 755 banana-leaseshim.so $(DESTDIR)/usr/lib/banana/banana-leaseshim.so
 	install -D -m 755 libasound_module_pcm_banana_eq.so $(DESTDIR)/usr/lib/alsa-lib/libasound_module_pcm_banana_eq.so
@@ -316,7 +339,7 @@ install:
 clean:
 	rm -rf obj rc-obj
 	rm -f tests/kms-retry-test tests/sd2-race-test tests/arcade-tile-test tests/pico8-art-test tests/portmaster-art-test tests/sound-reload-test tests/paths-test tests/vault-test tests/gamesync-test tests/guide-test tests/textfile-test tests/json-test
-	rm -f banana-ui banana-leaseshim.so libasound_module_pcm_banana_eq.so banana-scrape banana-sync banana-bshare banana-fetch aurora-cast aurora-mail tests/mail-test tests/pokemon-test tests/gamecomp-test tests/input-test tests/wav-test tests/player-test tests/buddy-test tests/faces-test tests/eq-test tests/lang-raw-test tests/lang-test tests/complink-test tests/nds-pages-test tests/nds-rom-test tests/nds-rom-dump tests/nds-ram-test tests/nds-logic-test tests/nds-romfile-test tests/nds-townmap-test tests/gba-live-test tests/gba-pages-test tests/gba-rom-test tests/gba-items-gen tests/soft-base-test tests/gba-exp-test tests/gba-expitems-gen tests/gba-hidden-items tests/ach-test tests/boxart-pick-test tests/gbarun-test tests/settings-test tests/playtime-test tests/away-test
+	rm -f aurora-play tests/play-test tests/fake-core.so banana-ui banana-leaseshim.so libasound_module_pcm_banana_eq.so banana-scrape banana-sync banana-bshare banana-fetch aurora-cast aurora-mail tests/mail-test tests/pokemon-test tests/gamecomp-test tests/input-test tests/wav-test tests/player-test tests/buddy-test tests/faces-test tests/eq-test tests/lang-raw-test tests/lang-test tests/complink-test tests/nds-pages-test tests/nds-rom-test tests/nds-rom-dump tests/nds-ram-test tests/nds-logic-test tests/nds-romfile-test tests/nds-townmap-test tests/gba-live-test tests/gba-pages-test tests/gba-rom-test tests/gba-items-gen tests/soft-base-test tests/gba-exp-test tests/gba-expitems-gen tests/gba-hidden-items tests/ach-test tests/boxart-pick-test tests/gbarun-test tests/settings-test tests/playtime-test tests/away-test
 	rm -f tests/pbp-test
 	rm -f tests/colors-test
 
@@ -398,5 +421,5 @@ tests/soft-base-test: tests/soft-base-test.cpp $(OBJ_DIR)/src/soft.o src/soft.h
 tests/nds-logic-test: tests/nds-logic-test.cpp $(OBJ_DIR)/src/nds/logic.o $(OBJ_DIR)/src/nds/session.o $(NDS_RAM_OBJ) $(wildcard src/nds/*.h)
 	$(CXX) $(CXXFLAGS) -Isrc -o $@ tests/nds-logic-test.cpp $(OBJ_DIR)/src/nds/logic.o $(OBJ_DIR)/src/nds/session.o $(NDS_RAM_OBJ)
 
--include $(patsubst %.cpp,$(OBJ_DIR)/%.d,$(AMENU_SRC) $(A3DS_SRC))
+-include $(patsubst %.cpp,$(OBJ_DIR)/%.d,$(AMENU_SRC) $(APLAY_SRC))
 -include $(patsubst %.o,%.d,$(UI_OBJ) $(SYNC_OBJ) $(OBJ_DIR)/src/scrape.o $(OBJ_DIR)/src/bshare.o $(OBJ_DIR)/src/sound-a0.o $(OBJ_DIR)/src/sound-a1.o $(OBJ_DIR)/src/menu/player-a0.o $(OBJ_DIR)/src/menu/player-a1.o $(FETCH_OBJ))
