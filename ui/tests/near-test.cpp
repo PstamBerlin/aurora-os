@@ -1,11 +1,13 @@
 // Friends (src/near): consoles made up here find each other over this computer's own network, become friends, write,
 // draw and call. And those who are no friends, or send nonsense, get nothing.
+#include <cerrno>
 #include <cmath>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <functional>
+#include <sstream>
 #include <arpa/inet.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
