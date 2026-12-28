@@ -12,16 +12,34 @@ const ball=(r,c,p,s)=>mesh(new THREE.SphereGeometry(r,28,20),c,p,[0,0,0],s),cyl=
 const box=(w,h,d,c,p,rot,r=.12)=>{r=Math.min(r,w/2.01,h/2.01);const s=new THREE.Shape(),x=w/2,y=h/2;s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y);const b=Math.min(.05,d/4),g=new THREE.ExtrudeGeometry(s,{depth:d-2*b,bevelSize:b*.6,bevelThickness:b,bevelSegments:3,curveSegments:8});g.translate(0,0,-d/2+b);return mesh(g,c,p,rot)};
 const paint=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);return new THREE.MeshPhongMaterial({map:t,shininess:20,transparent:true})};
 const face=(w,h,f,p)=>mesh(new THREE.PlaneGeometry(w,h),paint(256,Math.round(256*h/w),f),p);
-const buddy=(skin,hair,shirt,style=0)=>{const e=[-1,1].flatMap(s=>[ball(.105,D,[s*.27,-.02,.745],[1,1.35,.45]),ball(.032,W,[s*.27+.03,.05,.79]),ball(.15,skin,[s*.82,-.06,0],[.7,1,1]),ball(.1,'#ff9f9a',[s*.46,-.24,.63],[1.1,.6,.4])]);
- const cap=mesh(new THREE.SphereGeometry(.9,36,24,0,6.3,0,1.5),hair,[0,.06,-.06],[-.42,0,0],[1.02,1,1]),h=[cap,ball(.36,hair,[-.42,.47,.44],[1.1,.62,.75]),ball(.36,hair,[.02,.55,.52],[1.1,.55,.7]),ball(.34,hair,[.44,.47,.42],[1.05,.62,.75])];
- if(style==1)h.push(ball(.3,hair,[0,1.12,-.12]));if(style==2)h.push(ball(.27,hair,[-.93,.16,-.18],[.85,1.45,.85]),ball(.27,hair,[.93,.16,-.18],[.85,1.45,.85]));if(style==3)h.push(ball(.26,hair,[-.16,.98,.05],[1,.75,1]),ball(.24,hair,[.16,1,-.02],[1,.8,1]));
- const head=grp(ball(.84,skin,[0,0,0],[1,.96,.93]),...e,...h,mesh(new THREE.TorusGeometry(.13,.032,10,24,3.14),'#8a3a45',[0,-.25,.755],[-.2,0,3.14]));head.position.y=.42;
- const arms=[-1,1].map(s=>{const a=grp(mesh(new THREE.CylinderGeometry(.12,.12,.42,18),shirt,[0,-.2,0]),ball(.12,shirt,[0,0,0]),ball(.14,skin,[0,-.46,0]));a.position.set(s*.4,-.6,0);a.rotation.z=s*.6;return a});
- const g=grp(head,ball(.52,shirt,[0,-.86,0],[1,.98,.86]),...arms);g.userData={head,arms};return g};
+/* one of the Starfolks, as face.cpp draws them: an egg for a head, big eyes, a bell for a body, thin arms and grey legs.
+   a goes from the crown (0) to the chin (pi), t round the head from the nose; out is how far off the skin */
+const egg=(a,t,out=0)=>{const c=Math.cos(a),r=Math.sin(a)*(.85+.07*c)+out*Math.sin(a);return new THREE.Vector3(Math.sin(t)*r,c*(.9+out),Math.cos(t)*r*.94)};
+const skinned=(end,thick,c,m=30,n=72)=>{const q=[],f=[];for(let j=0;j<=n;j++){const t=(j/n*2-1)*Math.PI,e=end(t);for(let i=0;i<=m;i++){const v=i/m;q.push(...egg(v*e,t,thick*Math.sqrt(1-v**6)).toArray());if(j<n&&i<m){const k=j*(m+1)+i;f.push(k,k+1,k+m+1,k+1,k+m+2,k+m+1)}}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(q,3));g.setIndex(f);g.computeVertexNormals();const o=mesh(g,c);o.material.side=THREE.DoubleSide;return o};
+const tube=(p,r,c)=>mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p),28,r,12),c);
+/* where the hair ends, in degrees from the crown, for each way round the head: a parting, a swoop, down past the ears */
+const swoop=new THREE.CatmullRomCurve3([[-180,128],[-125,120],[-92,102],[-68,78],[-48,55],[-31,44],[-8,49],[22,58],[52,72],[80,96],[112,117],[180,128]].map(q=>new THREE.Vector3(...q,0)),false,'centripetal').getPoints(400);
+const hairline=t=>{const d=t*180/Math.PI,i=Math.min(400,Math.max(1,swoop.findIndex(q=>q.x>=d-1e-6))),a=swoop[i-1],b=swoop[i];return(a.y+(b.y-a.y)*(d-a.x)/(b.x-a.x||1))*Math.PI/180};
+const buddy=(skin,hair,shirt,style=0)=>{
+ const spot=(x,y,out=0)=>{let a=Math.acos(y/.9);const r=Math.sin(a)*(.85+.07*Math.cos(a));return egg(a,Math.asin(x/r),out)};
+ const line=(p,r,c,out=.004)=>{const q=p.map(([x,y])=>spot(x,y,out));return grp(tube(q,r,c),...[q[0],q[q.length-1]].map(e=>ball(r,c,e.toArray())))};
+ const flat=(w,h,d,c,x,y,out)=>{const o=ball(1,c,[0,0,0],[w,h,d]);o.position.copy(spot(x,y,out));o.rotation.y=Math.atan2(o.position.x,o.position.z)*.9;return o};
+ const face=[-1,1].flatMap(s=>[flat(.17,.215,.035,W,s*.3,-.02,.004),flat(.098,.15,.03,D,s*.275,-.03,.028),flat(.034,.044,.02,W,s*.275+.035,.035,.056),
+  line([[s*.13,.13],[s*.2,.2],[s*.31,.225],[s*.42,.185],[s*.5,.1]],.017,D,.022),line([[s*.16,.315],[s*.3,.375],[s*.47,.32]],.027,hair,.01),
+  ball(.15,skin,[s*.87,-.08,-.02],[.6,1.05,.85])]);
+ const head=grp(skinned(()=>Math.PI,0,skin,40),...face,line([[-.075,-.2],[-.035,-.265],[.035,-.265],[.075,-.2]],.02,'#b97c50'),line([[-.2,-.41],[-.1,-.485],[.1,-.485],[.2,-.41]],.022,'#8a3a45'),skinned(hairline,.075,hair));
+ if(style==1)head.add(ball(.3,hair,[0,1.12,-.12]));if(style==2)head.add(...[-1,1].map(s=>ball(.27,hair,[s*.95,.16,-.18],[.85,1.45,.85])));if(style==3)head.add(ball(.26,hair,[-.16,.98,.05],[1,.75,1]),ball(.24,hair,[.16,1,-.02],[1,.8,1]));
+ head.position.y=.62;
+ const bell=mesh(new THREE.LatheGeometry([[.001,-.26],[.2,-.27],[.31,-.34],[.38,-.5],[.44,-.72],[.5,-.98],[.505,-1.02],[.47,-1.05],[.001,-1.05]].map(q=>new THREE.Vector2(...q)).reverse(),48),shirt,[0,0,0],[0,0,0],[1,1,.8]);
+ const arms=[-1,1].map(s=>grp(tube([[.24,-.38,0],[.45,-.46,0],[.6,-.72,.03],[.66,-.98,.08]].map(([x,y,z])=>new THREE.Vector3(s*x,y,z)),.105,shirt),ball(.13,skin,[s*.67,-1.05,.09])));
+ const legs=[-1,1].flatMap(s=>[cyl(.2,.56,'#55535f',[s*.23,-1.26,0],[0,0,0],.185),ball(.2,'#55535f',[s*.23,-1.54,0],[1,.55,1])]);
+ const g=grp(head,bell,...arms,...legs);g.userData={head,arms};return g};
+
 const poly=(pts,d,c,p,rot,r=.14,b=.05)=>{const s=new THREE.Shape(),n=pts.length,to=(a,q)=>{const x=q[0]-a[0],y=q[1]-a[1],l=Math.hypot(x,y),k=Math.min(r,l/2)/l;return[a[0]+x*k,a[1]+y*k]};pts.forEach((a,i)=>{const i0=to(a,pts[(i+n-1)%n]),i1=to(a,pts[(i+1)%n]);i?s.lineTo(...i0):s.moveTo(...i0);s.quadraticCurveTo(...a,...i1)});const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelSize:b,bevelThickness:b,bevelSegments:4,curveSegments:10});g.translate(0,0,-d/2);return mesh(g,c,p,rot||[0,0,0])};
 const heart=(k,d,c,p)=>{const s=new THREE.Shape();s.moveTo(0,-.9);s.bezierCurveTo(-1.5,.1,-.9,1.1,0,.45);s.bezierCurveTo(.9,1.1,1.5,.1,0,-.9);const g=new THREE.ExtrudeGeometry(s,{depth:d/k,bevelSize:.08,bevelThickness:.08,bevelSegments:4,curveSegments:16});g.scale(k,k,k);return mesh(g,c,p)};
 make={buddy,
- buddies:()=>{const g=buddy('#f7c08a','#4b2c1c',Y,3);g.scale.setScalar(.92);return g},
+ buddies:()=>{const g=buddy('#f7c08a','#4b2c1c',Y);g.scale.setScalar(.92);return g},
  plaza:()=>{const a=buddy('#f7c08a','#4b2c1c',Y,3),b=buddy('#a9673a','#221e2a',T,1),c=buddy('#ffdcbe','#e9c468',P,2);a.position.set(0,.18,.4);b.position.set(-1.05,.05,-.4);c.position.set(1.05,.05,-.4);[a,b,c].forEach(x=>x.scale.setScalar(.62));return grp(cyl(1.75,.24,V,[0,-1.02,0]),cyl(1.5,.1,Y,[0,-.87,0]),a,b,c)},
  messages:()=>{const a=box(2.1,1.45,.5,V,[-.2,.3,0],[0,0,0],.4),b=box(1.35,.95,.5,Y,[.75,-.62,.3],[0,0,0],.3);return grp(a,mesh(new THREE.ConeGeometry(.3,.6,4),V,[-.85,-.55,0],[3.14,.8,0]),...[-.75,-.2,.35].map(x=>ball(.17,W,[x,.32,.28])),b,face(.8,.7,(c,w,h)=>{c.fillStyle=R;c.font='220px sans-serif';c.beginPath();c.moveTo(w/2,h*.85);c.bezierCurveTo(-w*.25,h*.35,w*.25,-h*.1,w/2,h*.28);c.bezierCurveTo(w*.75,-h*.1,w*1.25,h*.35,w/2,h*.85);c.fill()},[.75,-.62,.57]))},
  rally:()=>{const w=[[-.85,.75],[.85,.75],[-.85,-.8],[.85,-.8]].map(([x,z])=>grp(cyl(.42,.36,D,[0,0,0],[0,0,1.57]),cyl(.2,.4,Y,[0,0,0],[0,0,1.57]))),g=grp(box(1.2,.36,2.2,R,[0,-.35,0],[0,0,0],.15),box(.95,.24,.7,Y,[0,-.12,.95],[.2,0,0]),box(1.5,.12,.35,D,[0,.2,-1.15]),cyl(.05,.35,D,[-.45,0,-1.1]),cyl(.05,.35,D,[.45,0,-1.1]),ring(.2,.05,D,[0,.12,.35],[-.7,0,0]));w.forEach((x,i)=>{x.position.set([-.85,.85,-.85,.85][i],-.6,[.8,.8,-.8,-.8][i])});const d=buddy('#ffdcbe',B,B,0);d.scale.setScalar(.6);d.position.set(0,.4,-.35);const helm=mesh(new THREE.SphereGeometry(.6,24,14,0,6.3,0,1.5),B,[0,.7,-.38],[-.2,0,0]);g.add(...w,d,helm);g.userData.wheels=w;return g},
