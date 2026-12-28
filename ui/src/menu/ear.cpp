@@ -9,7 +9,7 @@ namespace menu {
 std::string tuneFor(const std::string& key)
 {
 	if (key.empty()) return "";
-	if (key == "@files" || key == "@settings" || key == "@mail" || key == "@buddies" || key == "@consoles") return key.substr(1);
+	if (key == "@files" || key == "@settings" || key == "@mail" || key == "@buddies" || key == "@consoles" || key == "@badges") return key.substr(1);
 	if (key[0] == '@' || !key.compare(0, 4, "dir:")) return "";
 	const size_t slash = key.rfind('/');
 	std::string name = slash == std::string::npos ? key : key.substr(slash + 1);

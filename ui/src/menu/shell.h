@@ -4,6 +4,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "badges.h"
 #include "buddies.h"
 #include "pages.h"
 
@@ -17,7 +18,7 @@ std::vector<aurora::Item> games(const std::vector<std::string>& folders, const S
 class Shell
 {
 public:
-	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People, Systems };
+	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People, Systems, Badges };
 	Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders);
 	~Shell();
 
@@ -45,6 +46,8 @@ public:
 	bool lively() const { return at == People; }	// something moves by itself: draw often
 	void animate(bool on) { grid.animate(on); }	// the home screen hops and glides (off: all in its place at once)
 	Consoles& consoles() { return machines; }
+	Medals& medals() { return won; }
+	int days() const { return streak; }	// played in a row; 0: not shown
 	aurora::Prefs& settings() { return prefs; }
 
 private:
@@ -58,6 +61,10 @@ private:
 	Mail post;
 	Buddies people;
 	Consoles machines;
+	Medals won;
+	int streak = 0;	// 0 too while Settings has it off
+	long streakDay = 0;	// the day it was counted on
+	void countStreak();
 	std::string wasPlayed;	// the game played last, and what its tile says
 	std::unique_ptr<aurora::Art> art;
 	std::string order, notice, chosen;
@@ -75,6 +82,8 @@ private:
 	void openConsoles();
 	void openConsole();
 	void showLast();
+	std::vector<Badge> lookForBadges(int people);	// a new one is written down and told
+	std::vector<buddies::Buddy> ownBuddies();
 	void useZone();
 };
 

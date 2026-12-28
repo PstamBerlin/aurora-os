@@ -136,7 +136,7 @@ void Shell::useZone()
 
 Shell::Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders)
 	: sys(sys), folders(folders), grid(assets), prefs(assets, true), net(sys, assets), card(sys, assets), blue(sys, assets), post(sys, assets),
-	  people(sys, assets), machines(assets),
+	  people(sys, assets), machines(assets), won(assets),
 	  art(new aurora::Art(assets)), order(sys.card() + "/aurora-home.txt")
 {
 	useZone();
@@ -153,7 +153,7 @@ void Shell::reload()
 {
 	std::vector<aurora::Item> list = games(folders, sys);
 	addConsoleGames(sys, list);
-	aurora::Item files, set, mail, consoles;
+	aurora::Item files, set, mail, consoles, medals;
 	files.key = "@files"; files.title = "Files"; files.folder = true;
 	set.key = "@settings"; set.title = "Settings";
 	// Mail, when this system has its helper (aurora-mail)
@@ -168,12 +168,8 @@ void Shell::reload()
 	{
 		aurora::Item it;
 		it.key = "@buddies"; it.title = "Aurora Buddies";
-		std::vector<buddies::Buddy> all;
-		{
-			std::ifstream f(people.ownFile(), std::ios::binary);
-			const std::vector<uint8_t> db(std::istreambuf_iterator<char>(f), {});
-			if (buddies::dbOk(db)) all = buddies::readDb(db);
-		}
+		const std::vector<buddies::Buddy> all = ownBuddies();
+		lookForBadges((int)all.size());
 		buddies::Buddy ours;
 		ours.hair = 0x46; ours.hairColor = 6; ours.mouth = 0x1b; ours.mouthColor = 2; ours.makeup = 1;
 		const int n = 96;
@@ -186,6 +182,8 @@ void Shell::reload()
 	}
 	consoles.key = "@consoles"; consoles.title = "Consoles";
 	list.push_back(std::move(consoles));
+	medals.key = "@badges"; medals.title = "Achievements";
+	list.push_back(std::move(medals));
 	grid.setItems(std::move(list));
 	wasPlayed.clear();
 	showLast();
@@ -202,6 +200,41 @@ void Shell::showLast()
 	if (game + text == wasPlayed) return;
 	wasPlayed = game + text;
 	grid.setLast(game, text);
+}
+
+std::vector<buddies::Buddy> Shell::ownBuddies()
+{
+	std::ifstream f(people.ownFile(), std::ios::binary);
+	const std::vector<uint8_t> db(std::istreambuf_iterator<char>(f), {});
+	return buddies::dbOk(db) ? buddies::readDb(db) : std::vector<buddies::Buddy>();
+}
+
+// What was earned stays earned: aurora-badges.txt has it with its date, whatever happens to the games later
+std::vector<Badge> Shell::lookForBadges(int people)
+{
+	const long today = dayOf((long)time(nullptr));
+	const std::vector<PlayDay> days = sys.playDays();
+	std::vector<Badge> all = badges(sys.allPlayed(), days, today, people);
+	std::map<std::string, std::string> have = sys.earned();
+	std::vector<std::string> fresh;
+	for (Badge& b : all)
+	{
+		if (!have.count(b.id) && b.have >= b.need) { have[b.id] = dateOf(today); fresh.push_back(b.name); }
+		if (have.count(b.id)) b.date = have[b.id];
+	}
+	if (!fresh.empty())
+	{
+		sys.setEarned(have);
+		say(fresh.size() == 1 ? "New achievement: " + fresh[0] : std::to_string(fresh.size()) + " new achievements");
+	}
+	countStreak();
+	return all;
+}
+
+void Shell::countStreak()
+{
+	streakDay = dayOf((long)time(nullptr));
+	streak = sys.setting("play_streak", "off") == "on" ? streakOf(sys.playDays(), streakDay) : 0;
 }
 
 void Shell::openConsoles()
@@ -243,6 +276,7 @@ void Shell::openSettings()
 	prefs.values.sounds = aurora::choiceOf(aurora::SOUND_LEVELS, sys.setting("sounds", "on"));
 	prefs.values.music = aurora::choiceOf(aurora::MUSIC, music());
 	prefs.values.look = aurora::choiceOf(aurora::LOOKS, sys.setting("aurora_look", ""));
+	prefs.values.streak = sys.setting("play_streak", "off") == "on";
 	prefs.info.version = sys.version();
 	prefs.info.install.clear();
 	nextInfo = 0;
@@ -267,6 +301,7 @@ Do Shell::act(const aurora::Action& a)
 	if (a.type != aurora::Action::Launch) return Do::Nothing;
 	if (a.key == "@settings") { openSettings(); return Do::Nothing; }
 	if (a.key == "@consoles") { openConsoles(); return Do::Nothing; }
+	if (a.key == "@badges") { won.open(lookForBadges((int)ownBuddies().size())); at = Badges; return Do::Nothing; }
 	if (a.key == "@files") { card.open(); at = Card; return Do::Nothing; }
 	if (a.key == "@power") { openPower(); return Do::Nothing; }
 	if (a.key == "@mail") { post.open(); at = Post; return Do::Nothing; }
@@ -287,6 +322,10 @@ Do Shell::change(const Change& c)
 	case Change::Zone: sys.setSetting("timezone", aurora::ZONES[c.value].value); useZone(); break;
 	case Change::Sounds: sys.setSetting("sounds", aurora::SOUND_LEVELS[c.value].value); break;
 	case Change::Music: sys.setSetting("music", aurora::MUSIC[c.value].value); break;
+	case Change::Streak:
+		sys.setSetting("play_streak", c.value ? "on" : "off");
+		lookForBadges((int)ownBuddies().size());
+		break;
 	case Change::Look:
 		sys.setSetting("aurora_look", aurora::LOOKS[c.value].value);
 		aurora::useLook(aurora::LOOKS[c.value].value);
@@ -387,6 +426,7 @@ Do Shell::key(Key k)
 	case Devices: if (!blue.key(k)) openSettings(); break;
 	case Card: if (!card.key(k)) { reload(); at = Home; } break;
 	case Post: if (!post.key(k)) at = Home; break;
+	case Badges: if (!won.key(k)) at = Home; break;
 	case People: if (!people.key(k)) { reload(); at = Home; } break;
 	case Power:
 		if (k == Key::Up) pick = std::max(0, pick - 1);
@@ -431,6 +471,7 @@ Do Shell::touchUp(float x, float y, double now)
 	case Devices: blue.tap(x, y); break;
 	case Card: card.tap(x, y); break;
 	case Post: post.tap(x, y); break;
+	case Badges: if (!won.tap(x, y)) at = Home; break;
 	case People: people.tap(x, y); break;
 	case Systems: if (!machines.tap(x, y)) at = Home; else if (machines.picked()) openConsole(); break;
 	case Power:
@@ -504,10 +545,13 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 {
 	aurora::Status s = status;
 	s.notice = notice;
+	if (dayOf((long)time(nullptr)) != streakDay) countStreak();	// (left on overnight, or asleep for days)
+	s.streak = streak;
 	const Page shown = at == Power ? before : at;
 	if (shown != Home) grid.stale();
 	if (shown == Home) { showLast(); grid.drawTop(top, s); grid.drawBottom(bottom); }
 	if (shown == Systems) machines.draw(top, bottom, s);
+	if (shown == Badges) won.draw(top, bottom, s);
 	if (shown == Settings) { prefs.drawTop(top, s); prefs.drawBottom(bottom); }
 	if (shown == Network) net.draw(top, bottom, s);
 	if (at != People) people.stale();

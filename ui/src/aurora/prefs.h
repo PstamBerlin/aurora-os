@@ -16,6 +16,7 @@ struct Values
 	bool lidSleeps = true;
 	bool fast = false;			// games on the fastest clock
 	int zone = 0, sounds = 0, music = 0, look = 0;	// which of ZONES, SOUND_LEVELS, MUSIC and LOOKS
+	bool streak = false;			// the days played in a row are shown
 };
 
 // the choices a press goes round: what is shown, and what settings.conf gets
@@ -47,7 +48,7 @@ struct Info	// how Wi-Fi and updates are, for their pages
 struct Change
 {
 	// Show: one of our pages opened, info wanted. Install: value is the package. Wifi: value 1 on, 0 off
-	enum Type { None, Brightness, Volume, Sleep, Lid, Open, Close, Show, Wifi, Install, Restart, Speed, Zone, Sounds, Music, Look, Tv, Tailscale } type = None;
+	enum Type { None, Brightness, Volume, Sleep, Lid, Open, Close, Show, Wifi, Install, Restart, Speed, Zone, Sounds, Music, Look, Streak, Tv, Tailscale } type = None;
 	int value = 0;
 	std::string section;			// Open: the menu's group ("*": its grid of groups)
 };

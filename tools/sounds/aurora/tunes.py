@@ -134,7 +134,7 @@ def little(play, notes, gap, level, name, length=.75, wet=.16):
 
 
 # Aurora's own tiles: two or three soft notes
-for name, notes in {'settings': 'C5 F5', 'files': 'A4 C5 F5', 'mail': 'C6 A5 C6', 'consoles': 'F5 A5 C6', 'buddies': 'F5 A5 G5 C6'}.items():
+for name, notes in {'settings': 'C5 F5', 'files': 'A4 C5 F5', 'mail': 'C6 A5 C6', 'consoles': 'F5 A5 C6', 'buddies': 'F5 A5 G5 C6', 'badges': 'C5 F5 A5 F6'}.items():
     little(celesta, notes.split(), .11, -25, f'tunes/{name}', 1.0)
 
 # the clicks. A step to another tile is a note of the scale, higher to the right

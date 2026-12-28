@@ -900,6 +900,7 @@ std::string note(const Item& it, int games)
 	if (it.key == "@files") return "Everything on your card";
 	if (it.key == "@buddies") return "Make people for your games";
 	if (it.key == "@consoles") return "Every console and its games";
+	if (it.key == "@badges") return "What you have done so far";
 	if (it.key == "@mail") return "Your letters";
 	if (it.key == "@more") return "Other games, apps and settings";
 	if (isFolder(it.key)) return std::to_string(games) + (games == 1 ? " game" : " games");
@@ -929,7 +930,7 @@ void Home::drawTop(Canvas& c, const Status& s)
 	uint32_t a = 0xffdfe4ff, b = 0xffa9b4f0;
 	if (it) colors(*it, a, b);
 	const std::string want = std::to_string(c.w) + lookName() + "|" + (it ? it->key : "-") + "|" + std::to_string(it ? it->seconds : 0) + "|" + s.date + s.clock + std::to_string(s.battery) +
-		(s.charging ? "+" : "") + std::to_string(s.wifi) + (carry ? "c" : "") + (ask >= 0 ? "a" : "") + inside;
+		(s.charging ? "+" : "") + std::to_string(s.wifi) + "s" + std::to_string(s.streak) + (carry ? "c" : "") + (ask >= 0 ? "a" : "") + inside;
 	if (want != skyFor || !sky)
 	{
 		skyFor = want;

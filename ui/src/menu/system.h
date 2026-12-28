@@ -1,6 +1,7 @@
 // What Aurora OS's menu asks of the system under it: the settings files, the small tools (volume, wifi, update), the
 // backlights and how a game is started. Every path goes under `root` ("" on the handheld; a made-up tree in tests).
 #pragma once
+#include <map>
 #include <string>
 #include <vector>
 #include "../aurora/prefs.h"
@@ -32,6 +33,15 @@ struct Network
 	int dbm = -100;
 	bool secured = false, saeOnly = false, unsupported = false, saved = false;
 };
+
+struct PlayDay		// a day something was played on
+{
+	long number = 0;	// days since 1970
+	long seconds = 0;
+};
+// a day's number, and its date as the card's files have it ("2026-12-28"); dayOf: today's where the clock is set to
+long dayOf(long when);
+std::string dateOf(long day);
 
 struct Device		// one Bluetooth knows
 {
@@ -84,7 +94,11 @@ public:
 	Launch launch(const std::string& game) const;
 	std::vector<Console> consoles() const;	// those this image can start, from systems.conf
 	long played(const std::string& game) const;	// seconds
-	void addPlayed(const std::string& game, long seconds) const;
+	std::map<std::string, long> allPlayed() const;	// every game's seconds
+	void addPlayed(const std::string& game, long seconds, long when = 0) const;	// when it ended, 0: now
+	std::vector<PlayDay> playDays() const;		// the oldest first
+	std::map<std::string, std::string> earned() const;	// the achievements there are: id, and the date
+	void setEarned(const std::map<std::string, std::string>& all) const;
 	std::string lastPlayed(long& when) const;	// the game started last ("" for none yet), and when: seconds since 1970
 
 private:

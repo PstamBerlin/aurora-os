@@ -44,6 +44,7 @@ struct Status	// notice: a line shown over the top screen. wifi: bars, 0 to 3, o
 	bool charging = false;
 	std::string notice;
 	int wifi = -1;
+	int streak = 0;		// days played in a row; 0: not shown
 };
 
 // Your own pictures from the card: <dir>/icons/<the game file's name>.png (or .jpg) takes the icon's place,

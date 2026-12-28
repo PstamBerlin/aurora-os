@@ -555,16 +555,88 @@ static std::map<std::string, long> readPlayed(const std::string& file)
 	return out;
 }
 
+// a small file of "<name>\t<value>" lines
+static std::map<std::string, std::string> readPairs(const std::string& file)
+{
+	std::map<std::string, std::string> out;
+	std::ifstream f(file);
+	std::string line;
+	while (std::getline(f, line))
+	{
+		const size_t tab = line.find('\t');
+		if (tab != std::string::npos) out[line.substr(0, tab)] = line.substr(tab + 1);
+	}
+	return out;
+}
+static void writePairs(const std::string& file, const std::map<std::string, std::string>& all)
+{
+	std::string out;
+	for (const auto& kv : all) out += kv.first + "\t" + kv.second + "\n";
+	writeWhole(file, out);
+}
+
 long System::played(const std::string& game) const { return readPlayed(card() + "/aurora-played.txt")[game]; }
 
-void System::addPlayed(const std::string& game, long seconds) const
+std::map<std::string, long> System::allPlayed() const { return readPlayed(card() + "/aurora-played.txt"); }
+
+long dayOf(long when)
 {
+	const time_t t = when;
+	tm d = {};
+	localtime_r(&t, &d);
+	d.tm_hour = 12; d.tm_min = d.tm_sec = 0;	// (counted as if it were UTC: no summer time in between)
+	return timegm(&d) / 86400;
+}
+
+std::string dateOf(long day)
+{
+	const time_t t = day * 86400;
+	tm d = {};
+	gmtime_r(&t, &d);
+	char out[32];
+	strftime(out, sizeof out, "%Y-%m-%d", &d);
+	return out;
+}
+
+// banana/aurora-days.txt: "<date>\t<seconds>" a line
+std::vector<PlayDay> System::playDays() const
+{
+	std::vector<PlayDay> out;
+	for (const auto& kv : readPairs(card() + "/aurora-days.txt"))
+	{
+		tm d = {};
+		if (sscanf(kv.first.c_str(), "%d-%d-%d", &d.tm_year, &d.tm_mon, &d.tm_mday) != 3) continue;
+		d.tm_year -= 1900; d.tm_mon--;
+		PlayDay p;
+		p.number = timegm(&d) / 86400;
+		p.seconds = atol(kv.second.c_str());
+		out.push_back(p);
+	}
+	return out;	// (a map's order is the dates' order)
+}
+
+std::map<std::string, std::string> System::earned() const { return readPairs(card() + "/aurora-badges.txt"); }
+void System::setEarned(const std::map<std::string, std::string>& all) const { writePairs(card() + "/aurora-badges.txt", all); }
+
+void System::addPlayed(const std::string& game, long seconds, long when) const
+{
+	if (!when) when = (long)time(nullptr);
+	// The day too, for the achievements and the streak: not for an app, not for a look of a few seconds, and not while
+	// the clock was never set (it starts long before there was an Aurora OS)
+	const long today = dayOf(when);
+	if (seconds >= 60 && today >= 20454 && game.find("/roms/ports/") == std::string::npos)
+	{
+		auto days = readPairs(card() + "/aurora-days.txt");
+		std::string& d = days[dateOf(today)];
+		d = std::to_string(atol(d.c_str()) + seconds);
+		writePairs(card() + "/aurora-days.txt", days);
+	}
 	auto all = readPlayed(card() + "/aurora-played.txt");
 	all[game] += seconds;
 	std::string out;
 	for (auto& kv : all) out += std::to_string(kv.second) + "\t" + kv.first + "\n";
 	writeWhole(card() + "/aurora-played.txt", out);
-	writeWhole(card() + "/aurora-last.txt", std::to_string((long)time(nullptr)) + "\t" + game + "\n");
+	writeWhole(card() + "/aurora-last.txt", std::to_string(when) + "\t" + game + "\n");
 }
 
 std::string System::lastPlayed(long& when) const

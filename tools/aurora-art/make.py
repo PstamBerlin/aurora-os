@@ -8,14 +8,14 @@ Run on a PC with Python's playwright and Pillow, and Chrome; the image build onl
 scenery is saved as how much of each colour a pixel has (red: the app's light colour, green: its strong one, blue:
 the far hills' highlight, alpha: white; the rest is the paper), so home.cpp can colour it for any app and look.
 """
-import base64, io, pathlib, sys
+import base64, io, math, pathlib, sys
 from PIL import Image, ImageChops, ImageFilter
 from playwright.sync_api import sync_playwright
 
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE.parent.parent / "system/rootfs/usr/share/banana/themes/aurora/home"
 
-HOME = ("files", "settings", "mail", "buddies", "consoles", "folder", "apps", "power", "card")
+HOME = ("files", "settings", "mail", "buddies", "consoles", "folder", "apps", "power", "card", "badges")
 
 GRAD = """<defs><linearGradient id="gP" x2="1" y2="1"><stop stop-color="#ff8fb4"/><stop offset="1" stop-color="#e2458f"/></linearGradient>
 <linearGradient id="gV" x2="1" y2="1"><stop stop-color="#b98cff"/><stop offset="1" stop-color="#6a3fdc"/></linearGradient>
@@ -55,6 +55,33 @@ PAUSE = {  # the menu inside a game (ui/pause): white signs on coloured tiles, i
     "cheats": tile("V", '<path d="m12 5.200 2 4.300 4.700.6-3.500 3.200.9 4.700-4.100-2.300L7.900 18l.9-4.700-3.500-3.200 4.700-.6z" fill="#fff" stroke="#fff" stroke-width="1.200" stroke-linejoin="round"/>'),
     "option": tile("G", f'<path d="M6 12h12" {W}/><circle cx="12" cy="12" r="3" fill="#fff"/>'),
 }
+T = W.replace("2.3", "1.7")
+
+
+def medal(g, body):
+    """a coin with a wavy edge and a sign on it"""
+    edge = "".join(f'<circle cx="{12 + 8.700 * math.cos(a * math.pi / 6):.3f}" cy="{12 + 8.700 * math.sin(a * math.pi / 6):.3f}" r="2.700"/>' for a in range(12))
+    return f'<g fill="url(#g{g})"><circle cx="12" cy="12" r="9.300"/>{edge}</g><circle cx="12" cy="12" r="8.300" fill="#fff" opacity=".2"/>{body}'
+
+
+BADGES = {  # the achievements (ui/src/menu/badges.cpp)
+    "first": medal("E", '<path d="M10 8.500v7a.5.5 0 0 0 .8.400l5.400-3.500a.5.5 0 0 0 0-.8L10.800 8.100a.5.5 0 0 0-.8.400z" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>'),
+    "hour": medal("B", f'<circle cx="12" cy="12" r="5" {T}/><path d="M12 9.200V12l2 1.300" {T}/>'),
+    "ten": medal("B", f'<path d="M8.500 7h7M8.500 17h7M9.500 7c0 3 2 3.500 2 5s-2 2-2 5M14.500 7c0 3-2 3.500-2 5s2 2 2 5" {T}/><path d="M10.300 16.500h3.400l-1.700-2.200z" fill="#fff"/>'),
+    "friend": medal("R", '<path d="M12 16.700c-3.400-2.300-5-4.200-5-6.200a2.600 2.600 0 0 1 5-1.100 2.600 2.600 0 0 1 5 1.100c0 2-1.600 3.900-5 6.200z" fill="#fff"/>'),
+    "homemade": medal("Y", '<path d="M12 6.800 6.700 11.500h1.500v4.700a.8.8 0 0 0 .8.800h6a.8.8 0 0 0 .8-.8v-4.700h1.500z" fill="#fff" stroke="#fff" stroke-width=".8" stroke-linejoin="round"/><rect x="10.900" y="13" width="2.200" height="4" rx=".6" fill="#ff9a3d"/>'),
+    "explorer": medal("E", f'<circle cx="12" cy="12" r="5.200" {T}/><path d="m14.700 9.300-1.700 3.700-3.700 1.700 1.700-3.700z" fill="#fff"/>'),
+    "collector": medal("V", '<rect x="7" y="7" width="7" height="8" rx="1.500" fill="#fff" opacity=".55"/><rect x="10" y="9" width="7" height="8" rx="1.500" fill="#fff"/><rect x="11.300" y="10.300" width="4.400" height="3.300" rx=".7" fill="#8a5ce6"/>'),
+    "traveller": medal("P", '<rect x="6.200" y="8.500" width="11.600" height="7.400" rx="3.300" fill="#fff"/><path d="M9.500 10.700v3M8 12.200h3" stroke="#e2458f" stroke-width="1.200" stroke-linecap="round"/><circle cx="13.900" cy="13" r=".9" fill="#e2458f"/><circle cx="15.600" cy="11.300" r=".9" fill="#e2458f"/>'),
+    "museum": medal("G", '<path d="M12 6.300 6.700 9.200v1h10.600v-1z" fill="#fff" stroke="#fff" stroke-width=".6" stroke-linejoin="round"/><path d="M8.400 11.500v3.200M12 11.500v3.200M15.600 11.500v3.200" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/><rect x="6.700" y="15.700" width="10.600" height="1.600" rx=".6" fill="#fff"/>'),
+    "week": medal("B", '<rect x="7" y="7.700" width="10" height="9.500" rx="1.800" fill="#fff"/><path d="M9.500 6.600v2M14.500 6.600v2" stroke="#fff" stroke-width="1.400" stroke-linecap="round"/><path d="M10.200 11.200h3.700l-2.200 4.300" stroke="#5a7cf5" stroke-width="1.400" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+    "short": medal("P", '<path d="M8.700 12 5.900 9.700v4.600zM15.300 12l2.800-2.300v4.600z" fill="#fff" stroke="#fff" stroke-width=".9" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.600" fill="#fff"/><path d="M11.200 9.900c1 1.200 1 3 0 4.200M13.300 10.300c.7 1 .7 2.400 0 3.400" stroke="#f0649c" stroke-width=".9" fill="none" stroke-linecap="round"/>'),
+    "air": medal("E", '<path d="M12 6.200c3 2 4.300 4 4.300 5.900a4.300 4.300 0 0 1-8.600 0c0-1.900 1.300-3.900 4.300-5.900z" fill="#fff"/><path d="M12 10.500v7.300M12 14.200l1.800-1.700" stroke="#1f9d74" stroke-width="1.100" stroke-linecap="round"/><path d="M12 16.500v1.700" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/>'),
+    "back": medal("Y", f'<path d="M8.300 10h5.200a3.100 3.100 0 0 1 0 6.200H9.700M10.700 7.500 8.200 10l2.500 2.500" {T}/>'),
+    "buddy": medal("V", '<circle cx="12" cy="12" r="5.200" fill="#fff"/><circle cx="10.200" cy="11.200" r=".9" fill="#6a3fdc"/><circle cx="13.800" cy="11.200" r=".9" fill="#6a3fdc"/><path d="M9.900 13.700c1 1.400 3.200 1.400 4.200 0" stroke="#6a3fdc" stroke-width="1.100" fill="none" stroke-linecap="round"/>'),
+    "gang": medal("R", "".join(f'<circle cx="{x}" cy="{y}" r="2.100" fill="#fff"/><path d="M{x - 3.1} {y + 6.100}a3.100 3.100 0 0 1 6.200 0z" fill="#fff"/>' for x, y in ((8.300, 9.300), (15.700, 9.300))) + '<g stroke="#ea6274" stroke-width=".8" fill="#fff"><path d="M8.100 17.800a3.900 3.900 0 0 1 7.800 0z"/><circle cx="12" cy="11.200" r="2.700"/></g>'),
+}
+FLAME = '<path d="M12.500 1.800c.6 3.600 6.300 5.900 6.300 12a6.800 6.800 0 0 1-13.600 0c0-2.700 1.300-4.500 2.700-5.900.2 1.500.8 2.300 1.700 2.700C9.500 6.900 10.700 3.800 12.500 1.800z" fill="url(#gR)"/><path d="M12.200 11c.4 1.900 3 2.800 3 5.500a3.200 3.200 0 0 1-6.400 0c0-2.400 2.200-3 3.400-5.500z" fill="#ffd44f"/>'
 PLAIN = ("home", "bigger", "smaller")  # on the grey tabs: no white edge
 
 SCENE = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="1024" height="768" style="display:block">
@@ -126,6 +153,12 @@ def main():
             for name, body in PAUSE.items():
                 im = svg(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.500 -1.500 27 27" width="512" height="512">{GRAD}{body}</svg>', 512, 512)
                 save(im.resize((160, 160), Image.LANCZOS), f"../pause/{name}.png")
+            (OUT / "badges").mkdir(exist_ok=True)
+            for name, body in BADGES.items():
+                im = svg(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-.5 -.5 25 25" width="640" height="640">{GRAD}{body}</svg>', 640, 640)
+                save(im.resize((320, 320), Image.LANCZOS), f"badges/{name}.png")
+            im = svg(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.500 -1.500 27 27" width="288" height="288">{GRAD}{FLAME}</svg>', 288, 288)
+            save(sticker(im, 11, 5).resize((96, 96), Image.LANCZOS), "streak.png")
             for name, cloud, moon in (("scene", .9, .55), ("scene-night", .13, .5)):
                 k = dict(cloud=cloud, moon=moon)
                 rgb = svg(SCENE.format(a="#f00", b="#0f0", h="#00f", w="#000", **k), 1024, 768)

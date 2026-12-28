@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <functional>
 #include <sys/stat.h>
 #include <unistd.h>
 #include "../src/menu/ear.h"
@@ -56,6 +57,18 @@ static void wait(Shell& sh, double& now)
 }
 static void press(Shell& sh, Key k, int n = 1) { while (n-- > 0) sh.key(k); }
 
+// to a tile of the home screen (three rows: down a column, then on to the next); it gives up when there is none
+static bool find(Shell& sh, const std::function<bool(const aurora::Item&)>& is)
+{
+	for (int i = 0; i < 60; i++)
+	{
+		if (sh.home().chosen() && is(*sh.home().chosen())) return true;
+		if (sh.home().selected() % 3 != 2 && sh.home().selected() + 1 < (int)sh.home().items().size()) sh.key(Key::Down);
+		else { press(sh, Key::Up, 2); sh.key(Key::Right); }
+	}
+	return false;
+}
+
 int main(int argc, char** argv)
 {
 	if (argc < 3) return 2;
@@ -103,6 +116,72 @@ int main(int argc, char** argv)
 	CHECK(!sys.launch("/data/roms/3ds/x.3dsx").problem.empty());	// (no run-3ds in this tree)
 	sys.addPlayed("/g.nds", 40); sys.addPlayed("/g.nds", 30);
 	CHECK(sys.played("/g.nds") == 70);
+
+	// the achievements: worked out from how long and on which days games were played
+	{
+		using menu::PlayDay;
+		auto done = [](const std::vector<menu::Badge>& all) { std::string s; for (const auto& b : all) if (b.have >= b.need) s += b.id + " "; return s; };
+		auto day = [](long n, long seconds) { PlayDay d; d.number = n; d.seconds = seconds; return d; };
+		CHECK(menu::dateOf(20454) == "2026-01-01" && menu::dayOf(20454 * 86400L + 43200) == 20454);
+		CHECK(menu::badges({}, {}, 20500, 0).size() == 15 && done(menu::badges({}, {}, 20500, 0)).empty());
+		CHECK(done(menu::badges({ { "/data/roms/nds/a.nds", 59 }, { "/data/roms/ports/Browser.sh", 90000 } }, {}, 20500, 0)).empty());	// (a look, and an app)
+		CHECK(done(menu::badges({ { "/usr/share/aurora/games/Blocks.nds", 60 } }, {}, 20500, 1)) == "first homemade buddy ");
+		CHECK(done(menu::badges({ { "/data/roms/nds/a.nds", 5 * 3600 }, { "/run/sd2/roms/gba/b.gba", 100 }, { "/data/roms/gb/c.gb", 100 }, { "/data/roms/gb/d.gb", 100 }, { "/data/roms/gb/e.gb", 100 } }, {}, 20500, 6)) ==
+			"first hour friend explorer traveller buddy gang ");
+		// days: a short one counts once it is over, a day off, two weeks away; one in the future is a wrong clock
+		CHECK(done(menu::badges({}, { day(20500, 600) }, 20500, 0)).empty() && done(menu::badges({}, { day(20500, 600) }, 20501, 0)) == "short ");
+		CHECK(done(menu::badges({}, { day(20500, 9000), day(20501, 9000) }, 20501, 0)).empty());
+		CHECK(done(menu::badges({}, { day(20500, 9000), day(20502, 9000) }, 20502, 0)) == "air " && done(menu::badges({}, { day(20500, 9000), day(20514, 9000) }, 20514, 0)) == "air back ");
+		CHECK(done(menu::badges({}, { day(20500, 9000), day(29000, 9000) }, 20500, 0)).empty());
+		// the streak: one day off breaks nothing, two do; today isn't over yet
+		const std::vector<PlayDay> some = { day(20490, 60), day(20493, 60), day(20494, 60), day(20496, 60), day(29000, 60) };
+		CHECK(menu::streakOf(some, 20496) == 3 && menu::streakOf(some, 20498) == 3 && menu::streakOf(some, 20499) == 0 && menu::streakOf({}, 20496) == 0);
+		// what is written down: a game of a minute or more, both plays of a day together; nothing with a clock never set
+		const long noon = 20500 * 86400L + 43200;
+		sys.addPlayed("/g.nds", 30, noon); sys.addPlayed("/data/roms/ports/Browser.sh", 600, noon); sys.addPlayed("/g.nds", 600, 3600);
+		CHECK(sys.playDays().empty());
+		sys.addPlayed("/g.nds", 100, noon); sys.addPlayed("/g.nds", 60, noon + 60); sys.addPlayed("/g.nds", 60, noon + 86400);
+		CHECK(sys.playDays().size() == 2 && sys.playDays()[0].number == 20500 && sys.playDays()[0].seconds == 160 && read("/data/banana/aurora-days.txt") == "2026-02-16\t160\n2026-02-17\t60\n");
+		CHECK(remove((root + "/data/banana/aurora-days.txt").c_str()) == 0 && remove((root + "/data/banana/aurora-played.txt").c_str()) == 0);
+
+		// the page, from its tile: a new one is told once and stays earned when the game is gone
+		setenv("TZ", "UTC0", 1); tzset();
+		{ Shell none(sys, assets, { root + "/data/roms/nds" }); CHECK(!there("/data/banana/aurora-badges.txt")); }
+		const long now0 = (long)time(nullptr);
+		sys.addPlayed("/usr/share/aurora/games/Blocks.nds", 4000, now0 - 2 * 86400);
+		sys.addPlayed("/data/roms/nds/Apple.nds", 2000, now0);
+		Shell sh(sys, assets, { root + "/data/roms/nds" });
+		CHECK(sys.earned().size() == 4 && sys.earned().count("air") && sys.earned()["first"] == menu::dateOf(menu::dayOf(now0)));
+		shot(sh, "badges-new");
+		CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@badges"; }));
+		shot(sh, "badges-tile");
+		sh.key(Key::A); CHECK(sh.page() == Shell::Badges && sh.medals().all().size() == 15);
+		shot(sh, "badges");
+		sh.key(Key::Down); CHECK(sh.medals().selected() == 5); shot(sh, "badges-far");
+		press(sh, Key::Down, 5); press(sh, Key::Right, 9); CHECK(sh.medals().selected() == 14);
+		sh.touchDown(76, 110, 0); sh.touchUp(76, 110, .1); CHECK(sh.medals().selected() == 0);
+		sh.touchDown(50, 20, 0); sh.touchUp(50, 20, .1); CHECK(sh.page() == Shell::Home);
+		sh.key(Key::A); sh.key(Key::B); CHECK(sh.page() == Shell::Home);
+		// switched on, the streak stands beside the date: the day before yesterday and today are two
+		sys.setSetting("play_streak", "on");
+		for (const char* l : { "", "-cozy", "-night", "-clear" })
+		{
+			aurora::useLook(l);
+			sys.setSetting("aurora_look", l);
+			Shell on(sys, assets, { root + "/data/roms/nds" });
+			CHECK(on.days() == 2);
+			CHECK(find(on, [](const aurora::Item& i) { return i.key == "@badges"; }));
+			on.key(Key::A);
+			for (int wide : { 640, 1024 })
+			{
+				top = aurora::Canvas(wide, wide * 3 / 4); bottom = aurora::Canvas(wide, wide * 3 / 4);
+				shot(on, std::string("badges") + l + "-" + std::to_string(wide));
+			}
+			top = aurora::Canvas(640, 480); bottom = aurora::Canvas(640, 480);
+		}
+		aurora::useLook(""); sys.setSetting("aurora_look", ""); sys.setSetting("play_streak", "");
+		for (const char* f : { "days", "played", "last", "badges" }) CHECK(remove((root + "/data/banana/aurora-" + f + ".txt").c_str()) == 0);
+	}
 
 	// folders of your own: X puts a game in one, it is saved, B comes back, taking the last game out removes it
 	{
@@ -159,7 +238,7 @@ int main(int argc, char** argv)
 		CHECK(g.problem.empty() && g.system == "gba" && g.command.find("run-gba gpsp ") != std::string::npos);
 		CHECK(sys.launch("/data/roms/nds/a.nds").system == "nds");
 		Shell sh(sys, assets, { root + "/data/roms/nds" });
-		CHECK(sh.home().items().size() == 6);	// two games, Files, Settings, Buddies, Consoles
+		CHECK(sh.home().items().size() == 7);	// two games, Files, Settings, Buddies, Consoles, Achievements
 		CHECK(sh.home().count("Game Boy Advance") == 1);
 		// the page of consoles, from its small button: DS, 3DS and this one; its games open, B comes back to the page
 		sh.touchDown(166, 28, 0); sh.touchUp(166, 28, .1);
@@ -194,11 +273,11 @@ int main(int argc, char** argv)
 		sh.key(Key::B); CHECK(sh.page() == Shell::Systems);
 		// a game taken out to the home screen, and put back in its console
 		sh.key(Key::A); sh.key(Key::X); sh.key(Key::A);
-		CHECK(sh.home().folder().empty() && sh.home().items().size() == 7 && sh.home().count("Game Boy Advance") == 0);
-		sh.reload(); CHECK(sh.home().items().size() == 7);
-		while (sh.home().chosen()->system != "Game Boy Advance") if (sh.home().selected() % 3 != 2 && sh.home().selected() < 6) sh.key(Key::Down); else { press(sh, Key::Up, 2); sh.key(Key::Right); }
+		CHECK(sh.home().folder().empty() && sh.home().items().size() == 8 && sh.home().count("Game Boy Advance") == 0);
+		sh.reload(); CHECK(sh.home().items().size() == 8);
+		CHECK(find(sh, [](const aurora::Item& i) { return i.system == "Game Boy Advance"; }));
 		sh.key(Key::X); sh.key(Key::A);
-		CHECK(sh.home().items().size() == 6 && sh.home().count("Game Boy Advance") == 1);
+		CHECK(sh.home().items().size() == 7 && sh.home().count("Game Boy Advance") == 1);
 		// an order saved when consoles had a tile of their own still loads
 		CHECK(read("/data/banana/aurora-home.txt").find("dir:Game Boy Advance") != std::string::npos);
 		sh.touchDown(166, 28, 0); sh.touchUp(166, 28, .1);
@@ -216,14 +295,14 @@ int main(int argc, char** argv)
 		CHECK(!art.icon.empty());
 		unlink((root + "/data/roms/gba/My own.gba").c_str());
 		sh.reload();
-		CHECK(sh.home().items().size() == 6 && sh.home().count("Game Boy Advance") == 0);
+		CHECK(sh.home().items().size() == 7 && sh.home().count("Game Boy Advance") == 0);
 		// a port or an app unpacked in roms/ports (BananaBrowser.sh): a tile in the folder "Apps", started as a port
 		put("/data/roms/ports/BananaBrowser.sh", "#!/bin/sh\n");
 		put("/data/roms/ports/notes.txt", "x");
 		sh.reload();
 		bool apps = false;
 		for (auto& i : sh.home().items()) if (i.key == "dir:Apps") apps = true;
-		CHECK(apps && sh.home().items().size() == 7);
+		CHECK(apps && sh.home().items().size() == 8);
 		CHECK(sys.launch(root + "/data/roms/ports/BananaBrowser.sh").system == "ports");
 	}
 	put("/etc/banana/systems.conf", "[nds]\nrun = /usr/libexec/banana/run-nds %ROM%\nperf = superdrastic\n[3ds]\nrun = /usr/libexec/banana/run-3ds %ROM%\n[gba]\nrun = no\n");
@@ -278,7 +357,7 @@ int main(int argc, char** argv)
 
 	{
 		Shell sh(sys, assets, { root + "/data/roms/nds" });
-		CHECK(sh.home().items().size() == 6);	// two games, Files, Settings, Buddies, Consoles
+		CHECK(sh.home().items().size() == 7);	// two games, Files, Settings, Buddies, Consoles, Achievements
 		CHECK(sh.key(Key::A) == Do::Launch && sh.game() == root + "/data/roms/nds/Apple.3dsx");
 		shot(sh, "home");
 		// the power card
@@ -312,7 +391,11 @@ int main(int argc, char** argv)
 		press(sh, Key::Down);	// Music: round once, back to where it was
 		CHECK(sh.music() == "auto");
 		for (const char* m : { "home", "evening", "plaza", "off", "auto" }) { press(sh, Key::A); CHECK(sh.music() == m && sys.setting("music", "") == m); }
-		press(sh, Key::Down); press(sh, Key::Right, 2);	// Look, alone in its row: there is nothing beside it
+		press(sh, Key::Down); press(sh, Key::Right, 2);	// Look, and the play streak beside it: off until it is switched on
+		CHECK(!sh.settings().values.streak && sys.setting("play_streak", "").empty());
+		press(sh, Key::A); CHECK(sh.settings().values.streak && sys.setting("play_streak", "") == "on");
+		press(sh, Key::A); CHECK(!sh.settings().values.streak && sys.setting("play_streak", "") == "off");
+		press(sh, Key::Left);
 		press(sh, Key::A);
 		CHECK(sys.setting("aurora_look", "") == "-cozy" && aurora::lookName() == "-cozy");
 		shot(sh, "settings-cozy");
@@ -373,7 +456,7 @@ int main(int argc, char** argv)
 		// Bluetooth: on, the devices (paired before new), connect, search, forget with two presses
 		Shell sh(sys, assets, { root + "/data/roms/nds" });
 		menu::Bluetooth& bt = sh.bluetooth();
-		press(sh, Key::Down, 9); press(sh, Key::Right, 9); press(sh, Key::Up, 2); press(sh, Key::A);	// Settings, above Buddies and Consoles
+		CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@settings"; })); press(sh, Key::A);
 		CHECK(sh.page() == Shell::Settings);
 		press(sh, Key::Down, 9); press(sh, Key::Up, 3); press(sh, Key::Right); press(sh, Key::A);
 		CHECK(sh.page() == Shell::Devices && bt.devices().empty() && !sys.bluetoothOn());

@@ -28,7 +28,7 @@ int percentAt(float x) { return std::max(0, std::min(100, (int)((x - 40) / (W - 
 
 Prefs::Prefs(const std::string& assets, bool own) : art(new Art(assets)), own(own)
 {
-	if (own) tiles = {{"Sleep after", ""}, {"Closing the lid", ""}, {"Wi-Fi", ""}, {"Updates", ""}, {"Game speed", ""}, {"Bluetooth", "Bluetooth"}, {"Turn off", "power"}, {"Time zone", ""}, {"Menu sounds", ""}, {"Music", ""}, {"Look", ""}};
+	if (own) tiles = {{"Sleep after", ""}, {"Closing the lid", ""}, {"Wi-Fi", ""}, {"Updates", ""}, {"Game speed", ""}, {"Bluetooth", "Bluetooth"}, {"Turn off", "power"}, {"Time zone", ""}, {"Menu sounds", ""}, {"Music", ""}, {"Look", ""}, {"Play streak", ""}};
 	// (in BananaOS's menu: a tile for each of its groups too, "*": its grid of groups)
 	else tiles = {{"Sleep after", ""}, {"Closing the lid", ""}, {"Wi-Fi", ""}, {"Updates", ""}, {"Nintendo DS", "Nintendo DS"},
 		{"Other systems", "Other systems"}, {"Look & sound", "Look & sound"}, {"Sleep & power", "Sleep & power"},
@@ -82,6 +82,7 @@ Change Prefs::press(int which)
 		if (own && which == 10) { values.sounds = (values.sounds + 1) % (int)std::size(SOUND_LEVELS); return {Change::Sounds, values.sounds, ""}; }
 		if (own && which == 11) { values.music = (values.music + 1) % (int)std::size(MUSIC); return {Change::Music, values.music, ""}; }
 		if (own && which == 12) { values.look = (values.look + 1) % (int)std::size(LOOKS); return {Change::Look, values.look, ""}; }
+		if (own && which == 13) { values.streak = !values.streak; return {Change::Streak, values.streak, ""}; }
 		if (which == 6) { values.fast = !values.fast; return {Change::Speed, values.fast, ""}; }
 	}
 	return {};
@@ -245,6 +246,7 @@ void Prefs::drawTop(Canvas& c, const Status& s)
 		name == "Game speed" ? "Fast: games run at full power and use more battery" :
 		name == "Time zone" ? "Which clock the menu shows" : name == "Menu sounds" ? "The clicks, and each game's own little tune" :
 		name == "Music" ? "The song that plays in the menu" :
+		name == "Play streak" ? "Counts the days you play. A day off is fine" :
 		name == "Look" ? "The colours of everything" :
 		name == "All settings" ? "Every setting there is" : name == "Turn off" ? (own ? "Turn off or restart" : "Sleep, restart or shut down") : name;
 	art->text(c, art->bold, what, W / 2, 232, 22, SUB, 1, W - 60);
@@ -303,6 +305,7 @@ void Prefs::drawBottom(Canvas& c)
 		if (own && i == 10) value = SOUND_LEVELS[values.sounds].name;
 		if (own && i == 11) value = MUSIC[values.music].name;
 		if (own && i == 12) value = LOOKS[values.look].name;
+		if (own && i == 13) value = values.streak ? "On" : "Off";
 		art->text(c, art->heavy, tiles[i - 2].name, x + 18, y + 11, 19, INK);
 		if (!value.empty()) art->text(c, art->bold, value, x + w - 18, y + 12, 17, SUB, 2);
 	}

@@ -209,6 +209,7 @@ struct Art
 	const Picture &topBg, &bottomBg;
 	FT_Library ft = nullptr;
 	FT_Face bold = nullptr, heavy = nullptr;
+	Sprite flame;	// the streak's, made when first shown
 
 	explicit Art(const std::string& assets) : dir(assets), view(scenery(assets)), topBg(view.topBg), bottomBg(view.bottomBg)
 	{
@@ -227,6 +228,14 @@ struct Art
 	{
 		Pen p(c);
 		text(c, bold, s.date, 22, 13, 21, INK);
+		if (s.streak > 0)
+		{
+			const float x = 22 + width(bold, s.date, (int)(21 * c.w / W + .5f)) / (c.w / W) + 16;
+			const int size = (int)(30 * c.w / W + .5f);
+			if (flame.w != size) flame = resized(image(dir + "/home/streak.png"), size, size);
+			blit(c, flame, (int)(x * c.w / W), (int)(10 * c.w / W));
+			text(c, heavy, std::to_string(s.streak), x + 33, 13, 21, INK);
+		}
 		const float clock = width(heavy, s.clock, (int)(22 * c.w / W + .5f)) / (c.w / W);
 		text(c, heavy, s.clock, W - 20, 12, 22, INK, 2);
 		float x = W - 20 - clock - 12;
