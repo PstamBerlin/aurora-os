@@ -7,6 +7,10 @@ on:
   push:
     paths:
       - "browser/**"
+      # (the menu's own parts it is built with)
+      - "ui/src/menu/screen.*"
+      - "ui/src/menu/panels.*"
+      - "ui/src/menu/buttons.*"
       - ".github/workflows/chalkboard-mini.yml"
 
 permissions:

@@ -10,7 +10,7 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(DEPS REQUIRED wpe-webkit-2.0 wpebackend-fdo-1.0 wayland-server libdrm freetype2)
 
 # (the two screens and the buttons are the menu's own code, as is the drawing)
-add_executable(chalkboard-mini src/main.cpp ../ui/src/menu/screen.cpp ../ui/src/menu/buttons.cpp)
+add_executable(chalkboard-mini src/main.cpp ../ui/src/menu/screen.cpp ../ui/src/menu/panels.cpp ../ui/src/menu/buttons.cpp)
 target_include_directories(chalkboard-mini PRIVATE ${DEPS_INCLUDE_DIRS})
 target_compile_options(chalkboard-mini PRIVATE ${DEPS_CFLAGS_OTHER} -Wall -Wextra -Wno-unused-parameter)
 target_link_libraries(chalkboard-mini PRIVATE ${DEPS_LIBRARIES})
