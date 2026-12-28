@@ -649,7 +649,7 @@ void hairFront(Brush& b, int page, int place, const Jaw& j, uint32_t c, bool bow
 		b.move(w * .3f, -124).line(w * .3f, -108).stroke(3, deep); break;
 	case 6: b.move(-w + 4, -30).curve(-w - 4, -84, -w * .7f, -120, 0, -120).curve(w * .7f, -120, w + 4, -84, w - 4, -30).bend(w - 8, -62, w * .74f, -76).bend(0, -88, -w * .74f, -76).bend(-w + 8, -62, -w + 4, -30).lay(mix(c, 0xff808080, .12f), .85f, .2f); break;	// very short
 	case 7: for (int s = -1; s <= 1; s += 2) b.move(s * (w + 2), side + 14).curve(s * (w + 12), -40, s * (w + 2), -74, s * (w * .78f), -84).bend(s * (w * .84f), -40, s * (w - 10), side + 14).lay(c, .72f); break;	// only at the sides
-	case 8: b.move(-w - 2, side).curve(-w - 18, -80, -w * .9f, -166, 14, -168).curve(w * 1.02f, -166, w + 20, -96, w + 2, side).bend(w - 8, -54, w * .76f, -74).bend(0, -96, -w * .76f, -74).bend(-w + 8, -54, -w - 2, side).lay(c, .72f);	// a big wave break;
+	case 8: b.move(-w - 2, side).curve(-w - 18, -80, -w * .9f, -166, 14, -168).curve(w * 1.02f, -166, w + 20, -96, w + 2, side).bend(w - 8, -54, w * .76f, -74).bend(0, -96, -w * .76f, -74).bend(-w + 8, -54, -w - 2, side).lay(c, .72f); break;	// a big wave
 	case 9: crown(); b.line(w - 10, side); for (int i = 0; i < 7; i++) b.line(w * .84f - i * w * .28f, i % 2 ? -80.f : -40.f - (i % 4) * 4); b.line(-w + 10, side).lay(c, .72f); break;	// choppy
 	case 10:	// swept, with a bow
 		crown(); b.bend(w - 6, -44, w * .72f, -62).bend(0, -58, -w * .72f, -62).bend(-w + 6, -44, -w - 2, side).lay(c, .72f);
