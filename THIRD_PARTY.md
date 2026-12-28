@@ -59,6 +59,10 @@ TIC-80, the fantasy console by Vadim Grigoruk (Nesbox) and its contributors (`bu
 is downloaded at build time with eight of its submodules: Lua, giflib, jsmn, argparse and zip (MIT), zlib (zlib),
 libpng (libpng) and blip-buf (LGPL-2.1).
 
+FFmpeg, by Fabrice Bellard and the FFmpeg developers (LGPL-2.1-or-later as it is built here, without its GPL parts), is
+downloaded and built by Buildroot. Starlight's media player runs it as a program of its own to read songs, photos and
+videos.
+
 BananaNES (the NES core: a fork of libretro-fceumm by CaH4e3 and the FCEUmm / libretro developers, GPL-2.0, with BananaOS' optimisations; its repo keeps the upstream history, licence and Authors file) is built from its own repo (buildroot/package/libretro-banananes).
 
 Downloaded at build time, not kept here: RetroArch (GPL-3.0) and its cores (gpSP, Gambatte, FCEUmm, PCSX ReARMed and
