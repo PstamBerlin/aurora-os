@@ -21,9 +21,7 @@ const float LIST_Y = 12, LIST_STEP = 76, LIST_H = 68, KEY_Y = 130, KEY_STEP = 62
 void head(aurora::Art& art, aurora::Canvas& c, const aurora::Status& s)
 {
 	art.background(c, art.topBg);
-	art.text(c, art.bold, s.date, 22, 14, 20, aurora::SUB);
-	art.text(c, art.heavy, s.clock, aurora::W / 2, 12, 24, aurora::INK, 1);
-	if (s.battery >= 0) art.text(c, art.bold, (s.charging ? "+ " : "") + std::to_string(s.battery) + "%", aurora::W - 22, 14, 20, aurora::SUB, 2);
+	art.status(c, s);
 }
 
 // the last character, whole (a letter with an umlaut is two bytes)
@@ -492,7 +490,7 @@ void Mail::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora::Stat
 				float x, y, w, h;
 				keyBox(r, c, x, y, w, h);
 				const bool on = r == row && c == col;
-				p.box(x, y, w, h, 12, on ? 0x55ffd86b : 0x24ffffff, on ? 3 : 1, on ? ACCENT : 0x26ffffff);
+				p.box(x, y, w, h, 12, on ? PICK : CARD, on ? 3 : 1, on ? ACCENT : EDGE);
 				art->text(lower, art->heavy, all[r][c], x + w / 2, y + 13, r == 4 ? 18 : 24, INK, 1, w - 8);
 			}
 		const char* const setup[] = {"Address", "Password"};
@@ -500,7 +498,7 @@ void Mail::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora::Stat
 		for (int i = 0; i < fieldCount(); i++)
 		{
 			const float w = (W - 32) / fieldCount(), x = 16 + i * w;
-			p.box(x + 4, 30, w - 8, 60, 14, i == field ? 0x44ffd86b : 0x1cffffff, i == field ? 3 : 1, i == field ? ACCENT : 0x26ffffff);
+			p.box(x + 4, 30, w - 8, 60, 14, i == field ? PICK : CARD, i == field ? 3 : 1, i == field ? ACCENT : EDGE);
 			art->text(lower, art->heavy, at == Setup ? setup[i] : writing[i], x + w / 2, 48, 20, INK, 1);
 		}
 		return;
@@ -512,7 +510,7 @@ void Mail::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora::Stat
 			std::string name = b.name;
 			const bool off = name == "Picture" && shots.empty();
 			if (name == "Picture") name = shots.empty() ? "No pictures" : at == Picture ? "Picture " + std::to_string(shot + 1) + " of " + std::to_string(shots.size()) : shots.size() == 1 ? "Picture" : std::to_string(shots.size()) + " pictures";
-			p.box(b.x, b.y, b.w, b.h, 18, off ? 0x10ffffff : 0x24ffffff, 2, 0x26ffffff);
+			p.box(b.x, b.y, b.w, b.h, 18, off ? SLOT : CARD, 2, EDGE);
 			art->text(lower, art->heavy, name, b.x + b.w / 2, b.y + b.h / 2 - 13, 24, off ? SUB : INK, 1, b.w - 20);
 		}
 		return;
@@ -522,7 +520,7 @@ void Mail::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora::Stat
 		const Row& r = list[i];
 		const float y = LIST_Y + (i - top) * LIST_STEP;
 		const bool on = i == sel;
-		p.box(16, y, W - 32, LIST_H, 16, on ? 0x44ffd86b : 0x1cffffff, on ? 3 : 2, on ? ACCENT : 0x26ffffff);
+		p.box(16, y, W - 32, LIST_H, 16, on ? PICK : CARD, on ? 3 : 2, on ? ACCENT : EDGE);
 		// a mail not read yet has a dot, and its sender stands out
 		if (!r.seen) p.box(30, y + 18, 12, 12, 6, ACCENT);
 		art->text(lower, art->heavy, r.from, r.seen ? 34 : 52, y + 10, 20, r.seen ? SUB : INK, 0, W - 220);

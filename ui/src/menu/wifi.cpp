@@ -15,9 +15,7 @@ const float LIST_Y = 12, LIST_STEP = 70, LIST_H = 62, KEY_Y = 130, KEY_STEP = 62
 void head(aurora::Art& art, aurora::Canvas& c, const aurora::Status& s)
 {
 	art.background(c, art.topBg);
-	art.text(c, art.bold, s.date, 22, 14, 20, aurora::SUB);
-	art.text(c, art.heavy, s.clock, aurora::W / 2, 12, 24, aurora::INK, 1);
-	if (s.battery >= 0) art.text(c, art.bold, (s.charging ? "+ " : "") + std::to_string(s.battery) + "%", aurora::W - 22, 14, 20, aurora::SUB, 2);
+	art.status(c, s);
 }
 }
 
@@ -218,7 +216,7 @@ void Wifi::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora::Stat
 				float x, y, w, h;
 				keyBox(r, c, x, y, w, h);
 				const bool on = r == row && c == col;
-				p.box(x, y, w, h, 12, on ? 0x55ffd86b : 0x24ffffff, on ? 3 : 1, on ? ACCENT : 0x26ffffff);
+				p.box(x, y, w, h, 12, on ? PICK : CARD, on ? 3 : 1, on ? ACCENT : EDGE);
 				art->text(lower, art->heavy, all[r][c], x + w / 2, y + 13, r == 4 ? 20 : 24, INK, 1);
 			}
 		return;
@@ -228,12 +226,12 @@ void Wifi::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora::Stat
 		const Network& n = list[i];
 		const float y = LIST_Y + (i - top) * LIST_STEP;
 		const bool on = i == sel;
-		p.box(16, y, W - 32, LIST_H, 16, on ? 0x44ffd86b : 0x1cffffff, on ? 3 : 2, on ? ACCENT : 0x26ffffff);
+		p.box(16, y, W - 32, LIST_H, 16, on ? PICK : CARD, on ? 3 : 2, on ? ACCENT : EDGE);
 		art->text(lower, art->heavy, n.ssid, 40, y + 17, 21, INK, 0, W - 250);
 		const std::string what = n.ssid == connected ? "Connected" : n.saved ? "Saved" : n.secured ? "Password" : n.unsupported ? "Not supported" : "Open";
 		art->text(lower, art->bold, what, W - 90, y + 18, 17, SUB, 2);
 		const int bars = n.dbm >= -55 ? 3 : n.dbm >= -67 ? 2 : n.dbm >= -78 ? 1 : 0;
-		for (int b = 0; b < 3; b++) p.box(W - 72 + b * 14, y + 36 - b * 8, 9, 8 + b * 8, 3, b < bars ? INK : 0x30ffffff);
+		for (int b = 0; b < 3; b++) p.box(W - 72 + b * 14, y + 36 - b * 8, 9, 8 + b * 8, 3, b < bars ? INK : TRACK);
 	}
 }
 
@@ -353,7 +351,7 @@ void Bluetooth::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora:
 	{
 		const float y = LIST_Y + (i - top) * LIST_STEP;
 		const bool lit = i == sel;
-		p.box(16, y, W - 32, LIST_H, 16, lit ? 0x44ffd86b : 0x1cffffff, lit ? 3 : 2, lit ? ACCENT : 0x26ffffff);
+		p.box(16, y, W - 32, LIST_H, 16, lit ? PICK : CARD, lit ? 3 : 2, lit ? ACCENT : EDGE);
 		const std::string name = i == 0 ? "Bluetooth" : list[i - 1].name;
 		const std::string what = i == 0 ? (on ? "On" : "Off") : list[i - 1].connected ? "Connected" : list[i - 1].paired ? "Paired" : "New";
 		art->text(lower, art->heavy, name, 40, y + 17, 21, INK, 0, W - 250);

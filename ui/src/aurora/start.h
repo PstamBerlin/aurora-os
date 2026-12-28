@@ -7,8 +7,6 @@ namespace aurora {
 
 const float START_SECONDS = 2.2f;
 
-inline uint32_t faded(uint32_t col, float a) { return (col & 0x00ffffffu) | (uint32_t)((col >> 24) * std::min(1.f, std::max(0.f, a))) << 24; }
-
 inline void drawStart(Art& art, Canvas& top, Canvas& bottom, float t)
 {
 	art.background(top, art.topBg);
@@ -20,14 +18,14 @@ inline void drawStart(Art& art, Canvas& top, Canvas& bottom, float t)
 	Pen p(bottom);
 	p.box(x, y, 220, 250, 22, 0xff2a2150, 3, 0xff6d5bb8);
 	p.box(x + 20, y + 22, 180, 130, 14, 0xff6a45d9);
-	p.box(x + 36, y + 66, 56, 56, 28, ACCENT);
+	p.box(x + 36, y + 66, 56, 56, 28, 0xffffd86b);
 	p.box(x + 110, y + 72, 70, 70, 35, 0xff62e6c4);
-	art.text(bottom, art.heavy, "AURORA", W / 2, y + 28, 24, INK, 1);	// (high up: still read with the card in)
+	art.text(bottom, art.heavy, "AURORA", W / 2, y + 28, 24, 0xfff3efff, 1);	// (high up: still read with the card in)
 	for (int i = 0; i < 7; i++) p.box(x + 30 + i * 24, y + 196, 14, 40, 4, 0xffd9b24a);
 	// the console below the slot covers what went in
-	p.box(0, slot, W, H - slot, 0, 0xff151030);
+	p.box(0, slot, W, H - slot, 0, TAB);
 	p.box(180, slot - 9, 280, 18, 9, 0xff05030c);
-	p.box(180, slot + 9, 280, 3, 1, push >= 1 ? ACCENT : 0x40ffffff);
+	p.box(180, slot + 9, 280, 3, 1, push >= 1 ? ACCENT : EDGE);
 	art.text(top, art.heavy, "Aurora OS", W / 2, 180, 58, faded(INK, (t - 1.15f) / .4f), 1);
 	art.text(top, art.bold, "PETER STAM", W / 2, 262, 20, faded(SUB, (t - 1.4f) / .4f), 1);
 }

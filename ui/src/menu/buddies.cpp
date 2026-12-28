@@ -630,9 +630,7 @@ void Buddies::drawTop(aurora::Canvas& c, const aurora::Status& s)
 	using namespace aurora;
 	Pen p(c);
 	art->background(c, art->topBg);
-	art->text(c, art->bold, s.date, 22, 14, 20, SUB);
-	art->text(c, art->heavy, s.clock, W / 2, 12, 24, INK, 1);
-	if (s.battery >= 0) art->text(c, art->bold, (s.charging ? "+ " : "") + std::to_string(s.battery) + "%", W - 22, 14, 20, SUB, 2);
+	art->status(c, s);
 
 	// breathing, a blink every few seconds, a little hop when something changed
 	const float hop = (float)(clock - popped), bob = (float)std::sin(clock * 2.1) * 2.6f - (hop >= 0 && hop < .36f ? 15 * (float)std::sin(hop / .36f * 3.14159f) : 0);
@@ -640,13 +638,13 @@ void Buddies::drawTop(aurora::Canvas& c, const aurora::Status& s)
 	std::string hint;
 	const Buddy* who = at != List ? &now : sel ? &list[sel - 1] : nullptr;
 	// a soft light behind
-	p.box(W / 2 - 150, 74, 300, 300, 150, 0x14ffffff);
-	p.box(W / 2 - 110, 114, 220, 220, 110, 0x12ffffff);
+	p.box(W / 2 - 150, 74, 300, 300, 150, faded(CARD, .3f));
+	p.box(W / 2 - 110, 114, 220, 220, 110, faded(CARD, .4f));
 	if (who)
 	{
 		drawBuddy(c, *who, W / 2 - 160, 44, 320, 348, blink, bob);
 		const std::string name = at == Typing && !field ? typed + "_" : who->name.empty() ? "New buddy" : who->name;
-		p.box(W / 2 - 120, 378, 240, 44, 22, 0xcc1c1238, 2, 0x44ffffff);
+		p.box(W / 2 - 120, 378, 240, 44, 22, faded(CARD, .92f), 2, EDGE);
 		art->text(c, art->heavy, name, W / 2, 387, 24, INK, 1, 220);
 	}
 	else
@@ -658,16 +656,16 @@ void Buddies::drawTop(aurora::Canvas& c, const aurora::Status& s)
 	if (at == List) hint = sel ? "A edit    X new    Y main    R copy    L delete    B back" : "A new buddy    B back";
 	else if (at == Typing)
 	{
-		if (field) { p.box(W / 2 - 190, 60, 380, 50, 25, 0xcc1c1238, 2, ACCENT); art->text(c, art->heavy, "Made by: " + typed + "_", W / 2, 72, 22, INK, 1, 350); }
+		if (field) { p.box(W / 2 - 190, 60, 380, 50, 25, faded(CARD, .95f), 2, ACCENT); art->text(c, art->heavy, "Made by: " + typed + "_", W / 2, 72, 22, INK, 1, 350); }
 		hint = "A type    B delete    X shift    START done";
 	}
 	else
 	{
-		p.box(20, 56, art->width(art->heavy, TAB_NAME[tab], (int)(24 * c.w / W)) / (c.w / W) + 36, 44, 22, 0x33ffffff);
+		p.box(20, 56, art->width(art->heavy, TAB_NAME[tab], (int)(24 * c.w / W)) / (c.w / W) + 36, 44, 22, CARD, 2, EDGE);
 		art->text(c, art->heavy, TAB_NAME[tab], 38, 65, 24, INK);
 		hint = at == Leaving ? "A save    X don't save    B keep going" : "L R part    X random    Y undo    START save    B back";
 	}
-	if (at == List && sel == 1) { p.box(W / 2 - 62, 56, 124, 32, 16, ACCENT); art->text(c, art->heavy, "Main buddy", W / 2, 62, 17, 0xff2a1c50, 1); }
+	if (at == List && sel == 1) { p.box(W / 2 - 62, 56, 124, 32, 16, ACCENT); art->text(c, art->heavy, "Main buddy", W / 2, 62, 17, ON_ACCENT, 1); }
 	art->text(c, art->bold, message.empty() ? s.notice.empty() ? hint : s.notice : message, W / 2, 440, 18, message.empty() ? SUB : ACCENT, 1, W - 30);
 }
 
@@ -680,7 +678,7 @@ void Buddies::drawList(aurora::Canvas& c)
 	{
 		const float x = CELL_X + i % COLS * STEP_X, y = CELL_Y + (i / COLS - top) * STEP_Y;
 		const bool on = i == sel;
-		p.box(x, y, CELL_W, CELL_H, 20, on ? 0x44ffd86b : 0x1cffffff, on ? 4 : 2, on ? ACCENT : 0x26ffffff);
+		p.box(x, y, CELL_W, CELL_H, 20, on ? PICK : CARD, on ? 4 : 2, on ? ACCENT : EDGE);
 		if (!i)
 		{
 			Brush b(c);
@@ -697,7 +695,7 @@ void Buddies::drawList(aurora::Canvas& c)
 	for (int i = 0; i < 4 && sel; i++)
 	{
 		const float x = CELL_X + i * 153.f;
-		p.box(x, ACT_Y, 147, ACT_H, 18, i == 3 && sure ? 0x88ef4a5a : 0x24ffffff, 2, 0x26ffffff);
+		p.box(x, ACT_Y, 147, ACT_H, 18, i == 3 && sure ? 0x88ef4a5a : CARD, 2, EDGE);
 		art->text(c, art->heavy, i == 3 && sure ? "Really?" : ACTIONS[i], x + 73, ACT_Y + 11, 20, INK, 1);
 	}
 }
@@ -713,13 +711,13 @@ void Buddies::drawEdit(aurora::Canvas& c)
 	{
 		const float x = TAB_X + i * TAB_STEP, mx = x + TAB_W / 2, my = TAB_Y + TAB_H / 2;
 		const bool on = i == tab;
-		p.box(x, TAB_Y, TAB_W, TAB_H, 15, on ? 0xfff3efff : 0x24ffffff);
-		const uint32_t ink = on ? 0xff2a1c50 : INK;
-		EyeInk e; e.line = e.iris = ink; e.white = on ? 0xffffffff : 0x33ffffff; e.shine = on ? 0xffffffff : 0xff2a1c50;
+		p.box(x, TAB_Y, TAB_W, TAB_H, 15, on ? ACCENT : CARD, on ? 0 : 1, EDGE);
+		const uint32_t ink = on ? ON_ACCENT : INK, under = on ? ACCENT : CARD;
+		EyeInk e; e.line = e.iris = ink; e.white = faded(ink, .2f); e.shine = under;
 		if (i == Eyes) { Brush b = at2(mx, my + 1, 24); drawEye(b, 2, 1, e); }
 		if (i == Brows) { Brush b = at2(mx, my, 20); drawBrow(b, 12, 1, ink); }
 		if (i == Nose) { Brush b = at2(mx, my + 2, 19); drawNose(b, 2, ink); }
-		if (i == Mouth) { MouthInk m; m.line = m.inside = ink; m.teeth = on ? 0xffffffff : 0xff2a1c50; m.lower = 0xffef5a8c; Brush b = at2(mx, my, 22); drawMouth(b, 24, m); }
+		if (i == Mouth) { MouthInk m; m.line = m.inside = ink; m.teeth = under; m.lower = 0xffef5a8c; Brush b = at2(mx, my, 22); drawMouth(b, 24, m); }
 		if (i == Beard) { Brush b = at2(mx, my, 20); drawMustache(b, 2, ink); }
 		if (i == Glasses) { Brush b = at2(mx, my, 21); drawGlasses(b, 1, ink, 0); }
 		Brush b = at2(mx, my, 1);
@@ -734,8 +732,8 @@ void Buddies::drawEdit(aurora::Canvas& c)
 	for (int i = 0; i < 3; i++)
 	{
 		const bool off = i == 1 && undo.empty();
-		p.box(GRID_X + i * BAR_STEP, BAR_Y, 199, BAR_H, 18, i == 2 ? ACCENT : off ? 0x10ffffff : 0x24ffffff);
-		art->text(c, art->heavy, bars[i], GRID_X + i * BAR_STEP + 99, BAR_Y + 9, 20, i == 2 ? 0xff2a1c50 : off ? SUB : INK, 1);
+		p.box(GRID_X + i * BAR_STEP, BAR_Y, 199, BAR_H, 18, i == 2 ? ACCENT : off ? SLOT : CARD);
+		art->text(c, art->heavy, bars[i], GRID_X + i * BAR_STEP + 99, BAR_Y + 9, 20, i == 2 ? ON_ACCENT : off ? SUB : INK, 1);
 	}
 
 	if (tab == About)
@@ -746,7 +744,7 @@ void Buddies::drawEdit(aurora::Canvas& c)
 			const bool on = i == cell;
 			std::string v = i == 0 ? now.name.empty() ? "Tap to type" : now.name : i == 1 ? now.author.empty() ? "Tap to type" : now.author : i == 2 ? now.girl ? "Girl" : "Boy" :
 				i == 3 ? MONTHS[now.month] : i == 4 ? now.month ? std::to_string(now.day) : "-" : i == 5 ? now.favourite ? "Yes" : "No" : now.copy ? "Yes" : "No";
-			p.box(GRID_X, y, 612, LINE_H, 16, on ? 0x44ffd86b : 0x1cffffff, on ? 3 : 1, on ? ACCENT : 0x26ffffff);
+			p.box(GRID_X, y, 612, LINE_H, 16, on ? PICK : CARD, on ? 3 : 1, on ? ACCENT : EDGE);
 			art->text(c, art->bold, i == 2 ? "Boy or girl" : LINES[i], GRID_X + 20, y + 12, 19, SUB);
 			art->text(c, art->heavy, i > 2 && i < 5 ? "<   " + v + "   >" : v, GRID_X + 592, y + 11, 21, INK, 2, 330);
 		}
@@ -760,7 +758,7 @@ void Buddies::drawEdit(aurora::Canvas& c)
 			if (part < 0) continue;
 			const bool has = part == now.*slot(tab, page), on = has && side < 0;
 			const bool skin = tab >= Eyes && tab <= Mouth;	// (parts of the face lie on its skin)
-			p.box(x, y, GRID_W, GRID_H, 18, tab == Body ? SHIRT[part] : skin ? SKIN[now.skin] : has ? 0x44ffd86b : 0x1cffffff, has ? on ? 5 : 3 : 2, has ? ACCENT : 0x26ffffff);
+			p.box(x, y, GRID_W, GRID_H, 18, tab == Body ? SHIRT[part] : skin ? SKIN[now.skin] : has ? PICK : CARD, has ? on ? 5 : 3 : 2, has ? ACCENT : EDGE);
 			Buddy look = now;
 			look.*slot(tab, page) = part;
 			const bool none = !part && (tab == Glasses || (tab == Face && page) || tab == Beard || tab == Mole);
@@ -776,20 +774,20 @@ void Buddies::drawEdit(aurora::Canvas& c)
 			case Beard: drawPortrait(c, look, x + 2, y + 4, 90); break;
 			case Glasses: { Brush b = at2(mx, my, 40); drawGlasses(b, part, GLASS_COLOR[now.glassColor], 0x30ffffff); break; }
 			case Mole: look.mole = 1; drawPortrait(c, look, x + 2, y + 4, 90); break;
-			default: art->text(c, art->heavy, SHIRT_NAME[part], mx, my - 11, 17, part == 2 || part == 3 || part == 6 || part == 7 || part == 10 ? 0xff2a1c50 : INK, 1); break;
+			default: art->text(c, art->heavy, SHIRT_NAME[part], mx, my - 11, 17, part == 2 || part == 3 || part == 6 || part == 7 || part == 10 ? 0xff2a1c50 : 0xfff3efff, 1); break;
 			}
 		}
 		if (pages(tab) > 1)
 		{
-			p.box(GRID_X, TURN_Y, 193, TURN_H, 18, 0x24ffffff);
-			p.box(GRID_X + 198, TURN_Y, 193, TURN_H, 18, 0x24ffffff);
+			p.box(GRID_X, TURN_Y, 193, TURN_H, 18, CARD);
+			p.box(GRID_X + 198, TURN_Y, 193, TURN_H, 18, CARD);
 			const char* const kinds[] = { "Shape", "Lines", "Make-up" };
 			const std::string n = tab == Face ? kinds[page] : tab == Beard ? page ? "Beard" : "Moustache" : std::to_string(page + 1) + " of " + std::to_string(pages(tab));
 			Brush b = at2(GRID_X + 26, TURN_Y + TURN_H / 2, 1);
 			b.move(5, -9).line(-5, 0).line(5, 9).stroke(4, INK);
 			Brush d = at2(GRID_X + 391 - 26, TURN_Y + TURN_H / 2, 1);
 			d.move(-5, -9).line(5, 0).line(-5, 9).stroke(4, INK);
-			p.box(GRID_X + 196 - 66, TURN_Y + 5, 132, TURN_H - 10, 16, 0xff2a1c50);
+			p.box(GRID_X + 196 - 66, TURN_Y + 5, 132, TURN_H - 10, 16, TAB);
 			art->text(c, art->heavy, n, GRID_X + 196, TURN_Y + 11, 18, INK, 1);
 		}
 		const Inks k = inks(tab);
@@ -797,26 +795,26 @@ void Buddies::drawEdit(aurora::Canvas& c)
 		{
 			const float x = SIDE_X + i % 4 * INK_STEP, y = GRID_Y + i / 4 * INK_STEP;
 			const bool has = now.*k.what == i, on = side == i;
-			p.box(x, y, INK_SIZE, INK_SIZE, 23, k.colors[i], has ? 5 : 2, has ? ACCENT : 0x55ffffff);
-			if (on) p.box(x - 3, y - 3, INK_SIZE + 6, INK_SIZE + 6, 26, 0, 2, 0xffffffff);
+			p.box(x, y, INK_SIZE, INK_SIZE, 23, k.colors[i], has ? 5 : 2, has ? ACCENT : EDGE);
+			if (on) p.box(x - 3, y - 3, INK_SIZE + 6, INK_SIZE + 6, 26, 0, 2, INK);
 		}
 		const std::vector<Adjust>& a = adjusts(tab);
 		for (int i = 0; i < (int)a.size(); i++)
 		{
 			const float x = SIDE_X + i % 2 * 105.f, y = (k.count ? ADJ_Y : GRID_Y) + i / 2 * ADJ_STEP;
 			const bool on = side == k.count + i;
-			p.box(x, y, 100, ADJ_H, 15, on ? 0x44ffd86b : 0x24ffffff, on ? 3 : 1, on ? ACCENT : 0x26ffffff);
+			p.box(x, y, 100, ADJ_H, 15, on ? PICK : CARD, on ? 3 : 1, on ? ACCENT : EDGE);
 			art->text(c, art->heavy, a[i].name, x + 50, y + 12, 17, INK, 1, 94);
 		}
 	}
 	if (at != Leaving) return;
-	p.box(0, 0, W, H, 0, 0xcc120c28);
+	p.box(0, 0, W, H, 0, faded(PAPER, .95f));
 	art->text(c, art->heavy, "Save " + (now.name.empty() ? std::string("your buddy") : now.name) + "?", W / 2, 90, 30, INK, 1, W - 60);
 	const char* const what[] = { "Save", "Don't save", "Keep going" };
 	for (int i = 0; i < 3; i++)
 	{
-		p.box(150, 150 + i * 72.f, 340, 62, 22, i ? 0x24ffffff : ACCENT, 2, 0x26ffffff);
-		art->text(c, art->heavy, what[i], W / 2, 166 + i * 72.f, 23, i ? INK : 0xff2a1c50, 1);
+		p.box(150, 150 + i * 72.f, 340, 62, 22, i ? CARD : ACCENT, 2, EDGE);
+		art->text(c, art->heavy, what[i], W / 2, 166 + i * 72.f, 23, i ? INK : ON_ACCENT, 1);
 	}
 }
 
@@ -824,7 +822,7 @@ void Buddies::drawKeys(aurora::Canvas& c)
 {
 	using namespace aurora;
 	Pen p(c);
-	p.box(100, 26, 440, 64, 22, 0x24ffffff, 2, 0x44ffffff);
+	p.box(100, 26, 440, 64, 22, CARD, 2, EDGE);
 	art->text(c, art->heavy, typed.empty() ? field ? "Who made it?" : "Name" : typed + "_", W / 2, 41, 28, typed.empty() ? SUB : INK, 1, 420);
 	const auto& keys = letters(shift);
 	for (int r = 0; r < (int)keys.size(); r++)
@@ -833,8 +831,8 @@ void Buddies::drawKeys(aurora::Canvas& c)
 			float x, y, w, h;
 			keyBox(r, k, x, y, w, h);
 			const bool on = r == row && k == col, last = r == 4 && k == 3, held = r == 4 && !k && shift;
-			p.box(x, y, w, h, 14, last ? ACCENT : on || held ? 0x55ffd86b : 0x24ffffff, on ? 4 : 1, on ? last ? 0xffffffff : ACCENT : 0x26ffffff);
-			art->text(c, art->heavy, keys[r][k], x + w / 2, y + 16, r == 4 ? 20 : 25, last ? 0xff2a1c50 : INK, 1);
+			p.box(x, y, w, h, 14, last ? ACCENT : on || held ? PICK : CARD, on ? 4 : 1, on ? last ? INK : ACCENT : EDGE);
+			art->text(c, art->heavy, keys[r][k], x + w / 2, y + 16, r == 4 ? 20 : 25, last ? ON_ACCENT : INK, 1);
 		}
 }
 

@@ -6,12 +6,13 @@
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include "home.h"
+#include "look.h"
+#include "sprite.h"
 #include "../../third_party/stb_image.h"
 
 namespace aurora {
 
 const float W = 640, H = 480;	// the units everything is laid out in; a canvas of any 4:3 size scales them
-const uint32_t INK = 0xfff3efff, SUB = 0xffc4bbe4, ACCENT = 0xffffd86b;
 
 inline void blend(uint32_t& d, uint32_t c, float cover)
 {
@@ -19,14 +20,6 @@ inline void blend(uint32_t& d, uint32_t c, float cover)
 	if (a <= 0) return;
 	auto mix = [&](int s) { float o = (d >> s & 255), n = (c >> s & 255); return (uint32_t)(o + (n - o) * a + .5f) << s; };
 	d = 0xff000000u | mix(16) | mix(8) | mix(0);
-}
-
-// how much of the pixel at (x, y) is inside a rounded rectangle
-inline float inside(float x, float y, float rx, float ry, float w, float h, float r)
-{
-	float dx = std::max(std::max(rx + r - x, x - (rx + w - r)), 0.f), dy = std::max(std::max(ry + r - y, y - (ry + h - r)), 0.f);
-	float d = dx > 0 && dy > 0 ? std::sqrt(dx * dx + dy * dy) - r : std::max({rx - x, x - (rx + w), ry - y, y - (ry + h)});
-	return std::min(1.f, std::max(0.f, .5f - d));
 }
 
 struct Pen
@@ -38,16 +31,30 @@ struct Pen
 	void box(float x, float y, float w, float h, float r, uint32_t col, float border = 0, uint32_t edge = 0)
 	{
 		x *= s; y *= s; w *= s; h *= s; r = std::min(r * s, std::min(w, h) / 2); border *= s;
+		// between the corners, clear of the edges, every pixel is just the colour
+		const float deep = border + 1;
+		const int inner0 = std::max(0, (int)std::ceil(x + std::max(r, deep))), inner1 = std::min(c.w, (int)(x + w - std::max(r, deep)));
 		for (int py = std::max(0, (int)y - 1); py < std::min(c.h, (int)(y + h) + 2); py++)
+		{
+			const bool plain = inner1 > inner0 && py >= y + deep && py + 1 <= y + h - deep;
 			for (int px = std::max(0, (int)x - 1); px < std::min(c.w, (int)(x + w) + 2); px++)
 			{
-				float o = inside(px + .5f, py + .5f, x, y, w, h, r);
+				if (plain && px == inner0)
+				{
+					uint32_t* const row = &c.px[(size_t)py * c.w];
+					if (col >> 24 == 255) std::fill(row + inner0, row + inner1, col);
+					else if (col >> 24) for (int i = inner0; i < inner1; i++) blend(row[i], col, 1);
+					px = inner1 - 1;
+					continue;
+				}
+				float o = covered(px + .5f, py + .5f, x, y, w, h, r);
 				if (o <= 0) continue;
 				uint32_t& d = c.px[(size_t)py * c.w + px];
-				float in = border > 0 ? inside(px + .5f, py + .5f, x + border, y + border, w - 2 * border, h - 2 * border, std::max(0.f, r - border)) : o;
+				float in = border > 0 ? covered(px + .5f, py + .5f, x + border, y + border, w - 2 * border, h - 2 * border, std::max(0.f, r - border)) : o;
 				blend(d, col, in);
 				if (border > 0) blend(d, edge, std::max(0.f, o - in));
 			}
+		}
 	}
 
 	// a picture in a rounded square, its pixels kept sharp
@@ -58,7 +65,7 @@ struct Pen
 		for (int py = std::max(0, (int)y); py < std::min(c.h, (int)(y + size) + 1); py++)
 			for (int px = std::max(0, (int)x); px < std::min(c.w, (int)(x + size) + 1); px++)
 			{
-				float o = inside(px + .5f, py + .5f, x, y, size, size, r);
+				float o = covered(px + .5f, py + .5f, x, y, size, size, r);
 				if (o <= 0) continue;
 				int u = std::min(p.w - 1, std::max(0, (int)((px + .5f - x) / size * p.w)));
 				int v = std::min(p.h - 1, std::max(0, (int)((py + .5f - y) / size * p.h)));
@@ -95,19 +102,116 @@ inline Picture image(const std::string& path)
 	return p;
 }
 
-// which background pictures: top<this>.jpg and bottom<this>.jpg ("" the usual Aurora)
-inline std::string& lookName() { static std::string n; return n; }
+// The scenery as home/scene.png keeps it (tools/aurora-art/make.py): how much of each colour a pixel has. Red: the
+// light colour, green: the strong one, blue: the far hills' highlight, alpha: white; the rest is the paper.
+struct Scenery
+{
+	std::string dir, look = "?";
+	Picture weights, cozy, topBg, bottomBg;
+	int w = 0, h = 0;	// the screens' size, which all four are kept in
+
+	// a colour's pair as the look shows it, and the pixel mixed from them (screen: c is a whole one, not a piece)
+	void compose(Canvas& c, uint32_t a, uint32_t b, float strength = 1, bool screen = true)
+	{
+		if (screen) read(c.w, c.h);
+		if (lookName() == "-cozy") { stretch(c, cozy); return; }
+		if (weights.empty()) { std::fill(c.px.begin(), c.px.end(), PAPER); return; }
+		uint32_t high = 0xffffffff;
+		if (lookName() == "-night") { a = mix(0xff33257c, a, .14f); b = mix(0xff1b1350, b, .16f); high = 0xff4a37b0; }
+		if (lookName() == "-clear") { a = mix(0xffd9c4ff, a, .7f); b = mix(0xffa77ff0, b, .62f); }
+		a = mix(PAPER, a, strength); b = mix(PAPER, b, strength); high = mix(PAPER, high, strength);
+		const uint32_t white = mix(PAPER, 0xffffffff, strength);
+		// two channels side by side in one number: a sum of weights never passes 255, so they don't spill over
+		auto rb = [](uint32_t q) { return q & 0xff00ff; };
+		auto g = [](uint32_t q) { return q >> 8 & 255; };
+		for (int y = 0; y < c.h; y++)
+		{
+			const uint32_t* from = &weights.px[(size_t)(y * weights.h / c.h) * weights.w];
+			uint32_t* to = &c.px[(size_t)y * c.w];
+			for (int x = 0; x < c.w; x++)
+			{
+				const uint32_t q = from[c.w == weights.w ? x : x * weights.w / c.w];
+				uint32_t wa = q >> 16 & 255, wb = q >> 8 & 255, wh = q & 255;
+				const uint32_t ww = q >> 24, sum = wa + wb + wh + ww, wp = sum < 255 ? 255 - sum : 0;
+				// (rounded one by one they can come to a little more than 255: taken off the biggest)
+				if (sum > 255) { uint32_t& big = wa > wb ? wa > wh ? wa : wh : wb > wh ? wb : wh; big -= std::min(big, sum - 255); }
+				const uint32_t two = rb(a) * wa + rb(b) * wb + rb(high) * wh + rb(white) * ww + rb(PAPER) * wp;
+				const uint32_t one = g(a) * wa + g(b) * wb + g(high) * wh + g(white) * ww + g(PAPER) * wp;
+				to[x] = 0xff000000u | (((two >> 16) + 128) * 257 >> 16 << 16) | ((one + 128) * 257 >> 16 << 8) | ((two & 0xffff) + 128) * 257 >> 16;
+			}
+		}
+	}
+	static void stretch(Canvas& c, const Picture& p)
+	{
+		for (int y = 0; y < c.h; y++)
+			for (int x = 0; x < c.w; x++)
+				c.px[(size_t)y * c.w + x] = p.empty() ? PAPER : p.px[(size_t)(y * p.h / c.h) * p.w + x * p.w / c.w];
+	}
+	// a picture in another size, its four parts averaged each by itself (in the weights the last one is no opacity)
+	static Picture sized(const Picture& p, int w, int h)
+	{
+		if (p.empty() || (p.w == w && p.h == h)) return p;
+		Picture out;
+		out.w = w; out.h = h; out.px.resize((size_t)w * h);
+		for (int y = 0; y < h; y++)
+			for (int x = 0; x < w; x++)
+			{
+				const float x0 = (float)x * p.w / w, x1 = (float)(x + 1) * p.w / w, y0 = (float)y * p.h / h, y1 = (float)(y + 1) * p.h / h;
+				float t[4] = {0, 0, 0, 0}, all = 0;
+				for (int v = (int)y0; v < p.h && v < y1; v++)
+					for (int u = (int)x0; u < p.w && u < x1; u++)
+					{
+						const float k = (std::min(x1, u + 1.f) - std::max(x0, (float)u)) * (std::min(y1, v + 1.f) - std::max(y0, (float)v));
+						const uint32_t q = p.px[(size_t)v * p.w + u];
+						for (int i = 0; i < 4; i++) t[i] += k * (q >> 8 * i & 255);
+						all += k;
+					}
+				uint32_t q = 0;
+				for (int i = 0; i < 4; i++) q |= std::min(255u, (uint32_t)(t[i] / all + .5f)) << 8 * i;
+				out.px[(size_t)y * w + x] = q;
+			}
+		return out;
+	}
+	void read(int cw, int ch)
+	{
+		if (look == lookName() && w == cw && h == ch) return;
+		look = lookName(); w = cw; h = ch;
+		weights = look == "-cozy" ? Picture() : sized(image(dir + (look == "-night" ? "/home/scene-night.png" : "/home/scene.png")), w, h);
+		cozy = look == "-cozy" ? sized(image(dir + "/home/cozy.jpg"), w, h) : Picture();
+		Canvas c(w, h);
+		compose(c, 0xffdfe6ff, 0xffb4bdf6, look == "-cozy" ? 1 : .6f);
+		if (look == "-cozy") for (uint32_t& q : c.px) q = mix(q, PAPER, .45f);	// (words are read on it)
+		topBg.w = c.w; topBg.h = c.h; topBg.px = c.px;
+		dots(c);
+		bottomBg.w = c.w; bottomBg.h = c.h; bottomBg.px = std::move(c.px);
+	}
+	// the lower screen's paper: small dots that fade out towards the middle
+	static void dots(Canvas& c)
+	{
+		const float s = c.w / W;
+		for (int y = 0; y < c.h; y++)
+			for (int x = 0; x < c.w; x++)
+			{
+				const float u = (x + .5f) / s, v = (y + .5f) / s;
+				const float dx = std::fmod(u, 12.f) - 6, dy = std::fmod(v, 12.f) - 6, o = std::min(1.f, std::max(0.f, (1.9f - std::sqrt(dx * dx + dy * dy)) * s + .5f));
+				const float ex = (u - W / 2) / 453, ey = (v - 182) / 420, far = std::min(1.f, std::max(0.f, (std::sqrt(ex * ex + ey * ey) - .35f) / .5f));
+				c.px[(size_t)y * c.w + x] = o > 0 ? mix(PAPER, DOT, o * far) : PAPER;
+			}
+	}
+};
+// (one for all the pages: they are big)
+inline Scenery& scenery(const std::string& dir) { static Scenery s; if (s.dir != dir && !dir.empty()) { s.dir = dir; s.look = "?"; } return s; }
 
 struct Art
 {
-	Picture topBg, bottomBg;
-	std::string dir, shown;
+	std::string dir;
+	Scenery& view;
+	const Picture &topBg, &bottomBg;
 	FT_Library ft = nullptr;
 	FT_Face bold = nullptr, heavy = nullptr;
 
-	explicit Art(const std::string& assets) : dir(assets)
+	explicit Art(const std::string& assets) : dir(assets), view(scenery(assets)), topBg(view.topBg), bottomBg(view.bottomBg)
 	{
-		backgrounds();
 		if (!FT_Init_FreeType(&ft))
 		{
 			if (FT_New_Face(ft, (assets + "/fonts/Manrope-Bold.ttf").c_str(), 0, &bold)) bold = nullptr;
@@ -116,19 +220,31 @@ struct Art
 	}
 	~Art() { if (ft) FT_Done_FreeType(ft); }
 	Art(const Art&) = delete;
-	void backgrounds()
+	// (p: topBg or bottomBg; made again first when the look was changed)
+	void background(Canvas& c, const Picture& p) { view.read(c.w, c.h); Scenery::stretch(c, p); }
+	// what is always along the top: the date, Wi-Fi, the battery and the clock
+	void status(Canvas& c, const Status& s)
 	{
-		shown = lookName();
-		topBg = image(dir + "/top" + shown + ".jpg");
-		bottomBg = image(dir + "/bottom" + shown + ".jpg");
-	}
-	// (p: topBg or bottomBg; read again first when the look was changed)
-	void background(Canvas& c, const Picture& p)
-	{
-		if (shown != lookName()) backgrounds();
-		for (int y = 0; y < c.h; y++)
-			for (int x = 0; x < c.w; x++)
-				c.px[(size_t)y * c.w + x] = p.empty() ? 0xff120c28u : p.px[(size_t)(y * p.h / c.h) * p.w + x * p.w / c.w];
+		Pen p(c);
+		text(c, bold, s.date, 22, 13, 21, INK);
+		const float clock = width(heavy, s.clock, (int)(22 * c.w / W + .5f)) / (c.w / W);
+		text(c, heavy, s.clock, W - 20, 12, 22, INK, 2);
+		float x = W - 20 - clock - 12;
+		if (s.battery >= 0)
+		{
+			const uint32_t body = s.battery <= 15 && !s.charging ? 0xffe2455b : 0xff2fae52, full = s.battery <= 15 && !s.charging ? 0xffff9aa6 : 0xff9df0ac;
+			x -= 33;
+			p.box(x, 17, 28, 17, 5.5f, body);
+			p.box(x + 29.5f, 22, 3, 7, 1.5f, body);
+			p.box(x + 3, 20, std::max(3.f, 22.f * std::min(100, s.battery) / 100), 11, 3, full);
+			if (s.charging) { p.box(x + 9, 24, 10, 3, 1, 0xff135c28); p.box(x + 12.5f, 20.5f, 3, 10, 1, 0xff135c28); }
+			x -= 6;
+			const std::string left = std::to_string(s.battery) + "%";
+			text(c, bold, left, x, 14, 18, SUB, 2);
+			x -= width(bold, left, (int)(18 * c.w / W + .5f)) / (c.w / W) + 12;
+		}
+		if (s.wifi >= 0)
+			for (int i = 0; i < 3; i++) p.box(x - 26 + i * 9, 28 - i * 5.f, 7, 6 + i * 5.f, 2, i < s.wifi ? 0xff3f9df0 : TRACK);
 	}
 	float width(FT_Face f, const std::string& t, int px)
 	{
@@ -139,21 +255,23 @@ struct Art
 			if (!FT_Load_Char(f, ch, FT_LOAD_DEFAULT)) w += f->glyph->advance.x / 64.f;
 		return w;
 	}
+	std::string cut(FT_Face f, std::string t, int px, float max)
+	{
+		if (width(f, t, px) <= max) return t;
+		while (!t.empty() && width(f, t + "...", px) > max)
+		{
+			while (!t.empty() && (t.back() & 0xc0) == 0x80) t.pop_back();
+			if (!t.empty()) t.pop_back();
+		}
+		return t + "...";
+	}
 	// align: 0 from x, 1 centred on x, 2 ending at x. A line too long for max is cut with three dots.
 	void text(Canvas& c, FT_Face f, std::string t, float x, float y, float size, uint32_t col, int align = 0, float max = 0)
 	{
 		if (!f) return;
 		float s = c.w / W;
 		int px = (int)(size * s + .5f);
-		if (max > 0 && width(f, t, px) > max * s)
-		{
-			while (!t.empty() && width(f, t + "...", px) > max * s)
-			{
-				while (!t.empty() && (t.back() & 0xc0) == 0x80) t.pop_back();
-				if (!t.empty()) t.pop_back();
-			}
-			t += "...";
-		}
+		if (max > 0) t = cut(f, t, px, max * s);
 		float pen = x * s - width(f, t, px) * align / 2.f;
 		int base = (int)((y + size) * s);
 		FT_Set_Pixel_Sizes(f, 0, px);
@@ -170,6 +288,51 @@ struct Art
 				}
 			pen += g->advance.x / 64.f;
 		}
+	}
+	// a line as a sprite, on a soft cloud of the paper's colour: to be read on the scenery, and to pop
+	Sprite words(FT_Face f, const std::string& line, float size, float s, uint32_t ink, float max)
+	{
+		if (!f || line.empty()) return Sprite();
+		const int px = (int)(size * s + .5f), soft = (int)(7 * s);
+		const std::string t = cut(f, line, px, max * s);
+		Sprite out((int)width(f, t, px) + 2 * soft + 4, (int)(px * 1.4f) + 2 * soft);
+		std::vector<float> on(out.px.size(), 0);
+		float pen = soft + 2;
+		FT_Set_Pixel_Sizes(f, 0, px);
+		for (uint32_t ch : points(t))
+		{
+			if (FT_Load_Char(f, ch, FT_LOAD_RENDER)) continue;
+			FT_GlyphSlot g = f->glyph;
+			for (int gy = 0; gy < (int)g->bitmap.rows; gy++)
+				for (int gx = 0; gx < (int)g->bitmap.width; gx++)
+				{
+					const int x = (int)pen + g->bitmap_left + gx, y = soft + px - g->bitmap_top + gy;
+					if (x < 0 || y < 0 || x >= out.w || y >= out.h) continue;
+					float& o = on[(size_t)y * out.w + x];
+					o = std::max(o, g->bitmap.buffer[gy * g->bitmap.pitch + gx] / 255.f);
+				}
+			pen += g->advance.x / 64.f;
+		}
+		std::vector<float> glow = on, tmp(on.size());
+		const int r = std::max(1, soft / 3);
+		for (int pass = 0; pass < 2; pass++)
+			for (int way = 0; way < 2; way++)
+			{
+				const int n = way ? out.h : out.w, m = way ? out.w : out.h, step = way ? out.w : 1, line2 = way ? 1 : out.w;
+				for (int j = 0; j < m; j++)
+				{
+					float sum = 0;
+					for (int i2 = -r; i2 < n; i2++)
+					{
+						if (i2 + r < n) sum += glow[(size_t)j * line2 + (size_t)(i2 + r) * step];
+						if (i2 - r - 1 >= 0) sum -= glow[(size_t)j * line2 + (size_t)(i2 - r - 1) * step];
+						if (i2 >= 0) tmp[(size_t)j * line2 + (size_t)i2 * step] = sum / (2 * r + 1);
+					}
+				}
+				glow.swap(tmp);
+			}
+		for (size_t k = 0; k < on.size(); k++) out.px[k] = over(solid(PAPER, std::min(.92f, glow[k] * 2.2f)), solid(ink, on[k]));
+		return out;
 	}
 };
 

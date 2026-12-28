@@ -124,10 +124,12 @@ int main(int argc, char** argv)
 		again.key(Key::X); again.key(Key::A);	// b too: the empty folder goes
 		CHECK(again.folder().empty() && again.items().size() == 3);
 		// dragged onto a folder with a finger
-		h.touchDown(60, 220, 0); h.touchMove(60, 220, 1);
+		float x, y, to;
+		h.middle(1, x, y); h.middle(0, x, to);
+		h.touchDown(x, y, 0); h.touchMove(x, y, 1);
 		CHECK(h.moving());
-		h.touchMove(60, 100, 1.1);
-		CHECK(h.touchUp(60, 100, 1.2).type == aurora::Action::Changed && h.items().size() == 1);
+		h.touchMove(x, to, 1.1);
+		CHECK(h.touchUp(x, to, 1.2).type == aurora::Action::Changed && h.items().size() == 1);
 	}
 
 	// as many folders as there are games, and the card reaches them all
@@ -156,9 +158,51 @@ int main(int argc, char** argv)
 		CHECK(g.problem.empty() && g.system == "gba" && g.command.find("run-gba gpsp ") != std::string::npos);
 		CHECK(sys.launch("/data/roms/nds/a.nds").system == "nds");
 		Shell sh(sys, assets, { root + "/data/roms/nds" });
-		const aurora::Item* folder = nullptr;
-		for (auto& i : sh.home().items()) if (i.key == "dir:Game Boy Advance") folder = &i;
-		CHECK(folder && sh.home().items().size() == 6);	// two games, the console's folder, Files, Settings, Buddies
+		CHECK(sh.home().items().size() == 6);	// two games, Files, Settings, Buddies, Consoles
+		CHECK(sh.home().count("Game Boy Advance") == 1);
+		// the page of consoles, from its small button: DS, 3DS and this one; its games open, B comes back to the page
+		sh.touchDown(166, 28, 0); sh.touchUp(166, 28, .1);
+		CHECK(sh.page() == Shell::Systems && sh.consoles().all().size() == 3 && sh.consoles().all()[0].games == 1);
+		shot(sh, "consoles");
+		{
+			// more than fit: they scroll, those without games are pale and at the end
+			menu::Consoles many(assets);
+			std::vector<menu::Consoles::Entry> all;
+			const char* const ids[] = { "nds", "Nintendo DS", "3ds", "Nintendo 3DS", "gb", "Game Boy", "gbc", "Game Boy Color", "gba", "Game Boy Advance", "nes", "NES", "snes", "Super Nintendo", "n64", "Nintendo 64",
+				"psx", "PlayStation", "psp", "PSP", "megadrive", "Mega Drive", "mastersystem", "Master System", "gamegear", "Game Gear", "dreamcast", "Dreamcast", "pcengine", "PC Engine", "atari2600", "Atari 2600",
+				"c64", "Commodore 64", "arcade", "Arcade", "virtualboy", "Virtual Boy", "nothing-known", "Some console" };
+			for (size_t i = 0; i < std::size(ids); i += 2) all.push_back({ ids[i], ids[i + 1], i % 10 == 6 ? 0 : (int)(i * 7 % 23) + 1 });
+			many.open(all);
+			for (int i = 0; i < 4; i++) many.key(Key::Right);
+			aurora::Status st; st.date = "Mon 28 Dec"; st.clock = "18:30"; st.battery = 80; st.wifi = 3;
+			aurora::Canvas t(1024, 768), b(1024, 768);
+			many.draw(t, b, st);
+			for (auto* c : { &t, &b }) { for (uint32_t& q : c->px) q = (q & 0xff00ff00u) | (q >> 16 & 255) | (q & 255) << 16; stbi_write_png((out + (c == &t ? "many-top.png" : "many-bottom.png")).c_str(), 1024, 768, 4, c->px.data(), 4096); }
+			CHECK(many.all().back().games == 0 && many.all()[0].games > 0);
+			for (int i = 0; i < 40; i++) many.key(Key::Down);
+			CHECK(many.chosen()->games == 0);
+			many.key(Key::R); CHECK(many.chosen() == &many.all().back());
+			CHECK(!many.picked()); many.tap(70, 110); CHECK(!many.picked()); many.tap(70, 110); CHECK(many.picked() && !many.picked());
+			CHECK(!many.tap(40, 20) && !many.key(Key::B));
+		}
+		while (sh.consoles().chosen()->id != "gba") sh.key(Key::Right);
+		sh.key(Key::A);
+		CHECK(sh.page() == Shell::Home && sh.home().folder() == "Game Boy Advance" && sh.home().items().size() == 1);
+		shot(sh, "console-games");
+		CHECK(sh.key(Key::A) == Do::Launch && sh.game() == root + "/data/roms/gba/My own.gba");
+		sh.key(Key::B); CHECK(sh.page() == Shell::Systems);
+		// a game taken out to the home screen, and put back in its console
+		sh.key(Key::A); sh.key(Key::X); sh.key(Key::A);
+		CHECK(sh.home().folder().empty() && sh.home().items().size() == 7 && sh.home().count("Game Boy Advance") == 0);
+		sh.reload(); CHECK(sh.home().items().size() == 7);
+		while (sh.home().chosen()->system != "Game Boy Advance") if (sh.home().selected() % 3 != 2 && sh.home().selected() < 6) sh.key(Key::Down); else { press(sh, Key::Up, 2); sh.key(Key::Right); }
+		sh.key(Key::X); sh.key(Key::A);
+		CHECK(sh.home().items().size() == 6 && sh.home().count("Game Boy Advance") == 1);
+		// an order saved when consoles had a tile of their own still loads
+		CHECK(read("/data/banana/aurora-home.txt").find("dir:Game Boy Advance") != std::string::npos);
+		sh.touchDown(166, 28, 0); sh.touchUp(166, 28, .1);
+		while (sh.consoles().chosen()->id != "nds") sh.key(Key::Left);
+		sh.key(Key::A); CHECK(sh.page() == Shell::Home && sh.home().chosen()->system == "DS");
 		// its cover from the card, when there is one
 		mkdir((root + "/data/roms/gba/media").c_str(), 0755);
 		mkdir((root + "/data/roms/gba/media/box").c_str(), 0755);
@@ -171,14 +215,14 @@ int main(int argc, char** argv)
 		CHECK(!art.icon.empty());
 		unlink((root + "/data/roms/gba/My own.gba").c_str());
 		sh.reload();
-		CHECK(sh.home().items().size() == 5);
+		CHECK(sh.home().items().size() == 6 && sh.home().count("Game Boy Advance") == 0);
 		// a port or an app unpacked in roms/ports (BananaBrowser.sh): a tile in the folder "Apps", started as a port
 		put("/data/roms/ports/BananaBrowser.sh", "#!/bin/sh\n");
 		put("/data/roms/ports/notes.txt", "x");
 		sh.reload();
 		bool apps = false;
 		for (auto& i : sh.home().items()) if (i.key == "dir:Apps") apps = true;
-		CHECK(apps && sh.home().items().size() == 6);
+		CHECK(apps && sh.home().items().size() == 7);
 		CHECK(sys.launch(root + "/data/roms/ports/BananaBrowser.sh").system == "ports");
 	}
 	put("/etc/banana/systems.conf", "[nds]\nrun = /usr/libexec/banana/run-nds %ROM%\nperf = superdrastic\n[3ds]\nrun = /usr/libexec/banana/run-3ds %ROM%\n[gba]\nrun = no\n");
@@ -186,7 +230,7 @@ int main(int argc, char** argv)
 	double now = 0;
 	{
 		Shell sh(sys, assets, { root + "/data/roms/nds" });
-		CHECK(sh.home().items().size() == 5);	// two games, Files, Settings, Buddies
+		CHECK(sh.home().items().size() == 6);	// two games, Files, Settings, Buddies, Consoles
 		CHECK(sh.key(Key::A) == Do::Launch && sh.game() == root + "/data/roms/nds/Apple.3dsx");
 		shot(sh, "home");
 		// the power card
@@ -219,9 +263,12 @@ int main(int argc, char** argv)
 		press(sh, Key::Right); press(sh, Key::A);	// Time zone
 		CHECK(read("/data/banana/settings.conf").find("timezone = CET-1CEST") != std::string::npos);
 		press(sh, Key::Down); press(sh, Key::A);	// Look
-		CHECK(sys.setting("aurora_look", "") == "-frost" && aurora::lookName() == "-frost");
-		shot(sh, "settings-frost");
+		CHECK(sys.setting("aurora_look", "") == "-cozy" && aurora::lookName() == "-cozy");
+		shot(sh, "settings-cozy");
+		press(sh, Key::A); CHECK(aurora::lookName() == "-night"); shot(sh, "settings-night");
+		press(sh, Key::A); CHECK(aurora::lookName() == "-clear"); shot(sh, "settings-clear");
 		press(sh, Key::A); CHECK(aurora::lookName().empty());
+		aurora::useLook("-frost"); CHECK(aurora::lookName().empty());	// (one that is no more)
 		press(sh, Key::Left); press(sh, Key::A); CHECK(sys.setting("sounds", "") == "quiet");	// Menu sounds
 		press(sh, Key::Up);	// back on Turn off
 
@@ -275,7 +322,7 @@ int main(int argc, char** argv)
 		// Bluetooth: on, the devices (paired before new), connect, search, forget with two presses
 		Shell sh(sys, assets, { root + "/data/roms/nds" });
 		menu::Bluetooth& bt = sh.bluetooth();
-		press(sh, Key::Down, 9); press(sh, Key::Right, 9); press(sh, Key::Up); press(sh, Key::A);	// Settings, above Buddies
+		press(sh, Key::Down, 9); press(sh, Key::Right, 9); press(sh, Key::Up, 2); press(sh, Key::A);	// Settings, above Buddies and Consoles
 		CHECK(sh.page() == Shell::Settings);
 		press(sh, Key::Down, 9); press(sh, Key::Up, 2); press(sh, Key::Right); press(sh, Key::A);
 		CHECK(sh.page() == Shell::Devices && bt.devices().empty() && !sys.bluetoothOn());
@@ -345,7 +392,7 @@ int main(int argc, char** argv)
 		double now = 500;
 		const aurora::Item* tile = nullptr;
 		for (auto& i : sh.home().items()) if (i.key == "@mail") tile = &i;
-		CHECK(tile && !tile->icon.empty());
+		CHECK(tile && access((assets + "/home/mail.png").c_str(), R_OK) == 0);
 		// to the tile and into it
 		int where = 0;
 		for (size_t i = 0; i < sh.home().items().size(); i++) if (sh.home().items()[i].key == "@mail") where = (int)i;

@@ -204,9 +204,7 @@ Change Prefs::touchUp(float x, float y)
 void Prefs::drawTop(Canvas& c, const Status& s)
 {
 	art->background(c, art->topBg);
-	art->text(c, art->bold, s.date, 22, 14, 20, SUB);
-	art->text(c, art->heavy, s.clock, W / 2, 12, 24, INK, 1);
-	if (s.battery >= 0) art->text(c, art->bold, (s.charging ? "+ " : "") + std::to_string(s.battery) + "%", W - 22, 14, 20, SUB, 2);
+	art->status(c, s);
 	if (at_ != Main)
 	{
 		std::string line, more;
@@ -262,7 +260,7 @@ void Prefs::drawBottom(Canvas& c)
 			const std::string& in = info.install;
 			int pct = !in.compare(0, 8, "writing ") ? std::min(100, std::max(0, atoi(in.c_str() + 8))) : in == "verifying" ? 100 : 0;
 			art->text(c, art->heavy, in == "verifying" ? "Checking it" : std::to_string(pct) + "%", W / 2, 160, 48, INK, 1);
-			p.box(60, 260, W - 120, 16, 8, 0x30ffffff);
+			p.box(60, 260, W - 120, 16, 8, TRACK);
 			if (pct > 0) p.box(60, 260, (W - 120) * pct / 100.f, 16, 8, ACCENT);
 			return;
 		}
@@ -271,7 +269,7 @@ void Prefs::drawBottom(Canvas& c)
 		{
 			float y = 24 + i * 76;
 			bool on = i == std::min(row, (int)r.size() - 1);
-			p.box(16, y, W - 32, 64, 16, on ? 0x44ffd86b : 0x1cffffff, on ? 3 : 2, on ? ACCENT : 0x26ffffff);
+			p.box(16, y, W - 32, 64, 16, on ? PICK : CARD, on ? 3 : 2, on ? ACCENT : EDGE);
 			art->text(c, art->heavy, r[i].label, 40, y + 18, 21, INK, 0, W - 220);
 			art->text(c, art->bold, r[i].value, W - 40, y + 19, 18, SUB, 2);
 		}
@@ -282,16 +280,16 @@ void Prefs::drawBottom(Canvas& c)
 		float x, y, w, h;
 		slot(i, x, y, w, h);
 		bool on = i == sel;
-		p.box(x, y, w, h, 16, on ? 0x44ffd86b : 0x1cffffff, on ? 3 : 2, on ? ACCENT : 0x26ffffff);
+		p.box(x, y, w, h, 16, on ? PICK : CARD, on ? 3 : 2, on ? ACCENT : EDGE);
 		if (i < 2)
 		{
 			int v = i == 0 ? values.brightness : values.volume;
 			art->text(c, art->heavy, i == 0 ? "Brightness" : "Volume", x + 24, y + 8, 20, INK);
 			art->text(c, art->bold, v < 0 ? "no sound card" : std::to_string(v) + "%", x + w - 24, y + 8, 20, SUB, 2);
 			float bx = 40, bw = W - 80, by = y + 48;
-			p.box(bx, by - 5, bw, 10, 5, 0x30ffffff);
+			p.box(bx, by - 5, bw, 10, 5, TRACK);
 			if (v > 0) p.box(bx, by - 5, bw * v / 100, 10, 5, ACCENT);
-			if (v >= 0) p.box(bx + bw * v / 100 - 13, by - 13, 26, 26, 13, 0xffffffff);
+			if (v >= 0) p.box(bx + bw * v / 100 - 13, by - 13, 26, 26, 13, 0xffffffff, 3, ACCENT);
 			continue;
 		}
 		std::string value;

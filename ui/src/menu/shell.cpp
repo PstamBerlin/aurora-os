@@ -95,9 +95,10 @@ static void addConsoleGames(const System& sys, std::vector<aurora::Item>& out)
 				it.key = folder + "/" + name;
 				it.title = name.substr(0, dot);
 				it.system = it.group = c.name;
+				it.away = true;	// (the page of consoles opens it)
 				it.seconds = sys.played(it.key);
 				aurora::customArt(sys.card(), it.key, it);
-			aurora::boxArt(it.key, it);
+				aurora::boxArt(it.key, it);
 				out.push_back(std::move(it));
 			}
 		}
@@ -135,11 +136,13 @@ void Shell::useZone()
 
 Shell::Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders)
 	: sys(sys), folders(folders), grid(assets), prefs(assets, true), net(sys, assets), card(sys, assets), blue(sys, assets), post(sys, assets),
-	  people(sys, assets),
+	  people(sys, assets), machines(assets),
 	  art(new aurora::Art(assets)), order(sys.card() + "/aurora-home.txt")
 {
 	useZone();
-	aurora::lookName() = aurora::LOOKS[aurora::choiceOf(aurora::LOOKS, sys.setting("aurora_look", ""))].value;
+	aurora::useLook(sys.setting("aurora_look", ""));
+	// the small buttons over the grid
+	grid.setTools({ { "@consoles", "consoles" }, { "@buddies", "buddies" }, { "@files", "files" }, { "@settings", "settings" }, { "@power", "power" } });
 	grid.load(order);
 	reload();
 }
@@ -150,20 +153,13 @@ void Shell::reload()
 {
 	std::vector<aurora::Item> list = games(folders, sys);
 	addConsoleGames(sys, list);
-	aurora::Item files, set, mail;
+	aurora::Item files, set, mail, consoles;
 	files.key = "@files"; files.title = "Files"; files.folder = true;
 	set.key = "@settings"; set.title = "Settings";
-	// Mail, when this system has its helper (aurora-mail): a tile with an envelope drawn here
+	// Mail, when this system has its helper (aurora-mail)
 	if (access((sys.root + "/usr/bin/aurora-mail").c_str(), X_OK) == 0)
 	{
-		mail.key = "@mail"; mail.title = "Mail"; mail.system = "Aurora OS";
-		const int n = 96;
-		mail.icon.w = mail.icon.h = n;
-		mail.icon.px.assign(n * n, 0xff3b2a78u);
-		auto dot = [&](int x, int y) { for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (x + dx >= 0 && x + dx < n && y + dy >= 0 && y + dy < n) mail.icon.px[(y + dy) * n + x + dx] = 0xfff3efffu; };
-		for (int x = 16; x <= 80; x++) { dot(x, 28); dot(x, 68); }
-		for (int y = 28; y <= 68; y++) { dot(16, y); dot(80, y); }
-		for (int i = 0; i <= 32; i++) { dot(16 + i, 28 + i * 22 / 32); dot(80 - i, 28 + i * 22 / 32); }
+		mail.key = "@mail"; mail.title = "Mail";
 		list.push_back(std::move(mail));
 	}
 	list.push_back(std::move(files));
@@ -171,7 +167,7 @@ void Shell::reload()
 	// Aurora Buddies: its picture is your main buddy, or one of ours while there is none
 	{
 		aurora::Item it;
-		it.key = "@buddies"; it.title = "Aurora Buddies"; it.system = "Aurora OS";
+		it.key = "@buddies"; it.title = "Aurora Buddies";
 		std::vector<buddies::Buddy> all;
 		{
 			std::ifstream f(people.ownFile(), std::ios::binary);
@@ -182,13 +178,57 @@ void Shell::reload()
 		ours.hair = 0x46; ours.hairColor = 6; ours.mouth = 0x1b; ours.mouthColor = 2; ours.makeup = 1;
 		const int n = 96;
 		aurora::Canvas c(n, n);
-		std::fill(c.px.begin(), c.px.end(), 0xff7a5cf0u);
+		std::fill(c.px.begin(), c.px.end(), 0xffa6d5fdu);	// (as its tile)
 		buddies::drawPortrait(c, all.empty() ? ours : all[0], 0, 0, aurora::W);
 		it.icon.w = it.icon.h = n;
 		it.icon.px = c.px;
 		list.push_back(std::move(it));
 	}
+	consoles.key = "@consoles"; consoles.title = "Consoles";
+	list.push_back(std::move(consoles));
 	grid.setItems(std::move(list));
+	wasPlayed.clear();
+	showLast();
+}
+
+// the wide tile: the game played last and how long ago (the handheld's clock may have been set back since)
+void Shell::showLast()
+{
+	long when = 0;
+	const std::string game = sys.lastPlayed(when);
+	const long ago = ((long)time(nullptr) - when) / 60;
+	const std::string text = game.empty() ? "" : ago < 0 || ago > 60 * 24 * 365 ? "Last played" : ago < 10 ? "Just now" : ago < 60 ? std::to_string(ago) + " min ago" :
+		ago < 60 * 24 ? std::to_string(ago / 60) + " h ago" : ago < 60 * 48 ? "Yesterday" : std::to_string(ago / 60 / 24) + " days ago";
+	if (game + text == wasPlayed) return;
+	wasPlayed = game + text;
+	grid.setLast(game, text);
+}
+
+void Shell::openConsoles()
+{
+	std::vector<Consoles::Entry> all;
+	int ds = 0, threeDs = 0;
+	for (const aurora::Item& i : games(folders, sys)) (i.system == "DS" ? ds : threeDs)++;
+	all.push_back({ "nds", "Nintendo DS", ds });
+	all.push_back({ "3ds", "Nintendo 3DS", threeDs });
+	for (const Console& c : sys.consoles()) all.push_back({ c.id, c.name, grid.count(c.name) });
+	machines.open(std::move(all));
+	at = Systems;
+}
+
+// a console's games are a folder of the home screen; DS and 3DS games are on it already
+void Shell::openConsole()
+{
+	const Consoles::Entry* c = machines.chosen();
+	if (!c) return;
+	if (!c->games) { say("No games yet: put them in roms/" + c->id); return; }
+	if (c->id == "nds" || c->id == "3ds")
+	{
+		grid.home();
+		for (const aurora::Item& i : grid.items()) if (i.system == (c->id == "nds" ? "DS" : "3DS")) { grid.choose(i.key); break; }
+		at = Home;
+	}
+	else if (grid.openFolder(c->name)) at = Home;
 }
 
 void Shell::openSettings()
@@ -222,6 +262,9 @@ Do Shell::act(const aurora::Action& a)
 	if (a.type == aurora::Action::OpenFolder) { card.open(); at = Card; }
 	if (a.type != aurora::Action::Launch) return Do::Nothing;
 	if (a.key == "@settings") { openSettings(); return Do::Nothing; }
+	if (a.key == "@consoles") { openConsoles(); return Do::Nothing; }
+	if (a.key == "@files") { card.open(); at = Card; return Do::Nothing; }
+	if (a.key == "@power") { openPower(); return Do::Nothing; }
 	if (a.key == "@mail") { post.open(); at = Post; return Do::Nothing; }
 	if (a.key == "@buddies") { people.open(); at = People; return Do::Nothing; }
 	chosen = a.key;
@@ -241,7 +284,7 @@ Do Shell::change(const Change& c)
 	case Change::Sounds: sys.setSetting("sounds", aurora::SOUND_LEVELS[c.value].value); break;
 	case Change::Look:
 		sys.setSetting("aurora_look", aurora::LOOKS[c.value].value);
-		aurora::lookName() = aurora::LOOKS[c.value].value;
+		aurora::useLook(aurora::LOOKS[c.value].value);
 		break;
 	case Change::Wifi:
 	{
@@ -325,7 +368,16 @@ Do Shell::key(Key k)
 	notice.clear();
 	switch (at)
 	{
-	case Home: return act(grid.key(k));
+	case Home:
+	{
+		// B in a console's folder goes back to the page it was opened from
+		const std::string was = grid.folder();
+		const Do d = act(grid.key(k));
+		const Consoles::Entry* c = machines.chosen();
+		if (k == Key::B && !was.empty() && grid.folder().empty() && c && c->name == was) openConsoles();
+		return d;
+	}
+	case Systems: if (!machines.key(k)) at = Home; else if (machines.picked()) openConsole(); break;
 	case Settings: return change(prefs.key(k));
 	case Network: if (!net.key(k)) openSettings(); break;
 	case Devices: if (!blue.key(k)) openSettings(); break;
@@ -376,6 +428,7 @@ Do Shell::touchUp(float x, float y, double now)
 	case Card: card.tap(x, y); break;
 	case Post: post.tap(x, y); break;
 	case People: people.tap(x, y); break;
+	case Systems: if (!machines.tap(x, y)) at = Home; else if (machines.picked()) openConsole(); break;
 	case Power:
 		// a tap chooses a row, a tap on the chosen row does it
 		if (rowAt(x, y) == pick && rowAt(fingerX, fingerY) == pick) return choose(pick);
@@ -387,7 +440,7 @@ Do Shell::touchUp(float x, float y, double now)
 bool Shell::tick(double now)
 {
 	bool changed = false;
-	if (at == Home) { const bool was = grid.moving(); grid.tick(now); changed = was != grid.moving(); }
+	if (at == Home) { const bool was = grid.moving(); changed = grid.tick(now) || was != grid.moving(); }
 	if (at == Network) changed = net.tick(now);
 	if (at == Post && post.tick()) changed = true;
 	if (at == People && people.tick(now)) changed = true;
@@ -448,7 +501,9 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 	aurora::Status s = status;
 	s.notice = notice;
 	const Page shown = at == Power ? before : at;
-	if (shown == Home) { grid.drawTop(top, s); grid.drawBottom(bottom); }
+	if (shown != Home) grid.stale();
+	if (shown == Home) { showLast(); grid.drawTop(top, s); grid.drawBottom(bottom); }
+	if (shown == Systems) machines.draw(top, bottom, s);
 	if (shown == Settings) { prefs.drawTop(top, s); prefs.drawBottom(bottom); }
 	if (shown == Network) net.draw(top, bottom, s);
 	if (at != People) people.stale();
@@ -462,7 +517,7 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 	for (int i = 0; i < ROWS; i++)
 	{
 		const float y = ROW_Y + i * ROW_STEP;
-		p.box(ROW_X, y, ROW_W, ROW_H, 24, i == pick ? 0x44ffd86b : 0x1cffffff, i == pick ? 4 : 2, i == pick ? aurora::ACCENT : 0x26ffffff);
+		p.box(ROW_X, y, ROW_W, ROW_H, 24, i == pick ? aurora::PICK : aurora::CARD, i == pick ? 4 : 2, i == pick ? aurora::ACCENT : aurora::EDGE);
 		art->text(bottom, art->heavy, NAMES[i], aurora::W / 2, y + 18, 28, aurora::INK, 1);
 	}
 	art->text(bottom, art->bold, "A choose     B back", aurora::W / 2, aurora::H - 26, 15, aurora::SUB, 1);

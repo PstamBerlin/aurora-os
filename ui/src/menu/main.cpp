@@ -67,6 +67,16 @@ static aurora::Status status()
 		}
 		closedir(d);
 	}
+	// how good the Wi-Fi is, as one to three bars: "wlan0: 0000   54.  -56.  -256 ..."
+	std::ifstream air("/proc/net/wireless");
+	for (std::string l; std::getline(air, l);)
+	{
+		const size_t colon = l.find(':');
+		unsigned state = 0;
+		float link = 0, dbm = 0;
+		if (colon == std::string::npos || sscanf(l.c_str() + colon + 1, "%x %f %f", &state, &link, &dbm) != 3 || dbm >= 0) continue;
+		s.wifi = dbm >= -58 ? 3 : dbm >= -70 ? 2 : 1;
+	}
 	return s;
 }
 
@@ -223,7 +233,8 @@ int main()
 
 	startUp(screen, buttons, sound, top, bottom);
 
-	bool dirty = true, heard = false, confirmed = false, touching = false;
+	shell.animate(true);
+	bool dirty = true, heard = false, confirmed = false, touching = false, moving = false;
 	int held = -1, minute = -1;
 	double repeatAt = 0, rescanAt = seconds() + 5;
 	std::string seen = inputNodes();	// what buttons.open last found there
@@ -246,7 +257,7 @@ int main()
 		std::vector<pollfd> p;
 		p.push_back({ screen.fd(), POLLIN, 0 });
 		for (int f : buttons.fds()) p.push_back({ f, POLLIN, 0 });
-		if (poll(p.data(), p.size(), held >= 0 ? 30 : shell.lively() ? 40 : touching ? 100 : 500) < 0 && errno != EINTR) break;
+		if (poll(p.data(), p.size(), moving ? 8 : held >= 0 ? 30 : shell.lively() ? 40 : touching ? 100 : 500) < 0 && errno != EINTR) break;
 		const double now = seconds();
 		if (woke) { woke = 0; screen.restore(); dirty = true; }
 		if (p[0].revents & POLLIN) screen.events();
@@ -279,7 +290,9 @@ int main()
 		}
 		if (held >= 0 && now >= repeatAt) { shell.key((aurora::Key)held); repeatAt = now + .09; dirty = true; }
 		// a finger held still picks the tile up; the Wi-Fi page, updates and copies move on by themselves
-		if (shell.tick(now) || touching) dirty = true;
+		// (moving: the next picture is wanted as soon as this one is up)
+		moving = shell.tick(now);
+		if (moving || touching) dirty = true;
 		sound.music(shell.singing() ? wavs + "buddies.wav" : "");
 		// a pad or touchscreen that came late or went away: a Bluetooth controller connects long after the menu
 		// started, so the list of input devices is looked at every other second (not while a finger is down)

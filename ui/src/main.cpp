@@ -4705,7 +4705,7 @@ int main(int argc, char** argv)
 					else if (events.showing(at)) st.notice = events.title;
 					else if (gameEnd.showing(at)) st.notice = gameEnd.title;
 					else if (osdUntil > at) st.notice = osdLabel + " " + std::to_string(osdPercent) + "%";
-					if (front.settings) { front.prefs.drawTop(front.top, st); front.prefs.drawBottom(front.bottom); }
+					if (front.settings) { front.home.stale(); front.prefs.drawTop(front.top, st); front.prefs.drawBottom(front.bottom); }
 					else { front.home.drawTop(front.top, st); front.home.drawBottom(front.bottom); }
 				}
 				else

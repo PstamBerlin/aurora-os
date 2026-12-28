@@ -17,7 +17,7 @@ std::vector<aurora::Item> games(const std::vector<std::string>& folders, const S
 class Shell
 {
 public:
-	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People };
+	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People, Systems };
 	Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders);
 	~Shell();
 
@@ -42,6 +42,8 @@ public:
 	Buddies& buddies() { return people; }
 	bool singing() const { return at == People || (at == Power && before == People); }	// Aurora Buddies has music
 	bool lively() const { return at == People; }	// something moves by itself: draw often
+	void animate(bool on) { grid.animate(on); }	// the home screen hops and glides (off: all in its place at once)
+	Consoles& consoles() { return machines; }
 	aurora::Prefs& settings() { return prefs; }
 
 private:
@@ -54,6 +56,8 @@ private:
 	Bluetooth blue;
 	Mail post;
 	Buddies people;
+	Consoles machines;
+	std::string wasPlayed;	// the game played last, and what its tile says
 	std::unique_ptr<aurora::Art> art;
 	std::string order, notice, chosen;
 	Page at = Home, before = Home;
@@ -67,6 +71,9 @@ private:
 	Do choose(int row);
 	void openSettings();
 	void openPower();
+	void openConsoles();
+	void openConsole();
+	void showLast();
 	void useZone();
 };
 

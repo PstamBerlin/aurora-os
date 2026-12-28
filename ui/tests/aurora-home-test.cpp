@@ -7,11 +7,14 @@
 #include <vector>
 #include <cassert>
 #include <cstdio>
+#include <ctime>
 #include <dirent.h>
 #include <sys/stat.h>
 #include <algorithm>
+#include <set>
 #include "../src/aurora/home.h"
 #include "../src/aurora/prefs.h"
+#include "../src/aurora/draw.h"
 #define STB_IMAGE_IMPLEMENTATION
 #include "../third_party/stb_image.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
@@ -57,7 +60,7 @@ int main(int argc, char** argv)
 		// pick up, move, cancel: back where it was
 		h.key(Key::Y); h.key(Key::Left); h.key(Key::B); CHECK(h.items()[5].key == "nds/2" && !h.moving());
 		h.key(Key::R); CHECK(h.rows() == 4); h.key(Key::R); CHECK(h.rows() == 4);
-		h.key(Key::L); h.key(Key::L); h.key(Key::L); CHECK(h.rows() == 2);
+		h.key(Key::L); h.key(Key::L); h.key(Key::L); h.key(Key::L); CHECK(h.rows() == 1); h.key(Key::R); CHECK(h.rows() == 2);
 		CHECK(h.save(out + "order.txt"));
 		Home again(assets);
 		again.load(out + "order.txt");
@@ -75,14 +78,82 @@ int main(int argc, char** argv)
 		// touch: a tap chooses, a second starts; a hold picks up and drags; a swipe scrolls and starts nothing
 		Home h(assets);
 		h.setItems(fake(20));
-		float x1 = 15 + 122 + 61, y = 60;	// column 2, row 1 (three rows)
+		float x1, y, x2;
+		h.middle(3, x1, y); h.middle(6, x2, y);	// column 2 and 3, row 1 (three rows)
 		h.touchDown(x1, y, 0); Action a = h.touchUp(x1, y, .1); CHECK(a.type == Action::None && h.selected() == 3);
 		h.touchDown(x1, y, 1); a = h.touchUp(x1, y, 1.1); CHECK(a.type == Action::Launch && a.key == "nds/3");
 		h.touchDown(x1, y, 2); h.tick(2.6); CHECK(h.moving());
-		h.touchMove(x1 + 122, y, 2.7); a = h.touchUp(x1 + 122, y, 2.8);
+		h.touchMove(x2, y, 2.7); a = h.touchUp(x2, y, 2.8);
 		CHECK(a.type == Action::Changed && h.items()[6].key == "nds/3" && !h.moving());
 		h.touchDown(500, y, 4); h.touchMove(100, y, 4.1); a = h.touchUp(100, y, 4.2);
 		CHECK(a.type == Action::None && !h.moving());
+	}
+	{
+		// a tile put past the end leaves empty places before it, and they are saved; the others stay where they were
+		Home h(assets);
+		h.setItems(fake(4));	// (0 to 3, then the folder)
+		h.key(Key::Y); h.key(Key::Down); CHECK(h.items()[0].key == "nds/1" && h.items()[1].key == "nds/0" && h.items()[2].key == "nds/2");
+		h.key(Key::Right); h.key(Key::Right); CHECK(h.selected() == 7 && h.items().size() == 8 && h.items()[0].key.empty() && h.items()[1].key == "nds/1");
+		CHECK(h.key(Key::A).type == Action::Changed && h.save(out + "gaps.txt"));
+		Home again(assets);
+		again.load(out + "gaps.txt");
+		again.setItems(fake(4));
+		CHECK(again.items().size() == 8 && again.items()[0].key.empty() && again.items()[7].key == "nds/0" && again.items()[5].key.empty());
+		// an empty place can be chosen but nothing is started there
+		while (again.selected() != 0) again.key(again.selected() % 3 ? Key::Up : Key::Left);
+		CHECK(!again.chosen() && again.key(Key::A).type == Action::None);
+		again.key(Key::Y); CHECK(!again.moving());
+		// back to the front: the places at the end go
+		again.key(Key::Right); again.key(Key::Right); again.key(Key::Down);
+		again.key(Key::Y); again.key(Key::Left); again.key(Key::Left); again.key(Key::Up); again.key(Key::A);
+		CHECK(again.items().size() == 5 && again.items()[0].key == "nds/0");
+	}
+	{
+		// the game played last: a wide tile in front, the grid goes round it, in every size
+		Home h(assets);
+		h.setItems(fake(20));
+		h.setLast("nds/7", "2 h ago");
+		CHECK(h.selected() == -1 && h.chosen() && h.chosen()->key == "nds/7" && h.items().size() == 21);
+		CHECK(h.key(Key::A).key == "nds/7");
+		h.key(Key::Y); CHECK(!h.moving());
+		h.key(Key::Down); CHECK(h.selected() == 0); h.key(Key::Up); CHECK(h.selected() == -1);
+		for (int rows = 4; rows >= 1; rows--)
+		{
+			while (h.rows() < rows) h.key(Key::R);
+			while (h.rows() > rows) h.key(Key::L);
+			// every tile is reached by its own middle, and no two are in one place
+			std::set<std::pair<int, int>> places;
+			for (int i = -1; i < 21; i++)
+			{
+				float x, y;
+				h.choose(i < 0 ? "nds/0" : h.items()[i].key);
+				h.middle(i, x, y);
+				if (i < 0) continue;
+				CHECK(places.insert({(int)x, (int)y}).second || rows < 4);
+				h.touchDown(x, y, 10 + i); Action a = h.touchUp(x, y, 10.1 + i);
+				CHECK(h.selected() == i && a.type != Action::None);
+			}
+			while (h.selected() >= 0 && h.selected() >= rows) h.key(Key::Left);
+			h.key(Key::Left); while (h.selected() > 0) h.key(Key::Up); h.key(Key::Up); h.key(Key::Left);
+			CHECK(h.selected() <= 0);
+		}
+		h.setLast("", ""); CHECK(h.selected() >= 0);
+	}
+	{
+		// what moves comes to rest: nothing is drawn for ever, which would empty the battery
+		Home h(assets);
+		h.animate(true);
+		h.setItems(fake(20));
+		double now = 1;
+		auto rest = [&] { int n = 0; while (h.tick(now += .016) && n < 1000) n++; return n; };
+		rest();
+		h.key(Key::Right); CHECK(h.tick(now += .016)); int n = rest(); CHECK(n > 10 && n < 200);
+		h.key(Key::Y); h.key(Key::Right); h.key(Key::A); n = rest(); CHECK(n > 10 && n < 200);
+		CHECK(!h.tick(now += .5));
+		for (int i = 0; i < 30; i++) h.key(Key::Right);
+		rest();
+		float x, y;
+		h.middle(h.selected(), x, y); CHECK(x > 0 && x < 640 && y > 60 && y < 480);	// (in view)
 	}
 	{
 		// your own pictures: an icon cut square and shrunk, a picture for the top screen, broken ones ignored
@@ -229,6 +300,86 @@ int main(int argc, char** argv)
 	h.drawTop(top, s); h.drawBottom(bottom);
 	png(out + "top.png", top); png(out + "bottom.png", bottom);
 	h.key(Key::Y); h.drawBottom(bottom); png(out + "moving.png", bottom);
+	h.key(Key::B);
+	// every look and every size, on the RG DS Plus's panels and the RG DS's
+	if (items.size() > 3) h.setLast(items[2].key, "2 h ago");
+	h.setTools({{"@consoles", "consoles"}, {"@buddies", "buddies"}, {"@files", "files"}, {"@settings", "settings"}, {"@power", "power"}});
+	s.wifi = 3;
+	for (const Look& l : LOOK_COLORS)
+	{
+		useLook(l.value);
+		for (int rows = 1; rows <= 4; rows++)
+		{
+			while (h.rows() < rows) h.key(Key::R);
+			while (h.rows() > rows) h.key(Key::L);
+			h.drawTop(top, s); h.drawBottom(bottom);
+			const std::string name = out + "look" + (l.value[0] ? l.value : "-aurora") + "-" + std::to_string(rows);
+			png(name + "-top.png", top); png(name + "-bottom.png", bottom);
+			Canvas small(640, 480);
+			h.drawBottom(small);
+			if (rows == 3) { png(name + "-small.png", small); h.drawTop(small, s); png(name + "-small-top.png", small); }
+			for (const Canvas* c : {&top, &bottom}) for (uint32_t q : c->px) if (q >> 24 != 255) { CHECK(!"a hole in the picture"); break; }
+		}
+	}
+	// a top screen left as it was is the same as one drawn anew
+	{
+		h.animate(false);
+		h.tick(50);
+		Canvas anew(1024, 768);
+		h.drawTop(top, s); h.drawTop(top, s); h.drawTop(anew, s);
+		CHECK(top.px == anew.px);
+		std::fill(top.px.begin(), top.px.end(), 0xff000000u);
+		h.stale(); h.drawTop(top, s); CHECK(top.px == anew.px);
+		h.key(Key::Right); h.drawTop(top, s); CHECK(top.px != anew.px);
+	}
+	// the scenery in white on white is white everywhere: no colour runs over into the next one, at any size
+	useLook("");
+	for (int w : {1024, 640})
+	{
+		Art art(assets);
+		Canvas c(w, w * 3 / 4);
+		art.view.compose(c, 0xffffffff, 0xffffffff);
+		size_t bad = 0;
+		for (uint32_t q : c.px) bad += q != 0xffffffffu;
+		CHECK(!art.view.weights.empty() && bad == 0);
+		art.view.compose(c, 0xffd3eeff, 0xff86c5fb);
+		for (uint32_t q : c.px) if ((q & 255) < 0xfa) { CHECK(!"a wrong colour in the scenery"); break; }
+	}
+	// a box is what its rule says at every pixel, however it is filled
+	{
+		Canvas is(200, 150), should(200, 150);
+		std::fill(is.px.begin(), is.px.end(), 0xff102030u);
+		should.px = is.px;
+		struct { float x, y, w, h, r, b; uint32_t col; } const boxes[] = {{3.3f, 4.7f, 120.4f, 60.9f, 12, 3, 0xffabcdefu}, {40, 50, 90, 70, 45, 0, 0x80ff8000u}, {-9, -9, 30.5f, 200, 6, 1.5f, 0xff00ff00u}, {60.2f, 90.1f, 5, 4, 2, 1, 0xffffffffu}, {0, 0, 200, 150, 0, 0, 0x30ffffffu}};
+		for (auto& b : boxes)
+		{
+			Pen p(is); p.s = 1;
+			p.box(b.x, b.y, b.w, b.h, b.r, b.col, b.b, 0xffaa3366u);
+			const float r = std::min(b.r, std::min(b.w, b.h) / 2);
+			for (int y = 0; y < 150; y++)
+				for (int x = 0; x < 200; x++)
+				{
+					const float o = covered(x + .5f, y + .5f, b.x, b.y, b.w, b.h, r), in = b.b > 0 ? covered(x + .5f, y + .5f, b.x + b.b, b.y + b.b, b.w - 2 * b.b, b.h - 2 * b.b, std::max(0.f, r - b.b)) : o;
+					if (o <= 0) continue;
+					uint32_t& d = should.px[(size_t)y * 200 + x];
+					blend(d, b.col, in);
+					if (b.b > 0) blend(d, 0xffaa3366u, std::max(0.f, o - in));
+				}
+			CHECK(is.px == should.px);
+		}
+	}
+	// how long a picture takes here (the handheld is several times slower)
+	h.animate(true);
+	double now = 100;
+	int n = 0;
+	clock_t up = 0, low = 0;
+	for (int i = 0; i < 12; i++)
+	{
+		h.key(i < 6 ? Key::Right : Key::Left);
+		for (int f = 0; f < 20; f++, n++) { h.tick(now += .016); clock_t t = clock(); h.drawTop(top, s); up += clock() - t; t = clock(); h.drawBottom(bottom); low += clock() - t; }
+	}
+	printf("moving: %.2f ms a picture for the top screen, %.2f ms for the bottom one\n", up * 1000. / CLOCKS_PER_SEC / n, low * 1000. / CLOCKS_PER_SEC / n);
+	useLook("");
 	printf(fails ? "aurora-home-test: %d failed\n" : "aurora-home-test: all checks passed\n", fails);
 	return fails != 0;
 }

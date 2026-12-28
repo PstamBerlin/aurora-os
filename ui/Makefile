@@ -23,7 +23,7 @@ SRC += src/achievements.cpp src/settings_achievements.cpp
 SRC += src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
 # (Aurora OS's own menu, aurora-menu: its own program, with the home screen's drawing)
 AMENU_SRC = src/menu/main.cpp src/menu/screen.cpp src/menu/buttons.cpp src/menu/shell.cpp src/menu/system.cpp src/menu/wifi.cpp \
-	src/menu/files.cpp src/menu/mail.cpp src/menu/buddies.cpp src/buddies/buddy.cpp src/buddies/face.cpp src/buddies/res.cpp src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
+	src/menu/files.cpp src/menu/consoles.cpp src/menu/mail.cpp src/menu/buddies.cpp src/buddies/buddy.cpp src/buddies/face.cpp src/buddies/res.cpp src/aurora/home.cpp src/aurora/gameicon.cpp src/aurora/prefs.cpp
 PKGS = freetype2 libdrm zlib
 # zstd, when it is there: the icon of a .zcci game (src/aurora/gameicon.cpp); without it such a game has none
 ZSTD := $(shell $(PKG_CONFIG) --exists libzstd 2>/dev/null && echo 1)
@@ -157,7 +157,7 @@ tests/buddy-test: tests/buddy-test.cpp src/buddies/buddy.cpp src/buddies/buddy.h
 tests/faces-test: tests/faces-test.cpp $(addprefix $(OBJ_DIR)/,src/buddies/res.o src/buddies/face.o src/buddies/buddy.o)
 	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ $^ $(UI_LIBS)
 
-tests/aurora-menu-test: tests/aurora-menu-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/menu/system.o src/menu/wifi.o src/menu/files.o src/menu/mail.o src/menu/buddies.o src/buddies/buddy.o src/buddies/face.o src/buddies/res.o src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/menu/shell.h src/menu/pages.h src/menu/buddies.h src/menu/system.h
+tests/aurora-menu-test: tests/aurora-menu-test.cpp $(addprefix $(OBJ_DIR)/,src/menu/shell.o src/menu/system.o src/menu/wifi.o src/menu/files.o src/menu/consoles.o src/menu/mail.o src/menu/buddies.o src/buddies/buddy.o src/buddies/face.o src/buddies/res.o src/aurora/home.o src/aurora/gameicon.o src/aurora/prefs.o) src/menu/shell.h src/menu/pages.h src/menu/buddies.h src/menu/system.h src/aurora/draw.h src/aurora/look.h src/aurora/sprite.h
 	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/aurora-menu-test.cpp $(filter %.o,$^) $(UI_LIBS)
 
 # the Pokémon companion's decoder on data made from the documented layouts (tests/run.sh runs it)

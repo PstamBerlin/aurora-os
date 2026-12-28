@@ -1,9 +1,11 @@
-// Aurora OS's menu: the Wi-Fi page (the networks around, and a keyboard for the password) and Files (the card: open,
-// copy, move, delete). Each draws its two screens and takes the buttons and the touch, in 640x480 units.
+// Aurora OS's menu: the Wi-Fi page (the networks around, and a keyboard for the password), Files (the card: open,
+// copy, move, delete) and the page of consoles. Each draws its two screens and takes the buttons and the touch, in 640x480 units.
 #pragma once
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
+#include "../aurora/sprite.h"
 #include "system.h"
 
 namespace menu {
@@ -129,6 +131,32 @@ private:
 	std::vector<std::vector<std::string>> keys() const;
 	void keyBox(int r, int c, float& x, float& y, float& w, float& h) const;
 	void wrap(aurora::Canvas& c);
+};
+
+// Every console this system can play, with how many games it has; the chosen one's folder is opened on the home screen
+class Consoles
+{
+public:
+	struct Entry { std::string id, name; int games; };
+	Consoles(const std::string& assets);
+	~Consoles();
+	void open(std::vector<Entry> all);	// those with games first; the one chosen before stays chosen
+	bool key(aurora::Key k);		// false: B, the page is left
+	bool tap(float x, float y);		// false: the home button
+	bool picked();				// true once, when chosen() is to be opened
+	const Entry* chosen() const { return list.empty() ? nullptr : &list[sel]; }
+	const std::vector<Entry>& all() const { return list; }
+	void draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Status& s);
+
+private:
+	std::string assets, look;
+	std::unique_ptr<aurora::Art> art;
+	std::vector<Entry> list;
+	std::map<std::string, aurora::Sprite> tiles;	// made when first seen
+	int sel = 0, row = 0, wide = 0;			// row: the first in view
+	bool go = false;
+	aurora::Picture picture(const std::string& id) const;
+	void show();
 };
 
 class Files

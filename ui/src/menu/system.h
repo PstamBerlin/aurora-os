@@ -85,6 +85,7 @@ public:
 	std::vector<Console> consoles() const;	// those this image can start, from systems.conf
 	long played(const std::string& game) const;	// seconds
 	void addPlayed(const std::string& game, long seconds) const;
+	std::string lastPlayed(long& when) const;	// the game started last ("" for none yet), and when: seconds since 1970
 
 private:
 	void bananad(const std::string& key, const std::string& value) const;

@@ -23,7 +23,7 @@ struct Choice { const char* name; const char* value; };
 const Choice ZONES[] = {{"UTC", "UTC0"}, {"Berlin", "CET-1CEST,M3.5.0,M10.5.0/3"}, {"London", "GMT0BST,M3.5.0/1,M10.5.0"},
 	{"New York", "EST5EDT,M3.2.0,M11.1.0"}, {"Los Angeles", "PST8PDT,M3.2.0,M11.1.0"}, {"Shanghai", "CST-8"}, {"Tokyo", "JST-9"}};
 const Choice SOUND_LEVELS[] = {{"On", "on"}, {"Quiet", "quiet"}, {"Off", "off"}};
-const Choice LOOKS[] = {{"Aurora", ""}, {"Frost", "-frost"}};
+const Choice LOOKS[] = {{"Aurora", ""}, {"Cozy", "-cozy"}, {"Night", "-night"}, {"Clear", "-clear"}};
 template <int N> int choiceOf(const Choice (&all)[N], const std::string& value)
 {
 	for (int i = 0; i < N; i++) if (value == all[i].value) return i;

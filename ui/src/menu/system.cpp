@@ -4,6 +4,7 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
 #include <cstring>
 #include <csignal>
 #include <dirent.h>
@@ -563,6 +564,15 @@ void System::addPlayed(const std::string& game, long seconds) const
 	std::string out;
 	for (auto& kv : all) out += std::to_string(kv.second) + "\t" + kv.first + "\n";
 	writeWhole(card() + "/aurora-played.txt", out);
+	writeWhole(card() + "/aurora-last.txt", std::to_string((long)time(nullptr)) + "\t" + game + "\n");
+}
+
+std::string System::lastPlayed(long& when) const
+{
+	const std::string line = firstLine(card() + "/aurora-last.txt");
+	const size_t tab = line.find('\t');
+	when = atol(line.c_str());
+	return tab == std::string::npos ? "" : line.substr(tab + 1);
 }
 
 }

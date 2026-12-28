@@ -1,4 +1,5 @@
 #include "home.h"
+#include <cctype>
 #include <cstdio>
 #include <fstream>
 #include "draw.h"
@@ -30,22 +31,6 @@ Picture fit(const Picture& p, int w, int h)
 			out.px[(size_t)y * out.w + x] = a ? (uint32_t)(a / n) << 24 | (uint32_t)(r / a) << 16 | (uint32_t)(g / a) << 8 | (uint32_t)(b / a) : 0;
 		}
 	return out;
-}
-
-}
-
-namespace {
-
-// Settings' sign: three sliders
-void sliders(Pen& p, float x, float y, float size)
-{
-	const float at[3] = {.62f, .35f, .52f};
-	for (int i = 0; i < 3; i++)
-	{
-		float ly = y + size * (.3f + .2f * i);
-		p.box(x + size * .2f, ly - size * .025f, size * .6f, size * .05f, size * .025f, INK);
-		p.box(x + size * at[i] - size * .07f, ly - size * .07f, size * .14f, size * .14f, size * .07f, ACCENT);
-	}
 }
 
 }
@@ -84,20 +69,34 @@ Home::Home(const std::string& assets) : art(new Art(assets)) {}
 
 Home::~Home() = default;
 
-static const int ROWS_SHOWN = 6;	// what fits on the card; more folders scroll
+namespace {
+
+const int ROWS_SHOWN = 6;	// what fits on the card; more folders scroll
 
 // the first row in view, keeping the chosen one on the card
-static int firstRow(int chosen) { return std::max(0, chosen - ROWS_SHOWN + 1); }
+int firstRow(int chosen) { return std::max(0, chosen - ROWS_SHOWN + 1); }
 
-static bool isFolder(const std::string& key) { return key.rfind("dir:", 0) == 0; }
+bool isFolder(const std::string& key) { return key.rfind("dir:", 0) == 0; }
 
-static Item folderTile(const std::string& name)
+const char* const GAP = "-";	// an empty place, in the saved layout
+
+Item folderTile(const std::string& name)
 {
 	Item it;
 	it.key = "dir:" + name;
 	it.title = name;
 	it.folder = true;
 	return it;
+}
+
+const float BAR = 58;		// the small buttons' height
+const float HOME_W = 98, SIZE_X = 536, TOOL_W = 67;
+
+// for 1 to 4 rows: a tile, between two under and beside each other, the room above and below, the left edge, and how
+// many columns are whole
+struct Grid { float size, under, above, below, beside, left; int whole; };
+const Grid GRID[5] = {{}, {196, 26, 118, 20, 26, 32, 2}, {140, 24, 82, 16, 28, 32, 3}, {118, 20, 0, 4, 34, 32, 4}, {86, 16, 0, 4, 15, 24.5f, 6}};
+
 }
 
 const std::vector<Item>& Home::contents(const std::string& name) const
@@ -108,22 +107,40 @@ const std::vector<Item>& Home::contents(const std::string& name) const
 	return it == dirs.end() ? none : it->second;
 }
 
+const Item* Home::chosen() const
+{
+	if (sel < 0) return wide() ? &last : nullptr;
+	return sel < (int)list.size() && !list[sel].key.empty() ? &list[sel] : nullptr;
+}
+
 std::vector<std::string> Home::layout() const
 {
 	std::vector<std::string> out;
+	auto folder = [&](const std::string& name)
+	{
+		out.push_back("dir:" + name);
+		for (auto& g : contents(name)) out.push_back("\t" + (g.key.empty() ? std::string(GAP) : g.key));
+	};
 	for (auto& i : inside.empty() ? list : outer)
 	{
-		out.push_back(i.key);
-		if (isFolder(i.key))
-			for (auto& g : contents(i.key.substr(4))) out.push_back("\t" + g.key);
+		if (isFolder(i.key)) folder(i.key.substr(4));
+		else out.push_back(i.key.empty() ? GAP : i.key);
 	}
+	for (auto& name : away) if (!contents(name).empty()) folder(name);
 	return out;
 }
 
+// no empty places after the last tile
+void Home::trim() { while (!list.empty() && list.back().key.empty()) list.pop_back(); }
+
 void Home::setItems(std::vector<Item> items)
 {
-	const std::string was = sel < (int)list.size() ? list[sel].key : "", open = inside;
+	const Item* now = chosen();
+	const bool wasWide = sel < 0;
+	const std::string was = now ? now->key : "", open = inside;
 	if (!list.empty()) saved = layout();
+	away.clear();
+	for (auto& i : items) if (i.away) away.insert(i.group);
 	std::vector<Item> root;
 	std::map<std::string, std::vector<Item>> in;
 	std::string dir;
@@ -132,52 +149,100 @@ void Home::setItems(std::vector<Item> items)
 		if (isFolder(line))
 		{
 			dir = line.substr(4);
-			if (!in.count(dir)) { in[dir]; root.push_back(folderTile(dir)); }
+			if (!in.count(dir)) { in[dir]; if (!away.count(dir)) root.push_back(folderTile(dir)); }
 			continue;
 		}
 		const bool child = !line.empty() && line[0] == '\t';
 		if (!child) dir.clear();
 		const std::string k = child ? line.substr(1) : line;
+		std::vector<Item>& to = child && !dir.empty() ? in[dir] : root;
+		if (k == GAP) { to.push_back(Item()); continue; }
 		for (auto& i : items)
 			if (!i.key.empty() && i.key == k)
 			{
-				(child && !dir.empty() ? in[dir] : root).push_back(std::move(i));
+				to.push_back(std::move(i));
 				i.key.clear();
 				break;
 			}
 	}
+	auto tidy = [](std::vector<Item>& v) { while (!v.empty() && v.back().key.empty()) v.pop_back(); };
+	tidy(root);
+	for (auto& d : in) tidy(d.second);
 	// new ones: on the home screen, or into the folder they name (another console's games)
 	for (auto& i : items)
 	{
 		if (i.key.empty()) continue;
 		if (i.group.empty()) { root.push_back(std::move(i)); continue; }
-		if (!in.count(i.group)) { in[i.group]; root.push_back(folderTile(i.group)); }
+		if (!in.count(i.group)) { in[i.group]; if (!i.away) root.push_back(folderTile(i.group)); }
 		in[i.group].push_back(std::move(i));
 	}
 	// a folder whose games are all gone goes too
 	for (size_t i = root.size(); i-- > 0;)
-		if (isFolder(root[i].key) && in[root[i].title].empty()) { in.erase(root[i].title); root.erase(root.begin() + i); }
+		if (isFolder(root[i].key) && in[root[i].title].empty()) root.erase(root.begin() + i);
+	for (auto d = in.begin(); d != in.end();) d = d->second.empty() ? in.erase(d) : std::next(d);
 	list = std::move(root);
 	dirs = std::move(in);
 	outer.clear();
 	inside.clear();
 	carry = down = false;
 	ask = hover = -1;
-	scroll = 0;
+	tiles.clear();
+	glide.clear();
+	modelFor.clear();
+	skyFor.clear();
+	if (!last.key.empty()) setLast(last.key, lastWhen);
+	const int keep = rootSel;
 	if (!open.empty() && dirs.count(open)) enter(open);
-	sel = 0;
-	for (size_t i = 0; i < list.size(); i++) if (list[i].key == was) sel = (int)i;
+	rootSel = keep;
+	sel = wasWide && wide() ? -1 : 0;
+	if (!wasWide) for (size_t i = 0; i < list.size(); i++) if (!was.empty() && list[i].key == was) sel = (int)i;
 	show(sel);
+	scroll = goal;
 }
+
+void Home::setLast(const std::string& key, const std::string& when)
+{
+	const bool had = wide(), first = last.key.empty() && sel == 0;
+	Item found;
+	auto look = [&](const std::vector<Item>& v) { for (auto& i : v) if (!key.empty() && i.key == key) found = i; };
+	look(list);
+	look(outer);
+	for (auto& d : dirs) look(d.second);
+	last = std::move(found);
+	lastWhen = when;
+	tiles.erase("@wide");
+	if (!wide() && had && sel < 0) sel = 0;
+	if (first && wide()) sel = -1;	// (it is in front: where you start)
+}
+
+void Home::setTools(const std::vector<std::pair<std::string, std::string>>& t) { tools = t; lowFor.clear(); }
 
 void Home::enter(const std::string& name)
 {
+	rootSel = sel;
 	outer = std::move(list);
 	list = std::move(dirs[name]);
 	dirs.erase(name);
 	inside = name;
-	sel = 0;
-	scroll = 0;
+	glide.clear();
+	select(0);
+	scroll = goal = 0;
+}
+
+bool Home::openFolder(const std::string& name)
+{
+	if (name == inside) return true;
+	leave();
+	if (!dirs.count(name)) return false;
+	enter(name);
+	return true;
+}
+
+bool Home::choose(const std::string& key)
+{
+	for (size_t i = 0; i < list.size(); i++)
+		if (list[i].key == key) { select((int)i); return true; }
+	return false;
 }
 
 void Home::leave()
@@ -185,31 +250,34 @@ void Home::leave()
 	if (inside.empty()) return;
 	const std::string name = inside;
 	inside.clear();
+	trim();
 	const bool empty = list.empty();
 	if (!empty) dirs[name] = std::move(list);
 	list = std::move(outer);
 	outer.clear();
-	sel = 0;
+	glide.clear();
+	int to = rootSel;
 	for (size_t i = 0; i < list.size(); i++)
 		if (list[i].key == "dir:" + name)
 		{
-			sel = (int)i;
-			if (empty) list.erase(list.begin() + i);
+			to = (int)i;
+			if (empty) { list.erase(list.begin() + i); trim(); }
 			break;
 		}
-	sel = std::max(0, std::min(sel, (int)list.size() - 1));
-	scroll = 0;
-	show(sel);
+	select(std::max(wide() ? -1 : 0, std::min(to, (int)list.size() - 1)));
+	scroll = goal;
 }
 
 // the card that puts the chosen game somewhere else
 void Home::offer()
 {
-	if (list.empty() || list[sel].system.empty()) return;	// games only
+	if (sel < 0 || !chosen() || list[sel].system.empty()) return;	// games only
 	choices.clear();
 	if (!inside.empty()) choices.push_back("");
 	for (auto& i : inside.empty() ? list : outer)
 		if (isFolder(i.key) && i.title != inside) choices.push_back(i.title);
+	const std::string& own = list[sel].group;
+	if (away.count(own) && own != inside) choices.push_back(own);	// (back to its console)
 	if (inside.empty()) choices.push_back("+");
 	ask = 0;
 }
@@ -232,12 +300,14 @@ Action Home::putInto(std::string where)
 		// the new folder's tile takes the game's place
 		if (fresh) list.insert(list.begin() + sel, folderTile(where));
 		dirs[where].push_back(std::move(game));
+		tiles.erase("dir:" + where);
 	}
 	carry = false;
 	hover = ask = -1;
-	sel = std::max(0, std::min(sel, (int)list.size() - 1));
+	glide.clear();
+	trim();
 	if (list.empty()) leave();
-	else { scroll = std::min(scroll, maxScroll()); show(sel); }
+	else select(std::max(0, std::min(sel, (int)list.size() - 1)));
 	return {Action::Changed, ""};
 }
 
@@ -248,7 +318,7 @@ void Home::load(const std::string& file)
 	saved.clear();
 	while (std::getline(f, line))
 	{
-		if (line.rfind("rows=", 0) == 0) nrows = std::max(2, std::min(4, atoi(line.c_str() + 5)));
+		if (line.rfind("rows=", 0) == 0) nrows = std::max(1, std::min(4, atoi(line.c_str() + 5)));
 		else if (!line.empty()) saved.push_back(line);
 	}
 }
@@ -267,59 +337,147 @@ bool Home::save(const std::string& file) const
 	return std::rename(tmp.c_str(), file.c_str()) == 0;
 }
 
-// the grid: columns filled downwards, scrolling sideways
-float Home::cell() const { return nrows == 2 ? 164.f : nrows == 3 ? 122.f : 94.f; }
-float Home::top() const { return (H - 48 - nrows * cell()) / 2 + 4; }
-float Home::maxScroll() const { int cols = ((int)list.size() + nrows - 1) / nrows; return std::max(0.f, cols * cell() + 30 - W); }
-void Home::tileAt(int i, float& x, float& y) const
+// The grid. A slot is a place in it, counted down each column; the wide tile has the first slot of two columns, and
+// the tiles go round it.
+float Home::across() const { return GRID[nrows].size + GRID[nrows].beside; }
+float Home::down_() const { return GRID[nrows].size + GRID[nrows].under; }
+float Home::top() const
 {
-	x = 15 + (i / nrows) * cell() - scroll;
-	y = top() + (i % nrows) * cell();
+	const Grid& g = GRID[nrows];
+	return BAR + g.above + (H - BAR - g.above - g.below - nrows * down_() + g.under) / 2;
 }
-
+int Home::slotOf(int i) const
+{
+	if (!wide()) return i;
+	if (i < 0) return 0;
+	const int second = nrows == 1 ? 1 : nrows;
+	return i + 1 >= second ? i + 2 : i + 1;
+}
+int Home::indexAt(int slot) const
+{
+	if (!wide()) return slot;
+	const int second = nrows == 1 ? 1 : nrows;
+	return slot == 0 || slot == second ? -1 : slot > second ? slot - 2 : slot - 1;
+}
+int Home::columns() const
+{
+	int used = list.empty() ? 0 : slotOf((int)list.size() - 1) / nrows + 1;
+	if (wide()) used = std::max(used, 2);
+	return std::max(used + (carry ? 1 : 0), GRID[nrows].whole);
+}
+float Home::maxScroll() const { return (columns() - GRID[nrows].whole) * across(); }
+void Home::place(int slot, float& x, float& y) const
+{
+	x = GRID[nrows].left + (slot / nrows) * across() - scroll;
+	y = top() + (slot % nrows) * down_();
+}
+void Home::middle(int i, float& x, float& y) const
+{
+	place(slotOf(i), x, y);
+	x += (i < 0 ? across() + GRID[nrows].size : GRID[nrows].size) / 2;
+	y += GRID[nrows].size / 2;
+}
 int Home::hit(float x, float y) const
 {
-	for (int i = 0; i < (int)list.size(); i++)
-	{
-		float tx, ty;
-		tileAt(i, tx, ty);
-		if (x >= tx && x < tx + cell() && y >= ty && y < ty + cell()) return i;
-	}
-	return -1;
+	const Grid& g = GRID[nrows];
+	const float u = x + scroll - g.left + g.beside / 2, v = y - top() + g.under / 2;
+	if (y < BAR || u < 0 || v < 0 || v >= nrows * down_()) return -1;
+	return (int)(u / across()) * nrows + std::min(nrows - 1, (int)(v / down_()));
+}
+// 0 the home button, 1 and 2 bigger and smaller, 10 and up the others; -1 none
+int Home::toolAt(float x, float y) const
+{
+	if (y >= BAR) return -1;
+	if (x < HOME_W) return 0;
+	if (x >= SIZE_X) return x < (SIZE_X + W) / 2 ? 1 : 2;
+	const float left = (HOME_W + SIZE_X - TOOL_W * tools.size()) / 2;
+	const int i = x < left ? -1 : (int)((x - left) / TOOL_W);
+	return inside.empty() && i >= 0 && i < (int)tools.size() ? 10 + i : -1;
 }
 
 void Home::show(int i)
 {
-	float left = 15 + (i / nrows) * cell();
-	if (left - scroll < 15) scroll = left - 15;
-	if (left + cell() - scroll > W - 15) scroll = left + cell() - W + 15;
-	scroll = std::max(0.f, std::min(scroll, maxScroll()));
+	const int col = slotOf(i) / nrows, whole = GRID[nrows].whole;
+	if (col * across() < goal) goal = col * across();
+	if ((col - whole + 1) * across() > goal) goal = (col - whole + 1) * across();
+	goal = std::max(0.f, std::min(goal, maxScroll()));
+	if (!live) scroll = goal;
 }
 
+void Home::select(int i)
+{
+	if (i != sel) hopFor = 0;
+	sel = i;
+	show(i);
+}
+
+// the tile in hand changes places with what is at i: the rest of the grid stays as you made it
 void Home::moveTo(int i)
 {
-	i = std::max(0, std::min(i, (int)list.size() - 1));
-	if (i == sel) return;
-	Item it = std::move(list[sel]);
-	list.erase(list.begin() + sel);
-	list.insert(list.begin() + i, std::move(it));
+	if (i < 0 || i == sel) return;
+	if (i >= (int)list.size()) list.resize(i + 1);
+	auto swap = [&](int a, int b)
+	{
+		if (a == b) return;
+		float ax, ay, bx, by;
+		place(slotOf(a), ax, ay);
+		place(slotOf(b), bx, by);
+		std::swap(list[a], list[b]);
+		if (!live) return;
+		for (int k : {a, b})
+			if (k != sel && !list[k].key.empty())
+			{
+				auto& g = glide[list[k].key];
+				g.first += k == a ? bx - ax : ax - bx;
+				g.second += k == a ? by - ay : ay - by;
+			}
+	};
+	swap(from, sel);
+	swap(from, i);
 	sel = i;
+	trim();
+	if (sel >= (int)list.size()) list.resize(sel + 1);
+}
+
+Action Home::drop()
+{
+	carry = false;
+	hover = -1;
+	trim();
+	hopFor = 0;
+	show(sel);
+	return {Action::Changed, ""};
 }
 
 Action Home::open()
 {
-	if (list.empty()) return {};
-	if (isFolder(list[sel].key))
+	const Item* it = chosen();
+	if (!it) return {};
+	if (isFolder(it->key))
 	{
-		enter(list[sel].title);
+		enter(it->title);
 		return {};
 	}
-	return {list[sel].folder ? Action::OpenFolder : Action::Launch, list[sel].key};
+	return {it->folder ? Action::OpenFolder : Action::Launch, it->key};
+}
+
+Action Home::size(int by)
+{
+	const int n = std::max(1, std::min(4, nrows + by));
+	if (n == nrows || carry) return {};
+	nrows = n;
+	tiles.clear();
+	glide.clear();
+	goal = 0;
+	hopFor = 0;
+	show(sel);
+	scroll = goal;
+	return {Action::Changed, ""};
 }
 
 Action Home::key(Key k)
 {
-	if (list.empty()) return {};
+	if (list.empty() && !wide()) return {};
 	if (ask >= 0)
 	{
 		// round the ends: up from the first row is the new folder
@@ -329,35 +487,39 @@ Action Home::key(Key k)
 		else if (k == Key::B || k == Key::X) ask = -1;
 		return {};
 	}
-	if (k == Key::X) { carry = false; offer(); return {}; }
-	if (k == Key::L || k == Key::R)
+	if (k == Key::X)
 	{
-		int n = std::max(2, std::min(4, nrows + (k == Key::L ? -1 : 1)));
-		if (n == nrows) return {};
-		nrows = n;
-		scroll = std::min(scroll, maxScroll());
-		show(sel);
-		return {Action::Changed, ""};
+		if (carry) drop();
+		offer();
+		return ask < 0 ? Action() : Action{Action::Changed, ""};
 	}
-	int step = k == Key::Up ? -1 : k == Key::Down ? 1 : k == Key::Left ? -nrows : k == Key::Right ? nrows : 0;
-	if (step)
+	if (k == Key::L || k == Key::R) return size(k == Key::L ? -1 : 1);
+	if (k == Key::Up || k == Key::Down || k == Key::Left || k == Key::Right)
 	{
+		const int slot = slotOf(sel), row = slot % nrows, n = (int)list.size();
+		int col = slot / nrows;
 		// up and down stay in their column
-		if ((k == Key::Up && sel % nrows == 0) || (k == Key::Down && sel % nrows == nrows - 1)) return {};
-		int to = sel + step, n = (int)list.size();
-		if (to >= n && k == Key::Right && sel / nrows < (n - 1) / nrows) to = n - 1;
-		if (to < 0 || to >= n) return {};
-		if (carry) moveTo(to); else sel = to;
-		show(sel);
+		if ((k == Key::Up && row == 0) || (k == Key::Down && row == nrows - 1)) return {};
+		if (k == Key::Right && sel < 0) col = 1;	// (the wide tile is two columns)
+		const int to = (col + (k == Key::Left ? -1 : k == Key::Right ? 1 : 0)) * nrows + row + (k == Key::Up ? -1 : k == Key::Down ? 1 : 0);
+		if (to < 0 || (k == Key::Left && col == 0)) return {};
+		int i = indexAt(to);
+		if (carry) { if (i >= 0 && to / nrows < columns()) { moveTo(i); show(sel); } return {}; }
+		if (i >= n)
+		{
+			if (k != Key::Right || n == 0 || col >= slotOf(n - 1) / nrows) return {};
+			i = n - 1;
+		}
+		select(i);
 		return {};
 	}
 	if (carry)
 	{
-		if (k == Key::B) { moveTo(from); carry = false; show(sel); return {}; }
-		if (k == Key::A || k == Key::Y) { carry = false; return {Action::Changed, ""}; }
+		if (k == Key::B) { moveTo(from); carry = false; trim(); show(sel); return {}; }
+		if (k == Key::A || k == Key::Y) return drop();
 		return {};
 	}
-	if (k == Key::Y) { carry = true; from = sel; return {}; }
+	if (k == Key::Y) { if (sel >= 0 && chosen()) { carry = true; from = sel; hopFor = 0; } return {}; }
 	if (k == Key::A) return open();
 	if (k == Key::B) leave();
 	return {};
@@ -366,14 +528,44 @@ Action Home::key(Key k)
 Action Home::touchDown(float x, float y, double now)
 {
 	down = true; dragged = false; hover = -1;
-	downX = lastX = fingerX = x; downY = fingerY = y; downAt = now;
-	downTile = ask >= 0 ? -1 : hit(x, y);
+	downX = lastX = fingerX = x; downY = fingerY = y; downAt = lastAt = now;
+	speed = 0;
+	downSlot = ask >= 0 ? -1 : hit(x, y);
+	downTool = ask >= 0 ? -1 : toolAt(x, y);
+	goal = scroll;
 	return {};
 }
 
-void Home::tick(double now)
+bool Home::tick(double now)
 {
-	if (down && !dragged && !carry && ask < 0 && downTile >= 0 && now - downAt >= .45) { sel = downTile; from = sel; carry = true; }
+	const float dt = clock < 0 ? 0 : (float)std::min(.05, std::max(0., now - clock));
+	clock = now;
+	bool more = false;
+	if (down && !dragged && !carry && ask < 0 && downSlot >= 0 && now - downAt >= .45)
+	{
+		const int i = indexAt(downSlot);
+		if (i >= 0 && i < (int)list.size() && !list[i].key.empty()) { select(i); from = sel; carry = true; hopFor = 0; more = true; }
+	}
+	if (!live) { scroll = goal; glide.clear(); hopFor = openFor = 9; return more; }
+	if (std::fabs(goal - scroll) > .4f) { scroll += (goal - scroll) * (1 - std::exp(-dt * 14)); more = true; }
+	else if (scroll != goal) { scroll = goal; more = true; }
+	for (auto g = glide.begin(); g != glide.end();)
+	{
+		const float k = std::exp(-dt * 15);
+		g->second.first *= k; g->second.second *= k;
+		more = true;
+		if (std::fabs(g->second.first) + std::fabs(g->second.second) < .6f) g = glide.erase(g); else ++g;
+	}
+	// (one picture more after the end, with everything at rest; the bubble fades at 1.6 to 1.8 s)
+	if (hopFor < 9)
+	{
+		const bool bubble = nrows > 2 && ask < 0;
+		if (hopFor < .75f || (bubble && hopFor > 1.5f && hopFor < 1.95f)) more = true;
+		hopFor += dt;
+		if (hopFor > 2) hopFor = 9;
+	}
+	if (openFor < 9) { more = true; openFor += dt; if (openFor > .95f) openFor = 9; }
+	return more;
 }
 
 Action Home::touchMove(float x, float y, double now)
@@ -391,15 +583,20 @@ Action Home::touchMove(float x, float y, double now)
 	if (carry)
 	{
 		// near an edge the grid slides on, and the tile goes where the finger is
-		if (x < 40) scroll = std::max(0.f, scroll - 12);
-		if (x > W - 40) scroll = std::min(maxScroll(), scroll + 12);
-		int to = hit(x, y);
+		if (x < 40) goal = std::max(0.f, goal - 12);
+		if (x > W - 40) goal = std::min(maxScroll(), goal + 12);
+		if (!live) scroll = goal;
+		const int slot = hit(x, y), to = slot < 0 || slot / nrows >= columns() ? -1 : indexAt(slot);
 		// a game held over a folder goes into it when let go, the folder stays where it is
-		hover = to >= 0 && isFolder(list[to].key) && !list[sel].system.empty() ? to : -1;
+		hover = to >= 0 && to < (int)list.size() && to != sel && isFolder(list[to].key) && !list[sel].system.empty() ? to : -1;
 		if (to >= 0 && hover < 0) moveTo(to);
 	}
-	else if (dragged) scroll = std::max(0.f, std::min(maxScroll(), scroll - (x - lastX)));
-	lastX = x;
+	else if (dragged && downTool < 0)
+	{
+		scroll = goal = std::max(0.f, std::min(maxScroll(), scroll - (x - lastX)));
+		if (now > lastAt) speed = speed * .6f + (lastX - x) / (float)(now - lastAt) * .4f;
+	}
+	lastX = x; lastAt = now;
 	return {};
 }
 
@@ -421,168 +618,547 @@ Action Home::touchUp(float x, float y, double now)
 	if (carry)
 	{
 		if (hover >= 0) return putInto(list[hover].title);
-		carry = false;
-		return {Action::Changed, ""};
+		return drop();
 	}
-	if (!inside.empty() && !dragged && x < 110 && y > H - 40) { leave(); return {}; }
-	int i = hit(x, y);
-	if (dragged || i < 0 || i != downTile) return {};
+	if (downTool >= 0)
+	{
+		const int t = downTool;
+		downTool = -1;
+		if (toolAt(x, y) != t) return {};
+		if (t == 1 || t == 2) return size(t == 1 ? -1 : 1);
+		if (t >= 10) return {Action::Launch, tools[t - 10].first};
+		if (!inside.empty()) leave();
+		else select(wide() ? -1 : 0);
+		return {};
+	}
+	if (dragged)
+	{
+		// let go: it runs on a little and comes to rest on a whole column
+		if (now - lastAt > .1) speed = 0;
+		goal = std::max(0.f, std::min(maxScroll(), std::round((scroll + std::max(-900.f, std::min(900.f, speed * .3f))) / across()) * across()));
+		if (!live) scroll = goal;
+		return {};
+	}
+	const int slot = hit(x, y);
+	if (slot < 0 || slot != downSlot) return {};
+	const int i = indexAt(slot);
+	if (i >= (int)list.size() || (i >= 0 && list[i].key.empty())) return {};
 	// the first tap chooses, the next one starts it
-	if (i != sel) { sel = i; show(sel); return {}; }
+	if (i != sel) { select(i); return {}; }
 	return open();
+}
+
+// ---- drawing ----
+
+int tileRoom(float s) { return (int)(13 * s); }
+
+// The tile the lab page has: a soft pale body with light on its upper edge and a shadow under it, the picture on a
+// second, stronger plate.
+Sprite makeTile(const Sprite& inner, uint32_t a, uint32_t b, int w, int h, float s)
+{
+	const int m = tileRoom(s);
+	Sprite out(w + 2 * m, h + 2 * m);
+	const uint32_t f = mix(0xffffffff, b, .46f), light = mix(0xffffffff, f, .78f);
+	const float r = .24f * std::min(w, h), edge = .085f * std::min(w, h), ir = .18f * .83f * std::min(w, h), iw = w - 2 * edge, ih = h - 2 * edge;
+	const float fall = 10 * s, low = 4 * s;
+	const bool dark = lookName() == "-night" || lookName() == "-cozy";
+	for (int y = 0; y < out.h; y++)
+	{
+		const float v = y - m + .5f;
+		const uint32_t body = mix(light, f, std::min(1.f, std::max(0.f, v / h))), plate = mix(a, b, std::min(1.f, std::max(0.f, (v - edge) / ih)));
+		for (int x = 0; x < out.w; x++)
+		{
+			const float u = x - m + .5f;
+			const float d = outside(u, v, 0, 0, (float)w, (float)h, r), on = std::min(1.f, std::max(0.f, .5f - d));
+			uint32_t q = 0;
+			if (on < 1)
+			{
+				const float far = std::max(0.f, 1 - std::max(0.f, outside(u, v - low, 0, 0, (float)w, (float)h, r) + fall * .3f) / fall);
+				q = solid(dark ? 0x50000000 : 0x342a1c66, far * far);
+			}
+			if (on > 0)
+			{
+				uint32_t col = body;
+				if (d > -3 * s)
+				{
+					// (the light and the shade along the two edges)
+					const float up = covered(u, v - 2 * s, 0, 0, (float)w, (float)h, r), dn = covered(u, v + 3 * s, 0, 0, (float)w, (float)h, r);
+					if (v < h / 2.f) col = mix(col, 0xffffffff, .85f * (1 - up));
+					else col = mix(col, 0xff2a1c66, .1f * (1 - dn));
+				}
+				q = over(q, solid(col, on));
+				const float in = covered(u, v, edge, edge, iw, ih, ir);
+				if (in > 0) q = over(q, solid(plate, in));
+			}
+			out.px[(size_t)y * out.w + x] = q;
+		}
+	}
+	put(out, inner, (out.w - inner.w) / 2, (out.h - inner.h) / 2);
+	return out;
+}
+
+// round the chosen tile: light blue to violet
+Sprite makeRing(int w, int h, float s)
+{
+	const float away_ = 8 * s, thick = 5 * s;
+	Sprite out(w + 2 * (int)away_, h + 2 * (int)away_);
+	const float r = .27f * std::min(out.w, out.h);
+	for (int y = 0; y < out.h; y++)
+		for (int x = 0; x < out.w; x++)
+		{
+			const float d = outside(x + .5f, y + .5f, 0, 0, (float)out.w, (float)out.h, r);
+			const float on = std::min(1.f, std::max(0.f, .5f - d)) - std::min(1.f, std::max(0.f, .5f - d - thick));
+			if (on <= 0) continue;
+			const float t = std::min(1.f, std::max(0.f, (x * .87f / out.w + y * .5f / out.h) / 1.37f));
+			out.px[(size_t)y * out.w + x] = solid(t < .6f ? mix(0xff35c3ff, 0xff7a57e0, t / .6f) : mix(0xff7a57e0, 0xffb277ff, (t - .6f) / .4f), on);
+		}
+	return out;
+}
+
+// the colour a picture has most of, made into a light and a strong one; a grey one gets a colour by its name
+void colorsOf(const Picture& p, const std::string& name, uint32_t& a, uint32_t& b)
+{
+	double x = 0, y = 0, sum = 0;
+	for (size_t i = 0; i < p.px.size(); i += 1 + p.px.size() / 4000)
+	{
+		const uint32_t q = p.px[i];
+		if (q >> 24 < 128) continue;
+		const float r = (q >> 16 & 255) / 255.f, g = (q >> 8 & 255) / 255.f, l = (q & 255) / 255.f;
+		x += r - (g + l) / 2; y += (g - l) * .866f;	// (the colour circle; greys are in its middle)
+		sum += 1;
+	}
+	float turn;
+	if (sum > 0 && std::sqrt(x * x + y * y) / sum > .05) turn = (float)(std::atan2(y, x) / 6.2831853);
+	else
+	{
+		unsigned n = 5381;
+		for (unsigned char ch : name) n = n * 33 + ch;
+		const float some[] = {.57f, .72f, .11f, .47f, .03f, .33f, .92f, .63f};
+		turn = some[n % 8];
+	}
+	turn -= std::floor(turn);
+	auto of = [&](float sat, float light)
+	{
+		auto one = [&](float t)
+		{
+			t -= std::floor(t);
+			const float k = t < 1 / 6.f ? 6 * t : t < .5f ? 1 : t < 2 / 3.f ? (2 / 3.f - t) * 6 : 0;
+			return (uint32_t)((light + sat * (1 - std::fabs(2 * light - 1)) * (k - .5f)) * 255 + .5f);
+		};
+		return 0xff000000u | one(turn + 1 / 3.f) << 16 | one(turn) << 8 | one(turn - 1 / 3.f);
+	};
+	a = of(.9f, .92f);
+	b = of(.8f, .74f);
+}
+
+const Picture& Home::picture(const std::string& name)
+{
+	auto it = pics.find(name);
+	if (it == pics.end()) it = pics.emplace(name, image(art->dir + "/home/" + name + ".png")).first;
+	return it->second;
+}
+
+// the model (home/<this>.png) of what has no picture of its own, "" for a game
+std::string Home::modelOf(const Item& it) const
+{
+	if (it.key == "dir:Apps") return "apps";
+	if (isFolder(it.key) || it.key == "@more") return "folder";
+	return it.key.size() > 1 && it.key[0] == '@' ? it.key.substr(1) : "";
+}
+
+void Home::colors(const Item& it, uint32_t& a, uint32_t& b)
+{
+	struct Two { const char* model; uint32_t a, b; };
+	static const Two OURS[] = {{"files", 0xffe3ecff, 0xff9dbbfa}, {"settings", 0xffffeac9, 0xffffc56f}, {"mail", 0xffffdfe6, 0xffff9fb4},
+		{"buddies", 0xffd3eeff, 0xff86c5fb}, {"consoles", 0xfffff0c9, 0xffffcf70}, {"apps", 0xffd6f8f1, 0xff7edac9}, {"folder", 0xffefeaff, 0xffb9a9f7}};
+	const std::string m = modelOf(it);
+	for (const Two& o : OURS) if (m == o.model) { a = o.a; b = o.b; return; }
+	colorsOf(it.icon, it.key, a, b);
+}
+
+const Sprite& Home::tile(const Item& it, float s)
+{
+	auto have = tiles.find(it.key);
+	if (have != tiles.end()) return have->second;
+	const int px = (int)(GRID[nrows].size * s + .5f), m = tileRoom(s);
+	const std::string model = modelOf(it);
+	if (model == "files")	// a sticker, with no tile under it
+	{
+		Sprite out(px + 2 * m, px + 2 * m);
+		put(out, resized(picture("files-tile"), px, px), m, m);
+		return tiles[it.key] = std::move(out);
+	}
+	uint32_t a, b;
+	colors(it, a, b);
+	const int in = (int)(px * .83f);
+	Sprite inner(in, in);
+	if (isFolder(it.key))
+	{
+		const std::vector<Item>& g = contents(it.title);
+		const int gap = in / 12, k = (in - 3 * gap) / 2;
+		int n = 0;
+		for (auto& i : g)
+		{
+			if (n == 4) break;
+			if (i.key.empty()) continue;
+			uint32_t ga, gb;
+			colors(i, ga, gb);
+			Sprite one = i.icon.empty() ? Sprite(k, k) : resized(i.icon, k, k);
+			if (i.icon.empty()) std::fill(one.px.begin(), one.px.end(), gb);
+			roundOff(one, k * .2f);
+			put(inner, one, gap + n % 2 * (k + gap), gap + n / 2 * (k + gap));
+			n++;
+		}
+	}
+	else if (!it.icon.empty()) inner = resized(it.icon, in, in);
+	else if (!model.empty()) inner = resized(picture(model), in, in);
+	else inner = art->words(art->heavy, it.title.substr(0, it.title.empty() ? 0 : 1 + ((it.title[0] & 0xc0) == 0xc0)), GRID[nrows].size * .42f, s, 0xff3a2f66, 200);
+	if (!it.icon.empty()) roundOff(inner, in * .18f);
+	return tiles[it.key] = makeTile(inner, a, b, px, px, s);
+}
+
+// the game played last: a piece of its scenery, its picture and its name
+Sprite Home::wideTile(float s)
+{
+	const Grid& g = GRID[nrows];
+	const int h = (int)(g.size * s + .5f), w = (int)((g.size + across()) * s + .5f), edge = (int)(.085f * h), iw = w - 2 * edge, ih = h - 2 * edge;
+	uint32_t a, b;
+	colors(last, a, b);
+	Canvas piece(iw, ih);
+	{
+		Canvas all(iw * 3 / 2, iw * 3 / 2 * 3 / 4);
+		const std::string look = lookName();
+		// (always by day: the tile is light in every look)
+		if (last.backdrop.empty()) { if (look == "-cozy") Scenery::stretch(all, art->view.cozy); else art->view.compose(all, a, b, 1, false); }
+		else Scenery::stretch(all, last.backdrop);
+		const int x0 = (all.w - iw) / 2, y0 = std::min(all.h - ih, (int)(all.h * (last.backdrop.empty() ? .54f : .25f)));
+		for (int y = 0; y < ih; y++)
+			for (int x = 0; x < iw; x++)
+			{
+				const float dark = std::max(0.f, (y - ih * .45f) / (ih * .55f));
+				piece.px[(size_t)y * iw + x] = mix(all.px[(size_t)(y0 + y) * all.w + x0 + x], 0xff17123a, dark * .62f);
+			}
+	}
+	const float u = h / 118.f / s;	// (the words as big as the tile)
+	Item shown = last;
+	const int k = (int)(ih * (last.icon.empty() ? .8f : .6f));
+	Sprite face = last.icon.empty() ? resized(picture(modelOf(last).empty() ? "card" : modelOf(last)), k, k) : resized(last.icon, k, k);
+	if (!last.icon.empty()) roundOff(face, k * .2f);
+	blit(piece, face, iw - k - (int)(ih * .13f), (int)(ih * .16f));
+	Pen p(piece);
+	const float s2 = piece.w / W;	// (Pen and text think the canvas is 640 wide)
+	art->text(piece, art->heavy, last.title, 12 * u * s / s2, ih / s2 - 30 * u * s / s2, 19 * u * s / s2, 0xffffffff, 0, (iw - 24 * u * s) / s2);
+	if (!lastWhen.empty())
+	{
+		const float size = 14 * u * s / s2, wide_ = art->width(art->heavy, lastWhen, (int)(size * s2 + .5f)) / s2;
+		p.box(10 * u * s / s2, 9 * u * s / s2, wide_ + 18 * u * s / s2, 21 * u * s / s2, 11 * u * s / s2, 0xe8ffffff);
+		art->text(piece, art->heavy, lastWhen, 19 * u * s / s2, 10.5f * u * s / s2, size, 0xff3b3478);
+	}
+	Sprite inner(iw, ih);
+	inner.px = piece.px;
+	roundOff(inner, .15f * h);
+	return makeTile(inner, a, b, w, h, s);
+}
+
+// what floats on the top screen: our model, or a game card with the game's picture as its label
+Sprite Home::toy(const Item& it, int size)
+{
+	const std::string m = modelOf(it);
+	if (!m.empty() && !picture(m).empty()) return resized(picture(m), size, size);
+	Sprite card = resized(picture("card"), size, size);
+	uint32_t a, b;
+	colors(it, a, b);
+	const uint32_t tint = mix(b, 0xffffffff, .12f);
+	const float k = size / 512.f;
+	for (int y = 0; y < size; y++)
+		for (int x = 0; x < size; x++)
+		{
+			uint32_t& q = card.px[(size_t)y * size + x];
+			if (!(q >> 24) || (y > 412 * k && y < 462 * k && (q & 255) + 40 < (q >> 16 & 255))) continue;	// (the gold stays gold)
+			auto one = [&](int sh) { return ((q >> sh & 255) * (tint >> sh & 255) / 255) << sh; };
+			q = (q & 0xff000000u) | one(16) | one(8) | one(0);
+		}
+	const int lx = (int)(90 * k), ly = (int)(53 * k), lw = (int)(332 * k), lh = (int)(331 * k);
+	Sprite label = it.icon.empty() ? Sprite(lw, lh) : resized(it.icon, lw, lh);
+	if (it.icon.empty())
+	{
+		for (int y = 0; y < lh; y++) std::fill(&label.px[(size_t)y * lw], &label.px[(size_t)y * lw] + lw, mix(a, 0xffffffff, .4f * y / lh));
+		const float k2 = size / 290.f * .9f, wide_ = art->width(art->heavy, it.system, (int)(46 * k2 + .5f)) / k2;
+		const Sprite t = art->words(art->heavy, it.system, std::min(46.f, std::max(18.f, 46 * 165 / std::max(1.f, wide_))), k2, 0xff3a2f66, 175);
+		put(label, t, (lw - t.w) / 2, (lh - t.h) / 2);
+	}
+	roundOff(label, 38 * k);
+	put(card, label, lx, ly);
+	return card;
+}
+
+namespace {
+
+std::string note(const Item& it, int games)
+{
+	if (it.key == "@settings") return "Sound, Wi-Fi and looks";
+	if (it.key == "@files") return "Everything on your card";
+	if (it.key == "@buddies") return "Make people for your games";
+	if (it.key == "@consoles") return "Every console and its games";
+	if (it.key == "@mail") return "Your letters";
+	if (it.key == "@more") return "Other games, apps and settings";
+	if (isFolder(it.key)) return std::to_string(games) + (games == 1 ? " game" : " games");
+	if (it.seconds >= 3600) return std::to_string(it.seconds / 3600) + " h " + std::to_string(it.seconds / 60 % 60) + " min";
+	if (it.seconds >= 60) return std::to_string(it.seconds / 60) + " min";
+	return it.system.empty() ? "" : "New";
+}
+
+// a round button's sign and what it does; the x it starts at comes back
+float hint(Art& art, Canvas& c, float right, const char* button, const char* what, uint32_t col)
+{
+	Pen p(c);
+	const float s = c.w / W, w = art.width(art.bold, what, (int)(20 * s + .5f)) / s;
+	art.text(c, art.bold, what, right, 440, 20, INK, 2);
+	const float x = right - w - 8 - 28;
+	p.box(x, 440, 28, 28, 14, col);
+	art.text(c, art.heavy, button, x + 14, 443, 17, 0xffffffff, 1);
+	return x - 16;
+}
+
 }
 
 void Home::drawTop(Canvas& c, const Status& s)
 {
-	Pen p(c);
-	const Item* mine = !list.empty() && !list[sel].backdrop.empty() ? &list[sel] : nullptr;
-	art->background(c, mine ? mine->backdrop : art->topBg);
-	// darkened above and below, so the words can be read on any picture
-	if (mine)
-		for (int y = 0; y < c.h; y++)
-		{
-			float v = y * H / c.h, dark = v < 70 ? 1 - v / 70 : v > 250 ? std::min(1.f, (v - 250) / 90) : 0;
-			if (dark > 0)
-				for (int x = 0; x < c.w; x++) blend(c.px[(size_t)y * c.w + x], 0xc00b0818, dark);
-		}
-	art->text(c, art->bold, s.date, 22, 14, 20, SUB);
-	art->text(c, art->heavy, s.clock, W / 2, 12, 24, INK, 1);
-	if (s.battery >= 0) art->text(c, art->bold, (s.charging ? "+ " : "") + std::to_string(s.battery) + "%", W - 22, 14, 20, SUB, 2);
-	auto banner = [&]
+	const float k = c.w / W;
+	const Item* it = chosen();
+	uint32_t a = 0xffdfe4ff, b = 0xffa9b4f0;
+	if (it) colors(*it, a, b);
+	const std::string want = std::to_string(c.w) + lookName() + "|" + (it ? it->key : "-") + "|" + std::to_string(it ? it->seconds : 0) + "|" + s.date + s.clock + std::to_string(s.battery) +
+		(s.charging ? "+" : "") + std::to_string(s.wifi) + (carry ? "c" : "") + (ask >= 0 ? "a" : "") + inside;
+	if (want != skyFor || !sky)
 	{
-		if (s.notice.empty()) return;
-		p.box(40, 420, W - 80, 44, 16, 0xf0f3efff);
-		art->text(c, art->heavy, s.notice, W / 2, 428, 20, 0xff120c28, 1, W - 120);
-	};
-	banner();
-	if (list.empty())
+		skyFor = want;
+		if (!sky || sky->w != c.w || sky->h != c.h) sky.reset(new Canvas(c.w, c.h));
+		if (it && !it->backdrop.empty())
+		{
+			Scenery::stretch(*sky, it->backdrop);
+			// the paper's colour above and below, so the words can be read on any picture
+			for (int y = 0; y < sky->h; y++)
+			{
+				const float v = y / k, o = v < 90 ? 1 - v / 90 : v > 300 ? std::min(1.f, (v - 300) / 110) : 0;
+				if (o > 0) for (int x = 0; x < sky->w; x++) blend(sky->px[(size_t)y * sky->w + x], PAPER, o * .92f);
+			}
+		}
+		else
+		{
+			art->view.compose(*sky, a, b);
+			// the soft shadow on the ground
+			if (it)
+				for (int y = (int)(322 * k); y < (int)(358 * k); y++)
+					for (int x = (int)(180 * k); x < (int)(460 * k); x++)
+					{
+						const float u = (x / k - 320) / 140, v = (y / k - 340) / 17, o = 1 - std::sqrt(u * u + v * v);
+						if (o > 0) blend(sky->px[(size_t)y * sky->w + x], 0xff1d1147, o * .34f);
+					}
+		}
+		art->status(*sky, s);
+		float right = W - 18;
+		if (ask >= 0) { right = hint(*art, *sky, right, "A", "Choose", 0xffe2455b); right = hint(*art, *sky, right, "B", "Back", 0xffd99a00); }
+		else if (carry) { right = hint(*art, *sky, right, "A", "Drop", 0xffe2455b); right = hint(*art, *sky, right, "B", "Cancel", 0xffd99a00); }
+		else if (it)
+		{
+			right = hint(*art, *sky, right, "A", "Open", 0xffe2455b);
+			if (sel >= 0) right = hint(*art, *sky, right, "Y", "Move", 0xff18a184);
+			if (sel >= 0 && !it->system.empty()) right = hint(*art, *sky, right, "X", "Folder", 0xff3f7fe8);
+		}
+		if (it)
+		{
+			const std::string line = note(*it, isFolder(it->key) ? count(it->title) : 0);
+			const bool game = !it->system.empty() && it->key[0] != '@';
+			Pen p(*sky);
+			float x = 20;
+			if (game)	// a small clock
+			{
+				p.box(20, 441, 25, 25, 12.5f, PAPER, 3, 0xffff5f6d);
+				p.box(31, 446, 3, 9, 1.5f, 0xffff5f6d);
+				p.box(31, 452, 8, 3, 1.5f, 0xffff5f6d);
+				x = 54;
+			}
+			art->text(*sky, art->bold, line, x, 441, 20, game ? INK : SUB, 0, right - x);
+		}
+	}
+	// at rest and already on this canvas: nothing to do (it is copied out as it is)
+	const std::string all = std::to_string((size_t)&c) + s.notice + "|" + want;
+	if (all == topFor && openFor >= 9 && !before) return;
+	topFor = openFor >= 9 ? all : "";
+	c.px = sky->px;
+	const int size = (int)(286 * k);
+	const std::string wants = it && it->backdrop.empty() ? it->key + lookName() + std::to_string(size) : "";
+	if (wants != modelFor)
+	{
+		before = std::move(model);
+		model.reset(wants.empty() ? nullptr : new Sprite(toy(*it, size)));
+		modelFor = wants;
+		openFor = live ? 0 : 9;
+	}
+	if (before && openFor < .2f)	// the one before goes off to the left
+	{
+		const float q = 1 - openFor * 5;
+		blit(c, *before, (W / 2 - (1 - q) * 170) * k, 202 * k, q, q);
+	}
+	else before.reset();
+	if (model)
+	{
+		if (openFor >= .8f) blit(c, *model, (int)(W / 2 * k) - model->w / 2, (int)(202 * k) - model->h / 2);
+		else blit(c, *model, W / 2 * k, 202 * k, spring(openFor * 1.25f), spring(openFor * 1.25f));
+	}
+	const std::string name = it ? it->title + lookName() + std::to_string(c.w) : "";
+	if (name != titleFor || (it && !title))
+	{
+		titleFor = name;
+		title.reset(it ? new Sprite(art->words(art->heavy, it->title, 38, k, INK, W - 60)) : nullptr);
+	}
+	if (title)
+	{
+		const float t = spring(openFor / .55f);
+		if (openFor >= .55f) blit(c, *title, (int)(W / 2 * k) - title->w / 2, (int)(396 * k) - title->h / 2);
+		else blit(c, *title, W / 2 * k, 396 * k, .6f + .4f * t, .4f + .6f * t);
+	}
+	if (list.empty() && !wide())
 	{
 		art->text(c, art->heavy, "No games yet", W / 2, 200, 34, INK, 1);
 		art->text(c, art->bold, "Put .nds and 3DS files in the roms folder", W / 2, 252, 20, SUB, 1);
-		return;
 	}
-	const Item& it = list[sel];
-	const float size = 192, x = (W - size) / 2, y = 80;
-	if (mine) {}	// your picture has the screen to itself
-	else if (it.key == "@settings")
-	{
-		p.box(x, y, size, size, 36, 0x22ffffff);
-		sliders(p, x, y, size);
-	}
-	else if (isFolder(it.key))
-	{
-		p.box(x, y, size, size, 36, 0x22ffffff);
-		const std::vector<Item>& g = contents(it.title);
-		for (int i = 0; i < 4 && i < (int)g.size(); i++)
-		{
-			const float mx = x + 18 + (i % 2) * 82, my = y + 18 + (i / 2) * 82;
-			if (!g[i].icon.empty()) p.picture(g[i].icon, mx, my, 74, 14);
-			else p.box(mx, my, 74, 74, 14, 0x40ffffff);
-		}
-	}
-	else if (it.folder)
-	{
-		p.box(x, y, size, size, 36, 0x22ffffff);
-		p.box(x + 40, y + 58, 52, 30, 8, INK);
-		p.box(x + 40, y + 70, 112, 68, 10, INK);
-	}
-	else if (!it.icon.empty()) p.picture(it.icon, x, y, size, 36);
-	else
-	{
-		p.box(x, y, size, size, 36, 0x30ffffff);
-		art->text(c, art->heavy, it.system, W / 2, y + 66, 46, INK, 1, size - 20);
-	}
-	art->text(c, art->heavy, it.title, W / 2, 300, 36, INK, 1, W - 60);
-	if (it.key == "@settings") { art->text(c, art->bold, "Brightness, sound, Wi-Fi and more", W / 2, 360, 20, SUB, 1); return; }
-	if (isFolder(it.key))
-	{
-		const size_t n = contents(it.title).size();
-		art->text(c, art->bold, std::to_string(n) + (n == 1 ? " game" : " games"), W / 2, 360, 20, SUB, 1);
-		return;
-	}
-	if (it.folder && it.key != "@files") { art->text(c, art->bold, "Other games, apps and settings", W / 2, 360, 20, SUB, 1); return; }
-	if (it.key == "@files") { art->text(c, art->bold, "Copy, move and delete what is on your card", W / 2, 360, 20, SUB, 1); return; }
-	std::string played = "not played yet";
-	if (it.seconds >= 3600) played = "played " + std::to_string(it.seconds / 3600) + " h " + std::to_string(it.seconds / 60 % 60) + " min";
-	else if (it.seconds >= 60) played = "played " + std::to_string(it.seconds / 60) + " min";
-	art->text(c, art->bold, it.system + "   " + played, W / 2, 360, 20, SUB, 1);
+	if (s.notice.empty()) return;
+	Pen p(c);
+	p.box(40, 424, W - 80, 46, 18, CARD, 2, ACCENT);
+	art->text(c, art->heavy, s.notice, W / 2, 434, 20, INK, 1, W - 120);
+}
+
+// the chosen one's name over it: always there with big tiles, for a moment with small ones
+void Home::bubble(Canvas& c)
+{
+	const bool small = nrows > 2;
+	const Item* it = chosen();
+	if (!it || carry || down || (small && (!live || hopFor > 1.9f))) return;
+	const float o = small ? std::min(1.f, (1.9f - hopFor) / .25f) : 1, k = c.w / W;
+	const float size = small ? 21 : 25, w = small ? art->width(art->heavy, it->title, (int)(size * k + .5f)) / k + 40 : 500;
+	float x, y;
+	middle(sel, x, y);
+	const float half = GRID[nrows].size / 2, tw = std::min(w, 420.f), box = small ? tw : w, h = small ? 46 : nrows == 1 ? 88 : 60;
+	const float left = small ? std::max(10.f, std::min(W - 10 - box, x - box / 2)) : (W - box) / 2;
+	const bool under = small && slotOf(sel) % nrows == 0;
+	const float at = small ? (under ? y + half + 20 : y - half - 20 - h) : nrows == 1 ? 74 : 70;
+	Pen p(c);
+	const float tail = std::max(left + 24, std::min(left + box - 24, x));
+	// (the little tail: rows that get shorter)
+	for (int i = 0; i < 11; i++) p.box(tail - 11 + i, under ? at - i - 1 : at + h - 1 + i, 22 - 2 * i, 1.6f, 0, faded(CARD, o));
+	p.box(left, at + 2, box, h, 22, faded(EDGE, o));
+	p.box(left, at, box, h, 22, faded(CARD, o), 1.5f, faded(EDGE, o));
+	art->text(c, art->heavy, it->title, left + box / 2, at + (small ? 9 : nrows == 1 ? 14 : 14), size, faded(INK, o), 1, box - 30);
+	if (nrows == 1) art->text(c, art->bold, note(*it, isFolder(it->key) ? count(it->title) : 0), W / 2, at + 50, 18, SUB, 1, box - 30);
 }
 
 void Home::drawBottom(Canvas& c)
 {
+	const float s = c.w / W;
+	const Grid& g = GRID[nrows];
 	Pen p(c);
-	art->background(c, art->bottomBg);
-	float size = cell() - 14, r = size * .18f;
-	auto tile = [&](int i, float x, float y, bool chosen)
+	if (tilesFor != lookName() + std::to_string(c.w)) { tiles.clear(); tilesFor = lookName() + std::to_string(c.w); }
+	const std::string want = tilesFor + std::to_string(nrows) + "|" + inside;
+	art->view.read(c.w, c.h);
+	if (want != lowFor || !low)
 	{
-		const Item& it = list[i];
-		p.box(x, y, size, size, r, chosen ? 0x44ffd86b : 0x1cffffff, chosen ? 4 : 2, chosen ? ACCENT : 0x26ffffff);
-		float in = size * .09f, a = size - 2 * in;
-		if (it.key == "@settings") sliders(p, x, y, size);
-		else if (isFolder(it.key))
+		// the paper and the small buttons
+		lowFor = want;
+		if (!low || low->w != c.w || low->h != c.h) low.reset(new Canvas(c.w, c.h));
+		art->background(*low, art->bottomBg);
+		Pen q(*low);
+		q.box(-30, -30, HOME_W + 30, BAR + 24, 26, TAB);
+		q.box(SIZE_X, -30, W - SIZE_X + 30, BAR + 24, 26, TAB);
+		auto sign = [&](const std::string& name, float x, float y, float size, float o)
 		{
-			const std::vector<Item>& g = contents(it.title);
-			const float m = size * .36f;
-			for (int k = 0; k < 4 && k < (int)g.size(); k++)
+			const int n = (int)(size * s + .5f);
+			blit(*low, resized(picture("tool-" + name), n, n), (int)((x - size / 2) * s), (int)((y - size / 2) * s), o);
+		};
+		sign("home", HOME_W / 2, 26, 48, 1);
+		sign("bigger", (SIZE_X + (SIZE_X + W) / 2) / 2 + 2, 26, 36, nrows == 1 ? .3f : 1);
+		sign("smaller", (W + (SIZE_X + W) / 2) / 2 - 2, 26, 36, nrows == 4 ? .3f : 1);
+		const float left = (HOME_W + SIZE_X - TOOL_W * tools.size()) / 2;
+		if (!inside.empty()) art->text(*low, art->heavy, inside, (HOME_W + SIZE_X) / 2, 13, 23, INK, 1, SIZE_X - HOME_W - 30);
+		else for (size_t i = 0; i < tools.size(); i++) sign(tools[i].second, left + TOOL_W * (i + .5f), 28, 50, 1);
+	}
+	c.px = low->px;
+	if (downTool >= 0 && down)
+		p.box(downTool == 0 ? 8 : downTool == 1 ? SIZE_X + 4 : downTool == 2 ? (SIZE_X + W) / 2 + 2 : (HOME_W + SIZE_X - TOOL_W * tools.size()) / 2 + TOOL_W * (downTool - 10) + 6, 3,
+			downTool == 0 ? HOME_W - 16 : downTool < 3 ? 46 : TOOL_W - 12, 48, 16, faded(ACCENT, .2f));
+	const int m = tileRoom(s);
+	const float px = (float)(int)(g.size * s + .5f);
+	const int cols = columns() + 1, first = (int)(scroll / across());
+	for (int col = std::max(0, first - 1); col < std::max(cols, first + g.whole + 2); col++)
+		for (int row = 0; row < nrows; row++)
+		{
+			const int slot = col * nrows + row, i = indexAt(slot);
+			float x, y;
+			place(slot, x, y);
+			if (x > W || x + 2 * across() < 0) continue;
+			if (i < 0)
 			{
-				const float mx = x + size * .11f + (k % 2) * (m + size * .06f), my = y + size * .11f + (k / 2) * (m + size * .06f);
-				if (!g[k].icon.empty()) p.picture(g[k].icon, mx, my, m, m * .18f);
-				else p.box(mx, my, m, m, m * .18f, 0x40ffffff);
+				if (slot) continue;
+				auto have = tiles.find("@wide");
+				if (have == tiles.end()) have = tiles.emplace("@wide", wideTile(s)).first;
+				const Sprite& t = have->second;
+				const float hop = sel < 0 && hopFor < .6f ? .94f + .06f * spring(hopFor / .6f) : down && !dragged && indexAt(std::max(0, downSlot)) < 0 && downSlot >= 0 ? .97f : 1;
+				if (hop == 1) blit(c, t, (int)(x * s) - m, (int)(y * s) - m);
+				else blit(c, t, (int)(x * s) - m + t.w / 2.f, (int)(y * s) - m + t.h / 2.f, hop, hop);
+				continue;
 			}
+			const bool there = i < (int)list.size() && !list[i].key.empty();
+			if (!there || (carry && i == sel)) {
+				auto slot_ = tiles.find("@slot");
+				if (slot_ == tiles.end())
+				{
+					Sprite e((int)px, (int)px);
+					std::fill(e.px.begin(), e.px.end(), SLOT);
+					roundOff(e, px * .24f);
+					slot_ = tiles.emplace("@slot", std::move(e)).first;
+				}
+				blit(c, slot_->second, (int)(x * s), (int)(y * s));
+				if (!there || carry) continue;
+			}
+			auto off = glide.find(list[i].key);
+			if (off != glide.end()) { x += off->second.first; y += off->second.second; }
+			const Sprite& t = tile(list[i], s);
+			float sx = 1, sy = 1;
+			if (i == sel && hopFor < .6f) sx = sy = .86f + .14f * spring(hopFor / .6f);
+			if (carry && i == hover) sx = sy = 1.12f;
+			if (down && !dragged && !carry && slot == downSlot) { sx = 1.04f; sy = .92f; }
+			if (sx == 1 && sy == 1) blit(c, t, (int)(x * s) - m, (int)(y * s) - m);
+			else blit(c, t, (int)(x * s) - m + t.w / 2.f, (int)(y * s) - m + t.h / 2.f, sx, sy);
 		}
-		else if (it.folder)
-		{
-			p.box(x + size * .2f, y + size * .3f, size * .27f, size * .16f, 4, INK);
-			p.box(x + size * .2f, y + size * .37f, size * .6f, size * .34f, 5, INK);
-		}
-		else if (!it.icon.empty()) p.picture(it.icon, x + in, y + in, a, r * .7f);
-		else
-		{
-			p.box(x + in, y + in, a, a, r * .7f, 0x30ffffff);
-			art->text(c, art->heavy, it.title.substr(0, it.title.empty() ? 0 : 1 + ((it.title[0] & 0xc0) == 0xc0)), x + size / 2, y + size * .22f, size * .4f, INK, 1);
-		}
-	};
-	for (int i = 0; i < (int)list.size(); i++)
+	// the ring, and the tile in hand: under the finger, or lifted a little with the buttons
 	{
 		float x, y;
-		tileAt(i, x, y);
-		if (x + cell() < 0 || x > W) continue;
-		if (carry && i == sel) { p.box(x + 7, y + 7, size, size, r, 0x14ffffff, 2, 0x66ffd86b); continue; }
-		tile(i, x + 7, y + 7, i == sel || (carry && i == hover));
+		place(slotOf(sel), x, y);
+		const int w = sel < 0 ? (int)((g.size + across()) * s + .5f) : (int)px;
+		const std::string name = sel < 0 ? "@ringwide" : "@ring";
+		auto ring = tiles.find(name);
+		if (ring == tiles.end()) ring = tiles.emplace(name, makeRing(w, (int)px, s)).first;
+		if (sel >= -(int)wide() && (chosen() || carry)) blit(c, ring->second, (int)(x * s) - (ring->second.w - w) / 2, (int)(y * s) - (ring->second.h - (int)px) / 2);
+		if (carry && sel >= 0 && sel < (int)list.size() && !list[sel].key.empty())
+		{
+			const Sprite& t = tile(list[sel], s);
+			const float up = 1 + .1f * spring(hopFor / .5f);
+			if (down) blit(c, t, fingerX * s, fingerY * s, up, up, .93f);
+			else blit(c, t, (x + g.size / 2) * s, (y + g.size / 2 - 6) * s, up, up, .96f);
+		}
 	}
-	if (carry && sel < (int)list.size())
-	{
-		// the tile in hand: under the finger, or lifted a little with the buttons
-		float x, y;
-		tileAt(sel, x, y);
-		if (down) tile(sel, fingerX - size / 2, fingerY - size / 2, true);
-		else tile(sel, x + 1, y - 3, true);
-	}
-	if (maxScroll() > 0)
-	{
-		float len = std::max(40.f, 260 * W / (maxScroll() + W));
-		p.box(190, H - 40, 260, 7, 4, 0x30ffffff);
-		p.box(190 + (260 - len) * scroll / maxScroll(), H - 40, len, 7, 4, ACCENT);
-	}
-	art->text(c, art->bold, carry ? "Arrows move     A drop     X folder" : "Y move     X folder     L / R size     A open", W / 2, H - 26, 15, SUB, 1);
-	if (!inside.empty())
-	{
-		art->text(c, art->heavy, inside, W / 2, 6, 18, INK, 1);
-		p.box(10, H - 36, 96, 30, 15, 0x30ffffff);
-		art->text(c, art->bold, "B back", 58, H - 30, 15, INK, 1);
-	}
+	bubble(c);
 	if (ask < 0) return;
-	p.box(0, 0, W, H, 0, 0xfa120c28);
-	p.box(0, H - 40, W, 40, 0, 0xff120c28);	// (the grid's own hint does not show through)
-	art->text(c, art->heavy, "Put " + list[sel].title + " into", W / 2, 20, 22, INK, 1, W - 60);
-	const int first = firstRow(ask);
-	for (int i = first; i < (int)choices.size() && i < first + ROWS_SHOWN; i++)
+	p.box(0, 0, W, H, 0, faded(PAPER, .97f));
+	art->text(c, art->heavy, "Put " + list[sel].title + " into", W / 2, 18, 23, INK, 1, W - 60);
+	const int start = firstRow(ask);
+	for (int i = start; i < (int)choices.size() && i < start + ROWS_SHOWN; i++)
 	{
-		const float y = 60 + (i - first) * 62.f;
-		p.box(120, y, 400, 52, 18, i == ask ? 0x44ffd86b : 0x1cffffff, i == ask ? 4 : 2, i == ask ? ACCENT : 0x26ffffff);
+		const float y = 60 + (i - start) * 62.f;
+		p.box(120, y, 400, 52, 18, i == ask ? PICK : CARD, i == ask ? 4 : 2, i == ask ? ACCENT : EDGE);
 		art->text(c, art->heavy, choices[i] == "+" ? "New folder" : choices[i].empty() ? "Home screen" : choices[i], W / 2, y + 12, 22, INK, 1, 370);
 	}
-	art->text(c, art->bold, "A choose     B back", W / 2, H - 26, 15, SUB, 1);
 }
 
 }

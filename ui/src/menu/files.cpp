@@ -182,9 +182,7 @@ void Files::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora::Sta
 {
 	using namespace aurora;
 	art->background(upper, art->topBg);
-	art->text(upper, art->bold, s.date, 22, 14, 20, SUB);
-	art->text(upper, art->heavy, s.clock, W / 2, 12, 24, INK, 1);
-	if (s.battery >= 0) art->text(upper, art->bold, (s.charging ? "+ " : "") + std::to_string(s.battery) + "%", W - 22, 14, 20, SUB, 2);
+	art->status(upper, s);
 	art->text(upper, art->heavy, "Files", W / 2, 80, 44, INK, 1);
 	const std::string where = dir == sys.data() ? "Your card" : dir.substr(sys.data().size() + 1);
 	art->text(upper, art->bold, where, W / 2, 150, 20, SUB, 1, W - 40);
@@ -206,7 +204,7 @@ void Files::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora::Sta
 		{
 			const float y = CARD_Y + i * CARD_STEP;
 			const bool on = i == std::min(pick, (int)a.size() - 1);
-			p.box(80, y, W - 160, CARD_H, 22, on ? 0x44ffd86b : 0x1cffffff, on ? 4 : 2, on ? ACCENT : 0x26ffffff);
+			p.box(80, y, W - 160, CARD_H, 22, on ? PICK : CARD, on ? 4 : 2, on ? ACCENT : EDGE);
 			art->text(lower, art->heavy, a[i], W / 2, y + 18, 24, INK, 1);
 		}
 		return;
@@ -215,13 +213,13 @@ void Files::draw(aurora::Canvas& upper, aurora::Canvas& lower, const aurora::Sta
 	{
 		const float y = LIST_Y + (i - top) * LIST_STEP;
 		const bool on = i == sel;
-		p.box(16, y, W - 32, LIST_H, 14, on ? 0x44ffd86b : 0x1cffffff, on ? 3 : 2, on ? ACCENT : 0x26ffffff);
+		p.box(16, y, W - 32, LIST_H, 14, on ? PICK : CARD, on ? 3 : 2, on ? ACCENT : EDGE);
 		if (list[i].folder)
 		{
 			p.box(34, y + 17, 17, 9, 3, INK);
 			p.box(34, y + 21, 34, 22, 4, INK);
 		}
-		else p.box(39, y + 14, 24, 30, 4, 0x80ffffff);
+		else p.box(39, y + 14, 24, 30, 4, SUB);
 		art->text(lower, art->heavy, list[i].name, 86, y + 16, 20, INK, 0, W - 220);
 		if (!list[i].folder) art->text(lower, art->bold, bytes(list[i].size), W - 36, y + 17, 16, SUB, 2);
 	}
