@@ -69,4 +69,3 @@ for q in range(16): c=chirp*np.sin(2*np.pi*(4150+90*(q%3))*np.arange(len(chirp))
 day=sum(st[n]*DAY[n] for n in st); eve=sum(st[n]*EVE[n] for n in st)+soft*1.15+night
 if __name__=='__main__':
     finish(day,'Aurora menu',-18.5)
-    os.remove(f'{OUT}/tmp.wav')

@@ -335,6 +335,7 @@ int main(int argc, char** argv)
 		h = ear.listen(sh, Touch::Choose, true); CHECK(h.click == "open" && h.newTune && h.tune.empty());
 		// the songs
 		CHECK(menu::songFor(sh, "auto", "", 0) == "home" && menu::songFor(sh, "auto", "-clear", 0) == "home" && menu::songFor(sh, "auto", "-cozy", 0) == "evening" && menu::songFor(sh, "auto", "-night", 9) == "evening");
+		CHECK(menu::songFor(sh, "weekend", "", 0) == "weekend" && menu::songFor(sh, "no such song", "", 0) == "home");
 		CHECK(menu::songFor(sh, "plaza", "-cozy", 0) == "plaza" && menu::songFor(sh, "off", "", 0).empty() && menu::songFor(sh, "auto", "", 301).empty());
 		// tunes: every one that can be asked for is there; the same game has the same one wherever it is
 		auto there = [&](const std::string& t) { return access((assets + "/music/tunes/" + t + ".wav").c_str(), R_OK) == 0; };
@@ -390,7 +391,7 @@ int main(int argc, char** argv)
 		CHECK(read("/data/banana/settings.conf").find("timezone = CET-1CEST") != std::string::npos);
 		press(sh, Key::Down);	// Music: round once, back to where it was
 		CHECK(sh.music() == "auto");
-		for (const char* m : { "home", "evening", "plaza", "off", "auto" }) { press(sh, Key::A); CHECK(sh.music() == m && sys.setting("music", "") == m); }
+		for (const char* m : { "home", "evening", "bubbles", "moonrise", "weekend", "plaza", "off", "auto" }) { press(sh, Key::A); CHECK(sh.music() == m && sys.setting("music", "") == m); }
 		press(sh, Key::Down); press(sh, Key::Right, 2);	// Look, and the play streak beside it: off until it is switched on
 		CHECK(!sh.settings().values.streak && sys.setting("play_streak", "").empty());
 		press(sh, Key::A); CHECK(sh.settings().values.streak && sys.setting("play_streak", "") == "on");

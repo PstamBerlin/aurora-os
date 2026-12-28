@@ -33,7 +33,7 @@ int main(int argc, char** argv)
 	// the files that are shipped: all can be read, songs are stereo and go round without a step, and nothing is too loud
 	const auto day = readClip(music + "/home.wav"), evening = readClip(music + "/evening.wav");
 	CHECK(day && evening && day->channels == 2 && day->frames == 64u * RATE && evening->frames == day->frames && !day->packed.empty());
-	for (const char* n : { "home", "evening", "plaza", "buddies" })
+	for (const char* n : { "home", "evening", "bubbles", "moonrise", "weekend", "plaza", "buddies" })
 	{
 		const auto c = readClip(music + "/" + n + ".wav");
 		CHECK(c != nullptr);

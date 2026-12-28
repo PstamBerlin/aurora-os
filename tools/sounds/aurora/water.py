@@ -37,4 +37,3 @@ st={}
 for i,n in enumerate(N): x=np.stack([wrap(lambda z:hp(z,hpf[n]),tr[n].b[:,c]) for c in(0,1)],1); st[n]=x+room(x,2.6,i+5)*wet[n]
 DAY=dict(zip(N,(.50,2.5,2.2,1.9,2.6,.32,2.6,.8))); EVE=dict(zip(N,(.80,.95,1.7,1.5,0,.30,2,1.7)))
 finish(sum(st[n]*DAY[n] for n in N),'Aurora home',-21.5); finish(sum(st[n]*EVE[n] for n in N),'Aurora home evening',-22.5)
-os.remove(f'{OUT}/tmp.wav')

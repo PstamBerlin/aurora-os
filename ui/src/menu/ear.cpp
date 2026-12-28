@@ -37,7 +37,7 @@ std::string songFor(const Shell& s, const std::string& music, const std::string&
 {
 	if (music == "off" || quiet > 300) return "";
 	if (s.singing()) return "buddies";
-	if (music == "home" || music == "evening" || music == "plaza") return music;
+	for (const auto& m : aurora::MUSIC) if (music == m.value && music != "auto") return music;
 	return look == "-cozy" || look == "-night" ? "evening" : "home";
 }
 

@@ -22,7 +22,7 @@ private:
 	int sel = 0, rows = 0, choice = 0;
 };
 
-// The song for a page: music is Settings' choice ("auto", "home", "evening", "plaza" or "off"), look the colours chosen.
+// The song for a page: music is Settings' choice (a value of aurora::MUSIC), look the colours chosen.
 // quiet: the seconds since anything was pressed; left alone for five minutes the menu falls silent
 std::string songFor(const Shell& s, const std::string& music, const std::string& look, double quiet);
 // the file in tunes/ for a tile: our own games' and Aurora's tiles have theirs; another game gets one that suits its

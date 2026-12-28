@@ -57,8 +57,9 @@ def wrap(f,x): y=f(np.r_[x[-SR:],x]); return y[SR:]
 def finish(x,name,target):
     x=np.stack([wrap(lambda z:lp(z+.45*hp(z,2200,1),15500),x[:,c]) for c in(0,1)],1)
     env=np.sqrt(wrap(lambda z:lp(z,6,1),(x**2).mean(1)).clip(1e-9)); th=np.percentile(env,70); x=x*(np.minimum(1,(th/env))**.45)[:,None]   # gentle compressor
-    def lufs(y): wavfile.write(f'{OUT}/tmp.wav',SR,(np.clip(y,-1,1)*32767).astype(np.int16)); e=subprocess.run(['ffmpeg','-nostats','-i',f'{OUT}/tmp.wav','-af','ebur128','-f','null','-'],capture_output=True,text=True).stderr; return float(re.findall(r'I:\s+(-?[\d.]+) LUFS',e)[-1])
+    tmp=f'{OUT}/tmp{os.getpid()}.wav'
+    def lufs(y): wavfile.write(tmp,SR,(np.clip(y,-1,1)*32767).astype(np.int16)); e=subprocess.run(['ffmpeg','-nostats','-i',tmp,'-af','ebur128','-f','null','-'],capture_output=True,text=True).stderr; return float(re.findall(r'I:\s+(-?[\d.]+) LUFS',e)[-1])
     x=x/np.abs(x).max()*.5; x*=10**((target-lufs(x))/20); pk=np.abs(x).max(); 
     if pk>.89: x=np.tanh(x/.89*1.0)*.89
     wavfile.write(f'{OUT}/{name}.wav',SR,(x*32767).astype(np.int16)); f=np.abs(np.fft.rfft(x.mean(1)))**2; fr=np.fft.rfftfreq(L,1/SR); B=lambda a,b:round(10*np.log10(f[(fr>=a)&(fr<b)].sum()/f.sum()),1)
-    j=np.abs(np.diff(np.r_[x[-3:,0],x[:3,0]])).max(); print(name,'LUFS',lufs(x),'peak',round(np.abs(x).max(),2),'dB low/lowmid/mid/high/air',B(20,120),B(120,500),B(500,2000),B(2000,6000),B(6000,16000),'loop step',round(j,4)); return x
+    j=np.abs(np.diff(np.r_[x[-3:,0],x[:3,0]])).max(); print(name,'LUFS',lufs(x),'peak',round(np.abs(x).max(),2),'dB low/lowmid/mid/high/air',B(20,120),B(120,500),B(500,2000),B(2000,6000),B(6000,16000),'loop step',round(j,4)); os.remove(tmp); return x
