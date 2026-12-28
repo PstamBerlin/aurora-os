@@ -30,9 +30,9 @@ jobs:
       # (drawn by the runner's processor, so how fast says nothing about the console)
       - name: The player, its programs and what the compiler needs
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -qy libdrm-dev libgbm-dev libegl-dev libgles-dev libfreetype-dev libasound2-dev zlib1g-dev \
-              libegl-mesa0 libgl1-mesa-dri python3-pil
+          sudo apt-get update -qq
+          sudo apt-get install -qqy libdrm-dev libgbm-dev libegl-dev libgles-dev libfreetype-dev libasound2-dev zlib1g-dev \
+              libegl-mesa0 libgl1-mesa-dri python3-pil > /dev/null
           make -j"$(nproc)" -C ui aurora-play CXXFLAGS="-O2 -Wextra -Wno-unused-parameter -Wno-missing-field-initializers"
       - name: Play
         run: |

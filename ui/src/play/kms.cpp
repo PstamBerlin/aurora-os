@@ -5,6 +5,7 @@
 #include <EGL/eglext.h>
 #include <GLES3/gl31.h>
 #include <cstdio>
+#include <drm_fourcc.h>
 #include <gbm.h>
 #include <poll.h>
 #include <unistd.h>
