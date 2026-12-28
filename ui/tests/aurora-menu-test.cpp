@@ -981,7 +981,7 @@ int main(int argc, char** argv)
 			CHECK(w[0].with == -3 && std::fabs(w[0].x - 320) < 3 && w[0].speed == 0);	// (the first comes to the front and waves)
 			shot(sh, "plaza-hello");
 			// for minutes: nobody leaves the square or jumps, all of them go somewhere, and now and then two wave at each other
-			double far[3] = {}; int waved = 0; bool good = true;
+			double far[3] = {}; int waved = 0; bool good = true, met = false;
 			for (int i = 0; i < 25 * 240; i++)
 			{
 				const std::vector<Plaza::Walker> was = w;
@@ -991,8 +991,10 @@ int main(int argc, char** argv)
 					const double step = std::hypot(w[k].x - was[k].x, w[k].y - was[k].y);
 					far[k] += step;
 					good &= step < 7 && w[k].x > 60 && w[k].x < 580 && w[k].y > 340 && w[k].y < 435;
-					if (w[k].with >= 0 && was[k].with < 0) { if (!waved) { pass(.9); shot(sh, "plaza-meet"); } waved++; good &= w[(size_t)w[k].with].with == (int)k; }
+					if (w[k].with >= 0 && was[k].with < 0) { waved++; good &= w[(size_t)w[k].with].with == (int)k; }
 				}
+				// (the picture's pause comes after all three are measured, or the third one's walk in it counts as one step)
+				if (waved && !met) { met = true; pass(.9); shot(sh, "plaza-meet"); }
 			}
 			CHECK(good && waved >= 2 && far[0] > 900 && far[1] > 900 && far[2] > 900);
 			shot(sh, "plaza-walk");
