@@ -137,6 +137,7 @@ void Buttons::read(int fd, const std::function<void(const Event&)>& sink)
 			}
 			Key k;
 			if (e.type == EV_KEY && e.code == BTN_START && e.value == 1) sink({ Event::Start, Key::A, 0, 0 });
+			else if (e.type == EV_KEY && e.code == BTN_SELECT && e.value == 1) sink({ Event::Select, Key::A, 0, 0 });
 			else if (e.type == EV_KEY && e.value != 2 && map(e.code, k)) sink({ e.value ? Event::Press : Event::Release, k, 0, 0 });
 			else if (e.type == EV_ABS && (e.code == ABS_HAT0X || e.code == ABS_HAT0Y))
 			{

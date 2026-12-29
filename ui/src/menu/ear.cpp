@@ -9,7 +9,7 @@ namespace menu {
 std::string tuneFor(const std::string& key)
 {
 	if (key.empty()) return "";
-	for (const char* own : { "files", "settings", "mail", "buddies", "consoles", "badges", "media", "friends", "plaza", "power", "widgets" }) if (key.compare(0, 1, "@") == 0 && key.substr(1) == own) return own;
+	for (const char* own : { "files", "settings", "mail", "buddies", "consoles", "badges", "media", "friends", "plaza", "find", "power", "widgets" }) if (key.compare(0, 1, "@") == 0 && key.substr(1) == own) return own;
 	if (key[0] == '@' || !key.compare(0, 4, "dir:")) return "";
 	const size_t slash = key.rfind('/');
 	std::string name = slash == std::string::npos ? key : key.substr(slash + 1);
@@ -51,6 +51,7 @@ static std::string opening(Shell::Page p)
 	case Shell::Playing: return "app-media";
 	case Shell::Chats: return "app-friends";
 	case Shell::Square: return "app-plaza";
+	case Shell::Find: return "app-find";
 	default: return "open";
 	}
 }
@@ -64,7 +65,7 @@ static std::string appSong(Shell::Page p)
 	case Shell::Card: return "files";
 	case Shell::Post: return "mail";
 	case Shell::People: return "buddies";
-	case Shell::Systems: return "consoles";
+	case Shell::Systems: case Shell::Find: return "consoles";
 	case Shell::Badges: return "badges";
 	case Shell::Playing: return "media";
 	case Shell::Chats: return "friends";
@@ -98,6 +99,7 @@ Ear::Heard Ear::listen(const Shell& s, Touch hand, bool launch)
 	else if (home && g.button() != button) h.click = hand == Touch::None ? "" : "tick";	// (the round buttons under the one row)
 	else if (home && g.selected() != sel) h.click = hand == Touch::None ? "" : "tick";	// (a pad held down runs through them without a sound)
 	else if (s.page() == Shell::Power && s.choice() != choice) h.click = "tick";
+	else if (s.finder().flips() != flips) h.click = s.finder().rolling() ? "tick" : "pop";	// (the dice: a tick for each game it shows)
 	else if (hand == Touch::Back) h.click = home ? "bump" : "back";
 	else if (hand == Touch::Choose) h.click = "pop";
 	else if (hand == Touch::Key) h.click = home ? "bump" : "tick";
@@ -109,7 +111,7 @@ Ear::Heard Ear::listen(const Shell& s, Touch hand, bool launch)
 	else if (!first && (launch || (page == Shell::Home && !home) || (g.moving() && !carry))) h.newTune = true;
 	first = false;
 	page = s.page(); folder = g.folder(); look = aurora::lookStamp(); button = g.button();
-	carry = g.moving(); ask = g.choosing(); pick = g.picking(); sel = g.selected(); rows = g.rows(); choice = s.choice();
+	carry = g.moving(); ask = g.choosing(); pick = g.picking(); sel = g.selected(); rows = g.rows(); choice = s.choice(); flips = s.finder().flips();
 	return h;
 }
 

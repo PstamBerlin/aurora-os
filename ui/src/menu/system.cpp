@@ -646,7 +646,43 @@ void System::addPlayed(const std::string& game, long seconds, long when) const
 	std::string out;
 	for (auto& kv : all) out += std::to_string(kv.second) + "\t" + kv.first + "\n";
 	writeWhole(card() + "/aurora-played.txt", out);
+	auto recent = playedWhen();	// (read before the last one is written anew: a card from before this file has only that)
+	recent[game] = when;
+	out.clear();
+	for (auto& kv : recent) out += std::to_string(kv.second) + "\t" + kv.first + "\n";
+	writeWhole(card() + "/aurora-recent.txt", out);
 	writeWhole(card() + "/aurora-last.txt", std::to_string(when) + "\t" + game + "\n");
+}
+
+// banana/aurora-recent.txt: "<when>\t<game>" a line
+std::map<std::string, long> System::playedWhen() const
+{
+	std::map<std::string, long> out;
+	for (const auto& kv : readPlayed(card() + "/aurora-recent.txt")) if (kv.second > 0 && !kv.first.empty()) out[kv.first] = kv.second;
+	long when = 0;
+	const std::string game = lastPlayed(when);
+	if (!game.empty() && when > 0) out[game] = std::max(out[game], when);
+	return out;
+}
+
+// banana/aurora-favourites.txt: a game a line. One that isn't on the card now keeps its line: the card may be the other one
+std::vector<std::string> System::favourites() const
+{
+	std::vector<std::string> out;
+	std::ifstream f(card() + "/aurora-favourites.txt");
+	for (std::string line; std::getline(f, line);)
+		if (!line.empty() && std::find(out.begin(), out.end(), line) == out.end()) out.push_back(line);
+	return out;
+}
+
+void System::setFavourite(const std::string& game, bool on) const
+{
+	std::vector<std::string> all = favourites();
+	all.erase(std::remove(all.begin(), all.end(), game), all.end());
+	if (on) all.push_back(game);
+	std::string out;
+	for (const std::string& g : all) out += g + "\n";
+	writeWhole(card() + "/aurora-favourites.txt", out);
 }
 
 std::string System::lastPlayed(long& when) const

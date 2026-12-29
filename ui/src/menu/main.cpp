@@ -152,7 +152,7 @@ static void film(menu::Screen& screen, menu::Buttons& buttons, float length, boo
 		if (p[0].revents & POLLIN) screen.events();
 		for (size_t i = 1; i < p.size(); i++)
 			if (p[i].revents & POLLIN)
-				buttons.read(p[i].fd, [&](const menu::Event& e) { if (skips && (e.type == menu::Event::Press || e.type == menu::Event::Start || e.type == menu::Event::TouchDown)) skip = true; });
+				buttons.read(p[i].fd, [&](const menu::Event& e) { if (skips && (e.type == menu::Event::Press || e.type == menu::Event::Start || e.type == menu::Event::Select || e.type == menu::Event::TouchDown)) skip = true; });
 	}
 }
 
@@ -256,6 +256,7 @@ int main()
 				}
 				else if (e.type == menu::Event::Release) { if ((int)e.key == held) held = -1; }
 				else if (e.type == menu::Event::Start) { d = shell.start(); hand = menu::Touch::Key; }
+				else if (e.type == menu::Event::Select) { d = shell.select(); hand = shell.page() == menu::Shell::Home ? menu::Touch::Back : menu::Touch::Key; }
 				else if (e.type == menu::Event::TouchDown) { touching = true; d = shell.touchDown(x, y, now); hand = menu::Touch::Finger; }
 				else if (e.type == menu::Event::TouchMove) d = shell.touchMove(x, y, now);
 				else { touching = false; d = shell.touchUp(x, y, now); }

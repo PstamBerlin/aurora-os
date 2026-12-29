@@ -7,6 +7,7 @@
 #include "badges.h"
 #include "bar.h"
 #include "buddies.h"
+#include "finder.h"
 #include "media.h"
 #include "pages.h"
 #include "plaza.h"
@@ -23,12 +24,13 @@ std::vector<aurora::Item> games(const std::vector<std::string>& folders, const S
 class Shell
 {
 public:
-	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People, Systems, Badges, Playing, Chats, Square, TopBar };
+	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People, Systems, Badges, Playing, Chats, Square, TopBar, Find };
 	Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders);
 	~Shell();
 
 	Do key(aurora::Key k);
 	Do start();	// START: the power card, or the password typed
+	Do select();	// SELECT: a game by its name, from the home screen; there: back
 	Do touchDown(float x, float y, double now);	// bottom screen, in 640x480 units
 	Do touchMove(float x, float y, double now);
 	Do touchUp(float x, float y, double now);
@@ -49,6 +51,8 @@ public:
 	Talk& talk() { return chats; }
 	const Talk& talk() const { return chats; }
 	Plaza& plaza() { return square; }
+	Finder& finder() { return search; }
+	const Finder& finder() const { return search; }
 	void lookAgain();		// look, colour and layout as the settings have them
 	Bar& topBar() { return bar; }
 	Media& media() { return player; }
@@ -57,7 +61,7 @@ public:
 	bool singing() const { return room() != Home && room() != Power; }	// every app has a song of its own
 	std::string music() const;	// Settings' choice of song, a value of aurora::MUSIC
 	// how long the menu may wait for the next picture, in thousandths of a second: less while something moves by itself
-	int pace() const { return at == People || at == Square ? 40 : at == Playing && player.lively() ? 10 : at == Home && live.lively() ? 40 : at == Chats ? 150 : 500; }
+	int pace() const { return at == People || at == Square ? 40 : (at == Playing && player.lively()) || (at == Find && search.rolling()) ? 10 : at == Home && live.lively() ? 40 : at == Chats ? 150 : 500; }
 	void animate(bool on) { grid.animate(on); }	// the home screen hops and glides (off: all in its place at once)
 	Consoles& consoles() { return machines; }
 	Medals& medals() { return won; }
@@ -79,6 +83,7 @@ private:
 	Media player;
 	Talk chats;
 	Plaza square;
+	Finder search;
 	Bar bar;
 	Widgets live;
 	int streak = 0;	// 0 too while Settings has it off
@@ -97,6 +102,8 @@ private:
 	Do act(const aurora::Action& a);
 	Do change(const aurora::Change& c);
 	Do choose(int row);
+	void openFind(Finder::View v);
+	Do found();
 	void openSettings();
 	void openPower();
 	void openConsoles();

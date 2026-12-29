@@ -1,6 +1,7 @@
 // Starlight's own menu on a made-up handheld (a folder with the tools, backlights and card a real one has): every
 // page driven by buttons and touch, what it writes checked, the screens drawn.
 // aurora-menu-test <theme assets> <out folder, ending in />
+#include <algorithm>
 #include <cmath>
 #include <fcntl.h>
 #include <sys/socket.h>
@@ -75,7 +76,207 @@ static bool find(Shell& sh, const std::function<bool(const aurora::Item&)>& is)
 		if (sh.home().selected() % 3 != 2 && sh.home().selected() + 1 < (int)sh.home().items().size()) sh.key(Key::Down);
 		else { press(sh, Key::Up, 2); sh.key(Key::Right); }
 	}
+	// (behind where it began)
+	for (const aurora::Item& i : sh.home().items()) if (is(i)) return const_cast<aurora::Home&>(sh.home()).choose(i.key);
 	return false;
+}
+
+// "Find a game": the games played last, the favourites, the search and the dice
+static void findGames(const std::string& assets)
+{
+	using menu::Finder;
+	auto to = [](Shell& sh, const char* key) { return const_cast<aurora::Home&>(sh.home()).choose(key); };
+	// names as they are searched
+	CHECK(menu::plainName("Pok\xc3\xa9mon: Schwarze  Edition 2!") == "pokemon schwarze edition 2");
+	CHECK(menu::plainName("Pok" "e\xcc\x81" "mon") == "pokemon");	// (the accent by itself, from a Mac)
+	CHECK(menu::plainName("Link's \xc3\x9c" "ber-Stra\xc3\x9f" "e \xc5\x81\xc3\xb3" "d\xc5\xba") == "links uber strasse lodz");
+	CHECK(menu::plainName("\xe6\x97\xa5\xe6\x9c\xac") == "\xe6\x97\xa5\xe6\x9c\xac" && menu::plainName("  - ") == "" && menu::plainName("") == "" && menu::plainName("a\xff") .substr(0, 1) == "a");
+	CHECK(menu::fits("super mario", "super") == 0 && menu::fits("super mario", "mario") == 1 && menu::fits("super mario", "mar sup") == 1 && menu::fits("super mario", "ario") == 2 &&
+		menu::fits("super mario", "supermario") == 3 && menu::fits("super mario", "zelda") == -1 && menu::fits("super mario", "mario zelda") == -1 && menu::fits("super mario", "") == -1);
+	const long now = 1800000000;
+	CHECK(menu::agoOf(now - 60, now) == "Just now" && menu::agoOf(now - 1800, now) == "30 min ago" && menu::agoOf(now - 7200, now) == "2 h ago" && menu::agoOf(now - 90000, now) == "Yesterday" &&
+		menu::agoOf(now - 5 * 86400, now) == "5 days ago" && menu::agoOf(now + 600, now).empty() && menu::agoOf(0, now).empty());
+
+	const std::string was = root;
+	root = was + "/find";
+	mkdir(root.c_str(), 0755);
+	menu::System own(root);
+	const std::string dir = "/data/roms/nds/", at = root + dir;
+	put("/etc/banana/systems.conf", "[nds]\nrun = /usr/libexec/banana/run-nds %ROM%\n");
+	put("/data/banana/settings.conf", "");
+	{
+		// no games at all: a friendly word on every page, and nothing to press goes wrong
+		mkdir((root + "/data/roms").c_str(), 0755);
+		Shell none(own, assets, { root + "/data/roms/nds" });
+		none.select(); CHECK(none.page() == Shell::Find && none.finder().view() == Finder::Typing);
+		none.key(Key::A); CHECK(none.finder().typed() == "q" && none.finder().shown().empty());
+		shot(none, "find-nothing");
+		none.start(); CHECK(none.finder().view() == Finder::Typing);	// (nothing to show)
+		none.key(Key::R); CHECK(none.finder().view() == Finder::Recent);
+		CHECK(none.key(Key::A) == Do::Nothing); none.key(Key::Y); shot(none, "find-recent-none");
+		none.key(Key::R); CHECK(none.finder().view() == Finder::Favourites && none.key(Key::A) == Do::Nothing); shot(none, "find-favourites-none");
+		none.key(Key::X); CHECK(none.finder().view() == Finder::Surprise && !none.finder().rolling() && none.key(Key::A) == Do::Nothing); shot(none, "find-dice-none");
+		none.touchDown(320, 160, 1); CHECK(none.touchUp(320, 160, 1.1) == Do::Nothing);
+		none.key(Key::B); CHECK(none.finder().view() == Finder::Favourites);
+		none.key(Key::B); CHECK(none.page() == Shell::Home);
+	}
+	const char* const names[] = { "Moon Racer", "Super Moon Party", "Caf\xc3\xa9 Moonlight", "Honeymoon Hotel", "Garden Days", "Robot Garage", "The Very Long Adventure of the Little Lighthouse Keeper", "Tiny Trains", "Zebra Crossing", "Zebra Crossing 2" };
+	for (const char* n : names) put(dir + n + ".nds", "x");
+	const auto key = [&](const char* n) { return at + n + ".nds"; };
+	const long t0 = (long)time(nullptr);
+	// played before there were times for it, then with them; a line of nonsense and a game that is gone
+	put("/data/banana/aurora-played.txt", "4000\t" + key("Tiny Trains") + "\n9000\t" + key("Garden Days") + "\n");
+	put("/data/banana/aurora-last.txt", std::to_string(t0 - 86400 * 3) + "\t" + key("Robot Garage") + "\n");
+	own.addPlayed(key("Moon Racer"), 900, t0 - 7200);
+	put("/data/banana/aurora-recent.txt", read("/data/banana/aurora-recent.txt") + "nonsense\n\t\n-5\t" + key("Zebra Crossing") + "\n" + std::to_string(t0 - 60) + "\t" + key("Gone") + "\n");
+	own.addPlayed(key("Zebra Crossing"), 120, t0 - 1800);
+	CHECK(own.playedWhen().size() == 4 && own.playedWhen()[key("Robot Garage")] == t0 - 86400 * 3);
+	const std::vector<std::string> recent = { key("Zebra Crossing"), key("Moon Racer"), key("Robot Garage"), key("Garden Days"), key("Tiny Trains") };
+	{
+		Shell sh(own, assets, { root + "/data/roms/nds" });
+		menu::Ear ear;
+		ear.listen(sh, menu::Touch::None, false);
+		// its tile, and the games played last
+		CHECK(to(sh, "@find")); shot(sh, "home-find");
+		ear.listen(sh, menu::Touch::Key, false);
+		sh.key(Key::A);
+		CHECK(sh.page() == Shell::Find && ear.listen(sh, menu::Touch::Key, false).click == "app-find");
+		Finder& f = sh.finder();
+		CHECK(f.view() == Finder::Recent && f.shown() == recent && f.chosen() == recent[0]);
+		CHECK(menu::songFor(sh, "home", "", 0) == "consoles");
+		shot(sh, "find-recent");
+		press(sh, Key::Up); CHECK(f.chosen() == recent[0]); press(sh, Key::Down, 9); CHECK(f.chosen() == recent[4]);
+		// favourites: in the order they were starred, by keys and by touch; taken off again
+		sh.key(Key::Y); press(sh, Key::Up, 2); sh.key(Key::Y);
+		sh.touchDown(590, 100, 1); CHECK(sh.touchUp(590, 100, 1.1) == Do::Nothing);
+		CHECK(own.favourites() == std::vector<std::string>({ recent[4], recent[2], recent[0] }));
+		shot(sh, "find-recent-stars");
+		sh.key(Key::R); CHECK(f.view() == Finder::Favourites && f.shown() == own.favourites()); shot(sh, "find-favourites");
+		press(sh, Key::Down); sh.key(Key::Y); CHECK(f.shown() == std::vector<std::string>({ recent[4], recent[0] }) && f.chosen() == recent[0]);
+		// one that is gone isn't shown, and its line stays
+		own.setFavourite(key("Gone"), true); own.setFavourite(recent[1], true);
+		sh.reload(); CHECK(f.shown().size() == 3 && f.chosen() == recent[0] && own.favourites().size() == 4);
+		// a tap chooses, another one on the same plays; the page is still there after it, and the game now the first
+		sh.key(Key::L); CHECK(f.view() == Finder::Recent);
+		sh.touchDown(200, 260, 1); CHECK(sh.touchUp(200, 260, 1.1) == Do::Nothing && f.chosen() == recent[2]);
+		sh.touchDown(200, 260, 2); CHECK(sh.touchUp(200, 260, 2.1) == Do::Launch && sh.game() == recent[2]);
+		own.addPlayed(recent[2], 100); sh.reload();
+		CHECK(sh.page() == Shell::Find && f.shown()[0] == recent[2] && f.shown().size() == 5);
+		CHECK(sh.key(Key::A) == Do::Launch && sh.key(Key::Up) == Do::Nothing);
+		sh.key(Key::B); CHECK(sh.page() == Shell::Home);
+
+		// SELECT: the search, from the home screen only; there it closes the page
+		sh.select(); CHECK(sh.page() == Shell::Find && f.view() == Finder::Typing && f.typed().empty()); shot(sh, "find-search");
+		sh.select(); CHECK(sh.page() == Shell::Home);
+		CHECK(to(sh, "@badges")); sh.key(Key::A); sh.select(); CHECK(sh.page() == Shell::Badges); sh.key(Key::B);
+		CHECK(to(sh, "@files")); sh.key(Key::Y); CHECK(sh.home().moving()); sh.select(); CHECK(sh.page() == Shell::Home); sh.key(Key::B);
+		// typed with a finger; B takes a letter back, then leaves
+		sh.select();
+		auto tap = [&](float x, float y) { sh.touchDown(x, y, 1); return sh.touchUp(x, y, 1.1); };
+		tap(595, 370); tap(535, 232); tap(535, 232); CHECK(f.typed() == "moo");
+		press(sh, Key::B, 3); CHECK(f.typed().empty() && sh.page() == Shell::Find);
+		tap(595, 370); tap(535, 232); tap(535, 232);
+		tap(510, 370); CHECK(f.typed() == "moon");
+		CHECK(f.shown() == std::vector<std::string>({ key("Moon Racer"), key("Caf\xc3\xa9 Moonlight"), key("Super Moon Party"), key("Honeymoon Hotel") }));
+		shot(sh, "find-typed");
+		sh.start(); CHECK(f.view() == Finder::Results && f.chosen() == key("Moon Racer")); shot(sh, "find-results");
+		press(sh, Key::Down); CHECK(sh.key(Key::A) == Do::Launch && sh.game() == key("Caf\xc3\xa9 Moonlight"));
+		sh.reload(); CHECK(sh.page() == Shell::Find && f.view() == Finder::Results && f.chosen() == key("Caf\xc3\xa9 Moonlight"));
+		sh.key(Key::B); CHECK(f.view() == Finder::Typing && f.typed() == "moon");
+		tap(320, 442); CHECK(f.typed() == "moo"); tap(100, 442); tap(100, 442); CHECK(f.typed() == "moo ");
+		press(sh, Key::B, 4); tap(30, 232); CHECK(f.typed() == "q" && f.shown().empty()); shot(sh, "find-no-match");
+		CHECK(tap(540, 442) == Do::Nothing && f.view() == Finder::Typing);
+		// with the pad: every key can be reached, also from the long rows to the short ones and round
+		for (int i = 0; i < 40; i++) { sh.key(i % 7 == 3 ? Key::Right : i % 2 ? Key::Down : Key::Left); sh.key(Key::Up); }
+		while (sh.page() == Shell::Find) sh.key(Key::B);
+
+		// the dice: it shows many, slower and slower, a tick for each, and stays on one; not the same twice running
+		sh.select(); f.seed(7);
+		double t = 100; sh.tick(t);
+		ear.listen(sh, menu::Touch::Key, false);
+		sh.key(Key::X); CHECK(f.view() == Finder::Surprise && f.rolling() && sh.pace() <= 16);
+		const int before = f.flips(); int ticks = 0; bool pop = false; double from = t, first = 0, longest = 0, lastAt = t; std::string shownLast;
+		while (f.rolling() && t < 110)
+		{
+			const int n = f.flips();
+			sh.tick(t += .01);
+			if (f.flips() == n) continue;
+			CHECK(f.chosen() != shownLast); shownLast = f.chosen();
+			if (!first) first = t; else longest = t - lastAt;
+			lastAt = t;
+			const auto h = ear.listen(sh, menu::Touch::None, false);
+			if (h.click == "tick" && h.soft) ticks++;
+			if (h.click == "pop") pop = true;
+			if (n - before == 4) { sh.tick(t += .03); shot(sh, "find-dice-rolling"); }
+		}
+		CHECK(f.flips() - before == 14 && ticks == 13 && pop && t - from > 1.2 && t - from < 3 && longest > .2);
+		for (int i = 0; i < 12; i++) sh.tick(t += .1);
+		CHECK(!sh.tick(t += .1)); shot(sh, "find-dice");
+		std::set<std::string> lots; std::string had = f.chosen(); bool twice = false;
+		for (int i = 0; i < 150; i++)
+		{
+			sh.key(Key::X); sh.key(i % 2 ? Key::A : Key::B);	// (nobody has to wait for it)
+			CHECK(!f.rolling() && f.view() == Finder::Surprise);
+			if (f.chosen() == had) twice = true;
+			had = f.chosen(); lots.insert(had);
+		}
+		CHECK(!twice && lots.size() == sizeof names / sizeof *names);
+		{ const auto fav = own.favourites(); const bool on = std::count(fav.begin(), fav.end(), had) > 0; sh.key(Key::Y); const auto then = own.favourites(); CHECK((std::count(then.begin(), then.end(), had) > 0) != on); }
+		CHECK(sh.key(Key::A) == Do::Launch && sh.game() == had);
+		sh.reload(); CHECK(f.view() == Finder::Surprise && f.chosen() == had);
+		CHECK(tap(320, 170) == Do::Launch); tap(320, 300); CHECK(f.rolling()); tap(320, 170); CHECK(!f.rolling());
+		sh.key(Key::B); CHECK(f.view() == Finder::Typing); sh.key(Key::B); CHECK(sh.page() == Shell::Home);
+		// the tabs by touch, and the home button
+		sh.select(); tap(170, 25); CHECK(f.view() == Finder::Recent); tap(320, 25); CHECK(f.view() == Finder::Favourites); tap(460, 25); CHECK(f.view() == Finder::Typing);
+		tap(590, 25); CHECK(f.view() == Finder::Surprise); tap(40, 25); CHECK(sh.page() == Shell::Home);
+
+		// in every look and on both sizes of screen
+		for (const char* look : { "-night", "-cozy", "-clear" })
+		{
+			aurora::useLook(look);
+			sh.select(); tap(595, 370); shot(sh, std::string("find-typed") + look);
+			sh.key(Key::R); shot(sh, std::string("find-recent-stars") + look);
+			f.seed(3); sh.key(Key::X); sh.key(Key::A); for (int i = 0; i < 12; i++) sh.tick(t += .1);
+			shot(sh, std::string("find-dice") + look);
+			sh.select();
+		}
+		aurora::useLook("");
+		const aurora::Canvas oldTop = top, oldBottom = bottom;
+		top = aurora::Canvas(1024, 768); bottom = aurora::Canvas(1024, 768);
+		sh.select(); sh.key(Key::R); shot(sh, "find-recent-1024"); sh.key(Key::L); tap(595, 370); shot(sh, "find-typed-1024"); sh.key(Key::X); sh.key(Key::A);
+		for (int i = 0; i < 12; i++) sh.tick(t += .1);
+		shot(sh, "find-dice-1024"); sh.select();
+		top = oldTop; bottom = oldBottom;
+	}
+	{
+		// many: the list scrolls under a finger and with the pad, and the chosen one stays in view
+		for (int i = 0; i < 30; i++) put(dir + "Many " + std::to_string(i) + ".nds", "x");
+		Shell sh(own, assets, { root + "/data/roms/nds" });
+		Finder& f = sh.finder();
+		auto tap = [&](float x, float y) { sh.touchDown(x, y, 1); return sh.touchUp(x, y, 1.1); };
+		sh.select(); tap(595, 370); sh.start(); CHECK(f.shown().size() > 30);
+		sh.touchDown(200, 400, 1); sh.touchMove(200, 80, 1.1); CHECK(sh.touchUp(200, 80, 1.2) == Do::Nothing && f.chosen() == f.shown()[4]);
+		tap(200, 100); CHECK(f.chosen() == f.shown()[4]);
+		press(sh, Key::Right, 20); CHECK(f.chosen() == f.shown().back()); shot(sh, "find-many");
+		sh.touchDown(200, 80, 1); sh.touchMove(200, 9000, 1.1); sh.touchUp(200, 470, 1.2); tap(200, 100); CHECK(f.chosen() == f.shown()[0]);
+	}
+	{
+		// one game alone: there is nothing to roll; and files that make no sense
+		root = was + "/find1";
+		mkdir(root.c_str(), 0755);
+		menu::System one(root);
+		put("/etc/banana/systems.conf", "[nds]\nrun = /usr/libexec/banana/run-nds %ROM%\n");
+		put(dir + "Only.nds", "x");
+		put("/data/banana/aurora-recent.txt", std::string("\0\xff\t\n999999999999999999999\tx\n", 26)); put("/data/banana/aurora-favourites.txt", "\n\n\xff\n" + root + dir + "Only.nds\n" + root + dir + "Only.nds");
+		Shell sh(one, assets, { root + "/data/roms/nds" });
+		CHECK(to(sh, "@find")); sh.key(Key::A);
+		CHECK(sh.finder().view() == Finder::Typing);	// (nothing played yet)
+		sh.key(Key::L); CHECK(sh.finder().shown().size() == 1);
+		sh.key(Key::X); CHECK(!sh.finder().rolling() && sh.finder().chosen() == root + dir + "Only.nds");
+		sh.key(Key::X); CHECK(sh.key(Key::A) == Do::Launch);
+		sh.key(Key::Y); CHECK(one.favourites() == std::vector<std::string>({ "\xff" }));
+	}
+	root = was;
 }
 
 int main(int argc, char** argv)
@@ -86,6 +287,8 @@ int main(int argc, char** argv)
 	root = out + "menu-root";
 	if (system(("rm -rf '" + root + "'").c_str()) != 0) return 2;
 	mkdir(root.c_str(), 0755);
+	findGames(assets);
+	if (argc > 3) { printf(fails ? "%d checks failed\n" : "all checks passed\n", fails); return fails ? 1 : 0; }	// (anything after the folder: only that page)
 	for (const char* g : { "zebra.nds", "Apple.3dsx", "notes.txt", "._hidden.nds" }) put(std::string("/data/roms/nds/") + g, "x");
 	put("/etc/banana/systems.conf", "[nds]\nrun = /usr/libexec/banana/run-nds %ROM%\nperf = superdrastic\n[3ds]\nrun = /usr/libexec/banana/run-3ds %ROM%\n[gba]\nrun = no\n");
 	put("/etc/banana/version", "0.8.1\n");
@@ -247,7 +450,7 @@ int main(int argc, char** argv)
 		CHECK(g.problem.empty() && g.system == "gba" && g.command.find("run-gba gpsp ") != std::string::npos);
 		CHECK(sys.launch("/data/roms/nds/a.nds").system == "nds");
 		Shell sh(sys, assets, { root + "/data/roms/nds" });
-		CHECK(sh.home().items().size() == 9);	// two games, Files, Settings, Buddies, Plaza, Media player, Consoles, Achievements
+		CHECK(sh.home().items().size() == 10);	// two games, Files, Settings, Buddies, Plaza, Media player, Consoles, Achievements, Find a game
 		CHECK(sh.home().count("Game Boy Advance") == 1);
 		// the page of consoles, from its small button: DS, 3DS and this one; its games open, B comes back to the page
 		CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@consoles"; })); sh.key(Key::A);
@@ -282,11 +485,11 @@ int main(int argc, char** argv)
 		sh.key(Key::B); CHECK(sh.page() == Shell::Systems);
 		// a game taken out to the home screen, and put back in its console
 		sh.key(Key::A); sh.key(Key::X); sh.key(Key::A);
-		CHECK(sh.home().folder().empty() && sh.home().items().size() == 10 && sh.home().count("Game Boy Advance") == 0);
-		sh.reload(); CHECK(sh.home().items().size() == 10);
+		CHECK(sh.home().folder().empty() && sh.home().items().size() == 11 && sh.home().count("Game Boy Advance") == 0);
+		sh.reload(); CHECK(sh.home().items().size() == 11);
 		CHECK(find(sh, [](const aurora::Item& i) { return i.system == "Game Boy Advance"; }));
 		sh.key(Key::X); sh.key(Key::A);
-		CHECK(sh.home().items().size() == 9 && sh.home().count("Game Boy Advance") == 1);
+		CHECK(sh.home().items().size() == 10 && sh.home().count("Game Boy Advance") == 1);
 		// an order saved when consoles had a tile of their own still loads
 		CHECK(read("/data/banana/aurora-home.txt").find("dir:Game Boy Advance") != std::string::npos);
 		CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@consoles"; })); sh.key(Key::A);
@@ -304,14 +507,14 @@ int main(int argc, char** argv)
 		CHECK(!art.icon.empty());
 		unlink((root + "/data/roms/gba/My own.gba").c_str());
 		sh.reload();
-		CHECK(sh.home().items().size() == 9 && sh.home().count("Game Boy Advance") == 0);
+		CHECK(sh.home().items().size() == 10 && sh.home().count("Game Boy Advance") == 0);
 		// a port or an app unpacked in roms/ports (BananaBrowser.sh): a tile in the folder "Apps", started as a port
 		put("/data/roms/ports/BananaBrowser.sh", "#!/bin/sh\n");
 		put("/data/roms/ports/notes.txt", "x");
 		sh.reload();
 		bool apps = false;
 		for (auto& i : sh.home().items()) if (i.key == "dir:Apps") apps = true;
-		CHECK(apps && sh.home().items().size() == 10);
+		CHECK(apps && sh.home().items().size() == 11);
 		CHECK(sys.launch(root + "/data/roms/ports/BananaBrowser.sh").system == "ports");
 	}
 	put("/etc/banana/systems.conf", "[nds]\nrun = /usr/libexec/banana/run-nds %ROM%\nperf = superdrastic\n[3ds]\nrun = /usr/libexec/banana/run-3ds %ROM%\n[gba]\nrun = no\n");
@@ -373,12 +576,12 @@ int main(int argc, char** argv)
 		CHECK(menu::tuneFor("").empty() && menu::tuneFor("dir:My own").empty() && menu::tuneFor("@power") == "power" && menu::tuneFor("@no such app").empty());
 		// and every click
 		for (const char* c : { "move0", "move1", "move2", "move3", "move4", "move5", "move6", "tick", "pop", "open", "back", "spin", "bump", "start",
-			"app-settings", "app-network", "app-files", "app-power", "app-devices", "app-mail", "app-buddies", "app-consoles", "app-badges", "app-media", "app-widgets", "app-friends", "ring", "note", "sent" }) CHECK(access((assets + "/music/clicks/" + c + ".wav").c_str(), R_OK) == 0);
+			"app-settings", "app-network", "app-files", "app-power", "app-devices", "app-mail", "app-buddies", "app-consoles", "app-badges", "app-media", "app-widgets", "app-friends", "app-find", "ring", "note", "sent" }) CHECK(access((assets + "/music/clicks/" + c + ".wav").c_str(), R_OK) == 0);
 	}
 
 	{
 		Shell sh(sys, assets, { root + "/data/roms/nds" });
-		CHECK(sh.home().items().size() == 9);	// two games, Files, Settings, Buddies, Media player, Consoles, Achievements
+		CHECK(sh.home().items().size() == 10);	// two games, Files, Settings, Buddies, Media player, Consoles, Achievements, Find a game
 		CHECK(sh.key(Key::A) == Do::Launch && sh.game() == root + "/data/roms/nds/Apple.3dsx");
 		shot(sh, "home");
 		// the power card
@@ -394,7 +597,7 @@ int main(int argc, char** argv)
 
 		// Settings: the tile after Files
 		sh.start(); sh.key(Key::B);
-		press(sh, Key::Right);	// (three rows: the fourth tile starts the next column)
+		press(sh, Key::Right); press(sh, Key::Down);	// (three rows: Find a game ends the first column, Files and this are in the next)
 		CHECK(sh.key(Key::A) == Do::Nothing && sh.page() == Shell::Settings);
 		CHECK(sh.settings().values.volume == 60 && sh.settings().values.brightness == 50);
 		shot(sh, "settings");
@@ -432,14 +635,14 @@ int main(int argc, char** argv)
 			CHECK(sh.page() == Shell::TopBar && now() == "@consoles@buddies@friends@settings@plaza" && menu::songFor(sh, "home", "", 0) == "settings");
 			shot(sh, "top-buttons");
 			press(sh, Key::Right, 2); press(sh, Key::A); CHECK(b.place() == 2 && b.choice() == 0);
-			while (b.choice() >= 0 && b.choice() < 5) sh.key(Key::Right);
+			for (int i = 0; i < 20 && b.choice() < 5; i++) sh.key(i % 5 == 4 ? Key::Down : Key::Right);
 			shot(sh, "top-buttons-choose");
 			sh.key(Key::A);
 			CHECK(b.choice() == -1 && now() != "@consoles@buddies@friends@settings@plaza" && sys.setting("top_buttons", "").rfind("consoles,buddies,", 0) == 0);
 			// one that is up there already: the two change places; touched
 			const std::string first = b.places()[0], last = b.places()[4];
 			sh.touchDown(60, 50, 1); sh.touchUp(60, 50, 1); CHECK(b.place() == 0);
-			for (float x = 80; x < 640; x += 155) for (float y = 180; y < 480; y += 114) if (b.places()[0] != last) { sh.touchDown(60, 50, 1); sh.touchUp(60, 50, 1); sh.touchDown(x, y, 1); sh.touchUp(x, y, 1); }
+			for (float x = 70; x < 640; x += 125) for (float y = 180; y < 480; y += 114) if (b.places()[0] != last) { sh.touchDown(60, 50, 1); sh.touchUp(60, 50, 1); sh.touchDown(x, y, 1); sh.touchUp(x, y, 1); }
 			CHECK(b.places()[0] == last && std::set<std::string>(b.places().begin(), b.places().end()).size() == 5);
 			sh.key(Key::Y); CHECK(now() == "@consoles@buddies@friends@settings@plaza");
 			sh.key(Key::B); CHECK(sh.page() == Shell::Settings && sh.settings().page() == Prefs::Yours);
@@ -605,7 +808,7 @@ int main(int argc, char** argv)
 		// Files
 		Shell sh(sys, assets, { root + "/data/roms/nds" });
 		menu::Files& f = sh.files();
-		press(sh, Key::Down, 2); sh.key(Key::A);
+		press(sh, Key::Right); sh.key(Key::A);
 		CHECK(sh.page() == Shell::Card && f.folder() == root + "/data");
 		// banana, bios, pictures, roms: the system's folder offers nothing
 		CHECK(f.chosen() == root + "/data/banana");

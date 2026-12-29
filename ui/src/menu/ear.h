@@ -20,7 +20,7 @@ private:
 	bool first = true, carry = false, ask = false, pick = false;
 	Shell::Page page = Shell::Home;
 	std::string folder, look, tuned;
-	int sel = 0, rows = 0, choice = 0, button = -1;
+	int sel = 0, rows = 0, choice = 0, button = -1, flips = 0;
 };
 
 // The song for a page: music is Settings' choice (a value of aurora::MUSIC), look the colours chosen.

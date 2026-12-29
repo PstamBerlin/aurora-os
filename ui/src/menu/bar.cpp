@@ -12,12 +12,12 @@ struct App { const char *key, *picture, *name; };
 const App APPS[] = {
 	{ "@consoles", "consoles", "Consoles" }, { "@buddies", "buddies", "Starfolks" }, { "@friends", "friends", "Friends" }, { "@settings", "settings", "Settings" },
 	{ "@plaza", "plaza", "Plaza" }, { "@files", "files", "Files" }, { "@mail", "mail", "Mail" }, { "@media", "media", "Media player" },
-	{ "@badges", "badges", "Achievements" }, { "@widgets", "widgets", "Widgets" }, { "@power", "power", "Power" }, { "", "", "Nothing" } };
-const int NAPPS = (int)(sizeof APPS / sizeof *APPS), COLS = 4;
+	{ "@badges", "badges", "Achievements" }, { "@find", "find", "Find a game" }, { "@widgets", "widgets", "Widgets" }, { "@power", "power", "Power" }, { "", "", "Nothing" } };
+const int NAPPS = (int)(sizeof APPS / sizeof *APPS), COLS = 5;
 // (the Plaza is where Meetwork will bring the people you pass by)
 const char USUAL[] = "consoles,buddies,friends,settings,plaza";
 const float PLACE_X = 16, PLACE_W = 112, PLACE_STEP = 124, PLACE_Y = 16, PLACE_H = 84;
-const float APP_X = 16, APP_W = 143, APP_STEP_X = 155, APP_Y = 130, APP_H = 104, APP_STEP_Y = 114;
+const float APP_X = 9, APP_W = 121, APP_STEP_X = 125, APP_Y = 130, APP_H = 104, APP_STEP_Y = 114;
 
 const App* app(const std::string& key) { for (const App& a : APPS) if (key == a.key) return &a; return nullptr; }
 
@@ -129,7 +129,7 @@ void Bar::draw(Canvas& top, Canvas& bottom, const Status& s)
 		const bool on = below && i == pick;
 		p.box(x, y, APP_W, APP_H, 22, on ? PICK : CARD, on ? 4 : 2, on ? ACCENT : EDGE);
 		sign(&a, x + APP_W / 2, y + 40, 54);
-		art->text(bottom, art->heavy, a.name, x + APP_W / 2, y + 72, 16, INK, 1, APP_W - 12);
+		art->text(bottom, art->heavy, a.name, x + APP_W / 2, y + 72, 16, INK, 1, APP_W - 4);
 	}
 }
 

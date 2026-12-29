@@ -169,9 +169,10 @@ static aurora::Picture readRaw(const std::string& file)
 
 Shell::Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders)
 	: sys(sys), folders(folders), grid(assets), prefs(assets, true), net(sys, assets), card(sys, assets), blue(sys, assets), post(sys, assets),
-	  people(sys, assets), machines(assets), won(assets), player(sys, assets), chats(sys, assets), square(sys, assets), bar(sys, assets), live(assets),
+	  people(sys, assets), machines(assets), won(assets), player(sys, assets), chats(sys, assets), square(sys, assets), search(sys, assets), bar(sys, assets), live(assets),
 	  art(new aurora::Art(assets)), order(sys.card() + "/aurora-home.txt")
 {
+	search.card = [this](const aurora::Item& it, int size) { return grid.card(it, size); };
 	useZone();
 	lookAgain();
 	grid.setWallpaper(readRaw(wallpaperFile()));
@@ -208,6 +209,11 @@ void Shell::reload()
 		it.key = "@friends"; it.title = "Friends";
 		list.push_back(std::move(it));
 	}
+	{
+		aurora::Item it;
+		it.key = "@find"; it.title = "Find a game";
+		list.push_back(std::move(it));
+	}
 	list.push_back(std::move(files));
 	list.push_back(std::move(set));
 	// Starfolks: its picture is your main buddy, or one of ours while there is none
@@ -232,6 +238,7 @@ void Shell::reload()
 	list.push_back(std::move(medals));
 	for (aurora::Item& w : Widgets::all()) list.push_back(std::move(w));
 	grid.setItems(std::move(list));
+	search.games(grid.every());
 	grid.setTools(bar.buttons(apps()));
 	if (grid.has("w:photo")) player.photos();
 	wasPlayed.clear();
@@ -243,9 +250,7 @@ void Shell::showLast()
 {
 	long when = 0;
 	const std::string game = sys.lastPlayed(when);
-	const long ago = ((long)time(nullptr) - when) / 60;
-	const std::string text = game.empty() ? "" : ago < 0 || ago > 60 * 24 * 365 ? "Last played" : ago < 10 ? "Just now" : ago < 60 ? std::to_string(ago) + " min ago" :
-		ago < 60 * 24 ? std::to_string(ago / 60) + " h ago" : ago < 60 * 48 ? "Yesterday" : std::to_string(ago / 60 / 24) + " days ago";
+	const std::string ago = agoOf(when, (long)time(nullptr)), text = game.empty() ? "" : ago.empty() ? "Last played" : ago;
 	if (game + text == wasPlayed) return;
 	wasPlayed = game + text;
 	grid.setLast(game, text);
@@ -291,7 +296,7 @@ void Shell::countStreak()
 std::vector<std::string> Shell::apps() const
 {
 	std::vector<std::string> out = { "@widgets", "@power" };
-	for (const char* k : { "@consoles", "@buddies", "@friends", "@settings", "@plaza", "@files", "@mail", "@media", "@badges" }) if (grid.has(k)) out.push_back(k);
+	for (const char* k : { "@consoles", "@buddies", "@friends", "@settings", "@plaza", "@files", "@mail", "@media", "@badges", "@find" }) if (grid.has(k)) out.push_back(k);
 	return out;
 }
 
@@ -394,6 +399,7 @@ Do Shell::act(const aurora::Action& a)
 	if (a.key == "@friends") { chats.open(); at = Chats; return Do::Nothing; }
 	if (a.key == "@buddies") { people.open(); at = People; return Do::Nothing; }
 	if (a.key == "@plaza") { square.open(ownBuddies(), Talk::here(sys) ? chats.friends() : std::vector<Talk::Pal>()); at = Square; return Do::Nothing; }
+	if (a.key == "@find") { openFind(Finder::Recent); return Do::Nothing; }
 	if (a.key == "@media") { player.open(ownBuddies()); at = Playing; return Do::Nothing; }
 	chosen = a.key;
 	return Do::Launch;
@@ -500,10 +506,30 @@ Do Shell::start()
 	if (at == People && people.busy()) { people.start(); return Do::Nothing; }
 	if (at == Chats && !chats.call().empty()) return Do::Nothing;
 	if (at == Chats && chats.busy()) { chats.start(); return Do::Nothing; }
+	if (at == Find && search.view() == Finder::Typing) { search.start(); return Do::Nothing; }
 	if (at == Settings && prefs.installing()) return Do::Nothing;	// nothing interrupts an update
 	openPower();
 	return Do::Nothing;
 }
+
+void Shell::openFind(Finder::View v)
+{
+	search.games(grid.every());	// (a tile moved since the start may have moved them all)
+	search.open(v);
+	if (v == Finder::Recent && search.shown().empty()) search.open(Finder::Typing);	// (nothing played yet: that is of more use)
+	at = Find;
+}
+
+Do Shell::select()
+{
+	notice.clear();
+	if (at == Find) at = Home;
+	else if (at == Home && !grid.moving() && !grid.choosing() && !grid.picking()) openFind(Finder::Typing);
+	return Do::Nothing;
+}
+
+// a game chosen on the page that finds them is played as from its tile, and the page is there again after it
+Do Shell::found() { return search.picked() ? act({ aurora::Action::Launch, search.chosen() }) : Do::Nothing; }
 
 Do Shell::key(Key k)
 {
@@ -532,6 +558,7 @@ Do Shell::key(Key k)
 	case Playing: if (!player.key(k)) at = Home; break;
 	case Chats: if (!chats.key(k)) at = Home; break;
 	case Square: if (!square.key(k)) at = Home; break;
+	case Find: if (!search.key(k)) at = Home; return found();
 	case TopBar: if (!bar.key(k)) leaveBar(); break;
 	case Power:
 		if (k == Key::Up) pick = std::max(0, pick - 1);
@@ -553,6 +580,7 @@ Do Shell::touchDown(float x, float y, double now)
 	if (at == Settings) return change(prefs.touchDown(x, y));
 	if (at == Playing) player.touchDown(x, y);
 	if (at == Chats) chats.touchDown(x, y);
+	if (at == Find) search.touchDown(x, y);
 	if (at == Power && rowAt(x, y) >= 0 && rowAt(x, y) != pick) { pick = rowAt(x, y); finger = false; }
 	return Do::Nothing;
 }
@@ -564,6 +592,7 @@ Do Shell::touchMove(float x, float y, double now)
 	if (at == Settings) return change(prefs.touchMove(x, y));
 	if (at == Playing) player.touchMove(x, y);
 	if (at == Chats) chats.touchMove(x, y);
+	if (at == Find) search.touchMove(x, y);
 	return Do::Nothing;
 }
 
@@ -583,6 +612,7 @@ Do Shell::touchUp(float x, float y, double now)
 	case Badges: if (!won.tap(x, y)) at = Home; break;
 	case People: people.tap(x, y); break;
 	case Square: square.tap(x, y); break;
+	case Find: if (!search.touchUp(x, y)) at = Home; return found();
 	case TopBar: bar.tap(x, y); break;
 	case Playing: player.touchUp(x, y); break;
 	case Chats: chats.touchUp(x, y); break;
@@ -604,6 +634,7 @@ bool Shell::tick(double now)
 	if (at == Post && post.tick()) changed = true;
 	if (at == People && people.tick(now)) changed = true;
 	if (at == Square && square.tick(now)) changed = true;
+	if (at == Find && search.tick(now)) changed = true;
 	if (const auto wall = player.newWallpaper())
 	{
 		const bool kept = writeRaw(wallpaperFile(), *wall);
@@ -686,6 +717,7 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 	if (shown == People) people.draw(top, bottom, s);
 	if (at != Square) square.stale();
 	if (shown == Square) square.draw(top, bottom, s);
+	if (shown == Find) search.draw(top, bottom, s);
 	if (shown == TopBar) bar.draw(top, bottom, s);
 	if (at != Playing) player.stale();
 	if (shown == Playing) player.draw(top, bottom, s);

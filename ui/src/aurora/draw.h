@@ -196,7 +196,7 @@ inline bool appColors(const std::string& app, uint32_t& a, uint32_t& b)
 {
 	struct Two { const char* app; uint32_t a, b; };
 	static const Two OURS[] = {{"files", 0xffe3ecff, 0xff9dbbfa}, {"settings", 0xffffeac9, 0xffffc56f}, {"mail", 0xffffdfe6, 0xffff9fb4},
-		{"buddies", 0xffd3eeff, 0xff86c5fb}, {"media", 0xffffdcf0, 0xffff9ad0}, {"friends", 0xffe0f5d8, 0xff8fdc8c}, {"plaza", 0xffffe9dc, 0xffffbb98}, {"consoles", 0xfffff0c9, 0xffffcf70},
+		{"buddies", 0xffd3eeff, 0xff86c5fb}, {"media", 0xffffdcf0, 0xffff9ad0}, {"friends", 0xffe0f5d8, 0xff8fdc8c}, {"plaza", 0xffffe9dc, 0xffffbb98}, {"consoles", 0xfffff0c9, 0xffffcf70}, {"find", 0xffd3f7fb, 0xff7fdcea},
 		{"apps", 0xffd6f8f1, 0xff7edac9}, {"folder", 0xffefeaff, 0xffb9a9f7}};
 	for (const Two& o : OURS) if (app == o.app) { a = o.a; b = o.b; return true; }
 	return false;

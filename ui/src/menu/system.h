@@ -104,6 +104,9 @@ public:
 	void setHats(const std::map<std::string, std::string>& all) const;
 	void setRares(const std::map<std::string, std::string>& all) const;
 	void setEarned(const std::map<std::string, std::string>& all) const;
+	std::map<std::string, long> playedWhen() const;	// the games played since this is written down, and when last
+	std::vector<std::string> favourites() const;	// your favourites' files, in the order you starred them
+	void setFavourite(const std::string& game, bool on) const;
 	std::string lastPlayed(long& when) const;	// the game started last ("" for none yet), and when: seconds since 1970
 
 private:

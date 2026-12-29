@@ -9,7 +9,7 @@ namespace menu {
 
 struct Event
 {
-	enum Type { Press, Release, TouchDown, TouchMove, TouchUp, Start } type;
+	enum Type { Press, Release, TouchDown, TouchMove, TouchUp, Start, Select } type;
 	aurora::Key key = aurora::Key::A;
 	float x = 0, y = 0;	// the touch, 0..1 across the bottom screen
 };

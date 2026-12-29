@@ -89,6 +89,8 @@ APPS = {
     # water that falls from bowl to bowl, and somebody waves from the other side
     'plaza': (Bit(1.3).play('harp', 'C6 A5 F5 C5', 0, .06, .7, 0, .9).play('ocarina', 'F5 A5', .34, .12, .5, 0, .1, .2),
         Bit(1.7).play('harp', 'F6 D6 C6 A5 G5 F5 C5', 0, .05, .75, 0, 1.1, .4, .8).play('ocarina', 'F5 A5 C6', .42, .12, .6, -.2, .1, .2).play('glock', 'F6 C7', .8, .08, .4)),
+    # looking on both sides, and there it is
+    'find': (Bit(1.1).play('balafon', 'C5 A4', 0, .13, .75, 0, .4, .2, 1.2).play('vibes', 'F5 A5', .3, .07, .6), Bit(1.4).play('balafon', 'C5 A4 D5', 0, .1, .75, 0, .4, .2, 1.4).play('vibes', 'F5 C6', .34, .07, .7, 0, .8).play('glock', 'F6', .48, .1, .4)),
     # won!
     'badges': (Bit(1.3).play('glock', 'C6 F6 A6', 0, .1, .7), Bit(1.7).play('glock', 'C6 F6 A6 C7', 0, .085, .75).play('chimes', 'F5 A5 C6', .27, .02, .7, 0, 1.).hit(TRI, .27, .25, 1500, 1.2)),
     # a call goes out, farther and farther

@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE.parent.parent / "system/rootfs/usr/share/banana/themes/aurora/home"
 
-HOME = ("files", "settings", "mail", "buddies", "consoles", "folder", "apps", "power", "card", "badges", "media", "friends", "plaza", "plaza-tree", "plaza-lamp")
+HOME = ("files", "settings", "mail", "buddies", "consoles", "folder", "apps", "power", "card", "badges", "media", "friends", "plaza", "plaza-tree", "plaza-lamp", "find")
 
 GRAD = """<defs><linearGradient id="gP" x2="1" y2="1"><stop stop-color="#ff8fb4"/><stop offset="1" stop-color="#e2458f"/></linearGradient>
 <linearGradient id="gV" x2="1" y2="1"><stop stop-color="#b98cff"/><stop offset="1" stop-color="#6a3fdc"/></linearGradient>
@@ -38,6 +38,9 @@ TOOLS = {  # (drawn in a square of 24)
     "mail": '<rect x="2" y="4.500" width="20" height="15" rx="4" fill="url(#gV)"/><path d="M4.500 8l7.500 5.500L19.500 8" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
     "media": '<circle cx="12" cy="12" r="10" fill="url(#gP)"/><path d="M10 16V8.200l6-1.400v7.600" stroke="#fff" stroke-width="1.900" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.400" cy="16" r="2" fill="#fff"/><circle cx="14.400" cy="14.500" r="2" fill="#fff"/>',
     "badges": '<path d="M7 2.500h4l2 7H9zM17 2.500h-4l-2 7h4z" fill="url(#gR)"/><circle cx="12" cy="15" r="7" fill="url(#gY)"/><path d="m12 10.800 1.300 2.600 2.800.4-2 2 .5 2.800-2.600-1.300-2.600 1.300.5-2.800-2-2 2.800-.4z" fill="#fff"/>',
+    "find": '<path d="M14.800 14.800l5.400 5.400" stroke="url(#gY)" stroke-width="4" stroke-linecap="round"/><circle cx="10" cy="10" r="7.300" fill="#bfeeff" stroke="url(#gV)" stroke-width="2.800"/><path d="M6.700 9.300a3.600 3.600 0 0 1 3-2.800" stroke="#fff" stroke-width="1.700" fill="none" stroke-linecap="round"/>',
+    "dice": '<rect x="3" y="3" width="18" height="18" rx="5" fill="url(#gR)" transform="rotate(10 12 12)"/><g fill="#fff" transform="rotate(10 12 12)">' + "".join(f'<circle cx="{x}" cy="{y}" r="1.800"/>' for x, y in ((7.8, 7.8), (16.2, 7.8), (12, 12), (7.8, 16.2), (16.2, 16.2))) + '</g>',
+    "star": '<path d="m12 2.300 3 6.200 6.800.9-5 4.700 1.300 6.800-6.100-3.300-6.100 3.300 1.300-6.800-5-4.700 6.800-.9z" fill="url(#gY)" stroke="url(#gY)" stroke-width="1.500" stroke-linejoin="round"/>',
     "bigger": '<rect x="5" y="5" width="14" height="14" rx="3.500" fill="#6a6c84"/>',
     "smaller": "".join(f'<rect x="{x}" y="{y}" width="8" height="8" rx="2.300" fill="#6a6c84"/>' for x in (3, 13) for y in (3, 13)),
 }

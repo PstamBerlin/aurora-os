@@ -385,6 +385,16 @@ std::vector<std::string> Home::games() const
 	return out;
 }
 
+std::vector<const Item*> Home::every() const
+{
+	std::vector<const Item*> out;
+	auto from_ = [&](const std::vector<Item>& v) { for (auto& i : v) if (!i.system.empty()) out.push_back(&i); };
+	from_(list);
+	from_(outer);
+	for (auto& d : dirs) from_(d.second);
+	return out;
+}
+
 bool Home::reveal(const std::string& key)
 {
 	leave();
@@ -1303,6 +1313,8 @@ Sprite Home::wideTile(float s)
 }
 
 // what floats on the top screen: our model, or a game card with the game's picture as its label
+Sprite Home::card(const Item& it, int size) { return toy(it, size); }
+
 Sprite Home::toy(const Item& it, int size)
 {
 	if (it.widget)
@@ -1346,6 +1358,23 @@ Sprite Home::toy(const Item& it, int size)
 	return card;
 }
 
+std::string playTime(long seconds)
+{
+	if (seconds >= 3600) return std::to_string(seconds / 3600) + " h " + std::to_string(seconds / 60 % 60) + " min";
+	return std::to_string(seconds / 60) + " min";
+}
+
+void groundShadow(Canvas& c)
+{
+	const float k = c.w / W;
+	for (int y = (int)(322 * k); y < (int)(358 * k); y++)
+		for (int x = (int)(180 * k); x < (int)(460 * k); x++)
+		{
+			const float u = (x / k - 320) / 140, v = (y / k - 340) / 17, o = 1 - std::sqrt(u * u + v * v);
+			if (o > 0) blend(c.px[(size_t)y * c.w + x], 0xff1d1147, o * .34f);
+		}
+}
+
 namespace {
 
 std::string note(const Item& it, int games)
@@ -1360,10 +1389,10 @@ std::string note(const Item& it, int games)
 	if (it.key == "@friends") return "Write, draw and talk";
 	if (it.key == "@media") return "Your music, photos and videos";
 	if (it.key == "@plaza") return "Where Starfolks meet and dance";
+	if (it.key == "@find") return "Or just press SELECT";
 	if (it.key == "@more") return "Other games, apps and settings";
 	if (isFolder(it.key)) return std::to_string(games) + (games == 1 ? " game" : " games");
-	if (it.seconds >= 3600) return std::to_string(it.seconds / 3600) + " h " + std::to_string(it.seconds / 60 % 60) + " min";
-	if (it.seconds >= 60) return std::to_string(it.seconds / 60) + " min";
+	if (it.seconds >= 60) return playTime(it.seconds);
 	return it.system.empty() ? "" : "New";
 }
 
@@ -1395,14 +1424,7 @@ void Home::drawTop(Canvas& c, const Status& s)
 		else
 		{
 			art->view.compose(*sky, a, b);
-			// the soft shadow on the ground
-			if (it && !it->widget)
-				for (int y = (int)(322 * k); y < (int)(358 * k); y++)
-					for (int x = (int)(180 * k); x < (int)(460 * k); x++)
-					{
-						const float u = (x / k - 320) / 140, v = (y / k - 340) / 17, o = 1 - std::sqrt(u * u + v * v);
-						if (o > 0) blend(sky->px[(size_t)y * sky->w + x], 0xff1d1147, o * .34f);
-					}
+			if (it && !it->widget) groundShadow(*sky);
 		}
 		art->status(*sky, s);
 		// (the other buttons only after a while on one tile: going through them, a name and a picture are enough)

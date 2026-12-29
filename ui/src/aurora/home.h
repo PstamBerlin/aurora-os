@@ -116,6 +116,8 @@ public:
 	void pickWidgets();
 	const Item* shown() const { return pick >= 0 ? &kinds[pick] : chosen(); }	// what the top screen is about
 	std::vector<std::string> games() const;				// the keys of all games, also in folders
+	std::vector<const Item*> every() const;				// and the games themselves, until the next setItems
+	Sprite card(const Item& it, int size);			// what stands on the top screen for it
 	bool reveal(const std::string& key);				// chooses it, its folder opened first
 	bool banner() const { return !scene.empty(); }		// the top screen shows the game's own little scene
 	void stale() { topFor.clear(); }		// another page drew on the top canvas: it is drawn whole again
@@ -241,6 +243,10 @@ private:
 
 // a tile's colour at night: dark, but still that colour (how: 0 nothing of it, 1 all)
 uint32_t atNight(uint32_t colour, float how);
+// what the top screen of a game has besides, for the other pages that show one: how long it was played ("2 h 5 min"),
+// and the soft shadow on the ground under it
+std::string playTime(long seconds);
+void groundShadow(Canvas& c);
 // for the page of consoles, which draws tiles as these are: a tile in the two colours with a picture on it, size
 // pixels wide and with room for its shadow round it (tileRoom); and the two colours that go with a picture
 Sprite makeTile(const Sprite& inner, uint32_t a, uint32_t b, int w, int h, float s, int like = 0);	// (with the edge and the corners of one this big)
