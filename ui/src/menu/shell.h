@@ -1,6 +1,7 @@
 // Starlight's own menu: which page is up and what the buttons do there, with nothing of the hardware in it, so it runs
 // and is tested on any PC. screen.cpp puts the two canvases on the panels, buttons.cpp reads buttons and touch.
 #pragma once
+#include <algorithm>
 #include <memory>
 #include <string>
 #include <vector>
@@ -61,7 +62,12 @@ public:
 	bool singing() const { return room() != Home && room() != Power; }	// every app has a song of its own
 	std::string music() const;	// Settings' choice of song, a value of aurora::MUSIC
 	// how long the menu may wait for the next picture, in thousandths of a second: less while something moves by itself
-	int pace() const { return at == People || at == Square ? 40 : (at == Playing && player.lively()) || (at == Find && search.rolling()) ? 10 : at == Home && live.lively() ? 40 : at == Chats ? 150 : 500; }
+	int pace() const
+	{
+		if (at == Home) return std::min(live.lively() ? 40 : 500, grid.pace());
+		if ((at == Playing && player.lively()) || (at == Find && search.rolling())) return 10;
+		return at == People || at == Square ? 40 : at == Chats ? 150 : 500;
+	}
 	void animate(bool on) { grid.animate(on); }	// the home screen hops and glides (off: all in its place at once)
 	Consoles& consoles() { return machines; }
 	Medals& medals() { return won; }
@@ -97,7 +103,7 @@ private:
 	bool finger = false;
 	float fingerX = 0, fingerY = 0;
 	int pick = 3;	// the power card's row: Back, so a stray press does nothing
-	double nextInfo = 0;
+	double nextDim = 0, nextInfo = 0;
 
 	Do act(const aurora::Action& a);
 	Do change(const aurora::Change& c);

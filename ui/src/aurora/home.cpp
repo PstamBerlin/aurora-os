@@ -2,8 +2,11 @@
 #include <atomic>
 #include <cctype>
 #include <chrono>
+#include <cmath>
+#include <condition_variable>
 #include <cstdio>
 #include <fstream>
+#include <mutex>
 #include <thread>
 #include "banner.h"
 #include "draw.h"
@@ -69,19 +72,88 @@ void boxArt(const std::string& game, Item& item)
 	}
 }
 
-// one banner on its way from the card, which may be slow, and the one that is shown
+// The game's own scene, read from the card and painted beside the menu, so that neither ever waits for the other. One
+// thing is done at a time: the menu asks (busy), looks now and then whether it is there (done), and takes it
 struct Fetch
 {
-	std::thread work;
+	std::string key;		// whose banner it is; another one than `has` is read first
+	double at = 0;			// this moment of it
+	int w = 0, h = 0;
+	bool busy = false;
 	std::atomic<bool> done{false};
-	std::string key;	// what is being read, "" for nothing
-	Banner next, now;
-	void start(const std::string& game)
+	std::shared_ptr<Sprite> fresh, shown;	// just painted (nothing: the game has no banner); on the top screen
+
+	void ask(const std::string& game, double seconds)
 	{
-		key = game; done = false;
-		work = std::thread([this, game] { next = readBanner(game); done = true; });
+		key = game; at = seconds; done = false; busy = true;
+		if (!work.joinable()) work = std::thread([this] { run(); });
+		std::lock_guard<std::mutex> l(lock);
+		asked = true;
+		wake.notify_one();
 	}
-	~Fetch() { if (work.joinable()) work.join(); }
+	bool take()	// true: what was asked for is there, in `fresh`
+	{
+		if (!busy || !done) return false;
+		busy = false;
+		return true;
+	}
+	void forget() { shown.reset(); if (!busy) { has.clear(); banner = Banner(); fresh.reset(); } }
+	~Fetch()
+	{
+		{ std::lock_guard<std::mutex> l(lock); ends = true; wake.notify_one(); }
+		if (work.joinable()) work.join();
+	}
+
+private:
+	std::thread work;
+	std::mutex lock;
+	std::condition_variable wake;
+	bool asked = false, ends = false;
+	// (the thread's own while busy)
+	std::string has;
+	Banner banner;
+	float detail = 1;
+	int late = 0;
+
+	Sprite paint(double& took)
+	{
+		const auto from = std::chrono::steady_clock::now();
+		Sprite s = paintBanner(banner, w, h, at, detail, HANDS);
+		took = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count();
+		return s;
+	}
+	void run()
+	{
+		for (;;)
+		{
+			{
+				std::unique_lock<std::mutex> l(lock);
+				wake.wait(l, [this] { return asked || ends; });
+				if (ends) return;
+				asked = false;
+			}
+			double took = 0;
+			if (has != key)
+			{
+				banner = readBanner(key); has = key;
+				// a small picture first, to see how fast this one goes here: as fine as time allows from the beginning
+				detail = .5f; late = 0;
+				if (!banner.empty()) { paint(took); detail = detailFor(took * 4); }
+			}
+			fresh.reset(banner.empty() ? nullptr : new Sprite(paint(took)));
+			// (a moment with more in it, or something else going on: only when it lasts it gets coarser)
+			late = took > SLOW ? late + 1 : 0;
+			if (late > 8 && detail > .5f) { detail = std::max(.5f, detail * .8f); late = 0; }
+			done = true;
+		}
+	}
+	static constexpr int HANDS = 2;			// threads for one picture (the consoles have four cores)
+	static constexpr double GOAL = 20, SLOW = 30;	// milliseconds for one picture
+	static float detailFor(double whole)	// whole: what a picture in full takes
+	{
+		const float d = (float)std::sqrt(GOAL / std::max(.01, whole));
+		return d > .9f ? 1 : std::max(.5f, d);
+	}
 };
 
 Home::Home(const std::string& assets) : art(new Art(assets)), fetch(new Fetch) {}
@@ -893,42 +965,47 @@ bool Home::tick(double now)
 	const bool rests = now - restSince >= 3;
 	if (rests != rested) { rested = rests; more = true; }
 	if (openFor < 9) { more = true; openFor += dt; if (openFor > .95f) openFor = 9; }
-	return sceneTick(now, dt) || more;
+	return sceneTick(now) || more;
 }
 
-namespace { const float SWING = 9; }	// seconds the scene moves before it rests
-
-bool Home::sceneTick(double now, float dt)
+bool Home::sceneTick(double now)
 {
 	const Item* it = shown();
 	const std::string want = it && pick < 0 && !carry && it->backdrop.empty() && mayHaveBanner(it->key) ? it->key : "";
+	Fetch& f = *fetch;
 	bool more = false;
-	if (!scene.empty() && scene != want) { scene.clear(); fetch->now = Banner(); }
-	if (!fetch->key.empty())
+	if (!scene.empty() && scene != want) { scene.clear(); f.forget(); }
+	if (f.take())
 	{
-		if (!fetch->done) return true;	// (looked at again soon)
-		fetch->work.join();
-		if (fetch->next.empty()) noScene = fetch->key;
-		else if (fetch->key == want) { scene = want; fetch->now = std::move(fetch->next); sceneFor = 0; sceneTook = 0; more = true; }
-		fetch->next = Banner(); fetch->key.clear();
+		if (f.key != want) f.forget();	// (it came too late)
+		else if (!f.fresh) { noScene = want; f.forget(); }
+		else
+		{
+			if (scene.empty()) { scene = want; sceneFor = sceneAt = 0; sceneClock = now; }
+			f.shown = std::move(f.fresh);
+			sceneStep = more = true;
+		}
 	}
-	if (!want.empty() && scene.empty() && want != noScene)
+	// its time goes on by the clock, however seldom the menu looks; not through a long sleep or another page
+	if (!scene.empty())
 	{
-		if (now - restSince < .45) return true;	// (going through the games, none is read)
-		fetch->start(want);
-		return true;
+		const double gone = std::max(0., now - sceneClock);
+		if (!still && gone < 1) { sceneAt += gone; sceneFor += (float)gone; }
+		if (sceneFor < .4f) more = true;	// (it comes in)
 	}
-	if (!scene.empty() && sceneFor < SWING)
-	{
-		// thirty pictures a second are enough; when they take too long it stands still
-		const float was = sceneFor;
-		sceneFor += dt;
-		if (sceneFor > .5f && sceneTook > 24) sceneFor = SWING;
-		if ((int)(was * 30) != (int)(sceneFor * 30) || sceneFor >= SWING) sceneStep = true;
-		more = true;
-	}
+	sceneClock = now;
+	sceneWaits = !want.empty() && want != noScene && !(still && !scene.empty());
+	if (!sceneWaits || f.busy || sceneW <= 0) return more;
+	// going through the games, none is read; one that is shown moves for as long as it is chosen, at most thirty
+	// pictures a second (a little less than a thirtieth: the menu looks every sixtieth)
+	if (scene.empty() ? now - restSince < .45 : now - sceneAsked < .03 && now >= sceneAsked) return more;
+	sceneAsked = now;
+	f.w = sceneW; f.h = sceneH;
+	f.ask(want, scene.empty() ? 0 : sceneAt);
 	return more;
 }
+
+int Home::pace() const { return live && sceneWaits ? 16 : 500; }
 
 Action Home::touchMove(float x, float y, double now)
 {
@@ -1404,8 +1481,11 @@ void Home::drawTop(Canvas& c, const Status& s)
 	const Item* it = shown();
 	uint32_t a = 0xffdfe4ff, b = 0xffa9b4f0;
 	if (it) colors(*it, a, b);
+	// (a banner is there from its first picture on. Their words are often black, made for a white screen: where ours is
+	// dark there is a light behind them)
+	const bool own = it && it->key == scene && it->backdrop.empty() && fetch->shown, dark = (INK >> 8 & 255) > 128;
 	const std::string want = std::to_string(c.w) + lookStamp() + "|" + (it ? it->key : "-") + "|" + std::to_string(it ? it->seconds : 0) + "|" + s.date + s.clock + std::to_string(s.battery) +
-		(s.charging ? "+" : "") + std::to_string(s.wifi) + "s" + std::to_string(s.streak) + (carry ? "c" : "") + (rested ? "r" : "") + (ask >= 0 ? "a" : "") + inside + (pick >= 0 ? has(it->key) ? "p-" : "p+" : "") + (it ? it->verb + it->about : "");
+		(s.charging ? "+" : "") + std::to_string(s.wifi) + "s" + std::to_string(s.streak) + (carry ? "c" : "") + (rested ? "r" : "") + (ask >= 0 ? "a" : "") + inside + (pick >= 0 ? has(it->key) ? "p-" : "p+" : "") + (it ? it->verb + it->about : "") + (own && dark ? "g" : "");
 	if (want != skyFor || !sky)
 	{
 		skyFor = want;
@@ -1426,6 +1506,13 @@ void Home::drawTop(Canvas& c, const Status& s)
 			art->view.compose(*sky, a, b);
 			if (it && !it->widget) groundShadow(*sky);
 		}
+		if (own && dark)
+			for (int y = (int)(20 * k); y < (int)(384 * k); y++)
+				for (int x = (int)(40 * k); x < (int)(600 * k); x++)
+				{
+					const float u = (x / k - 320) / 280, v = (y / k - 202) / 182, o = 1 - u * u - v * v;
+					if (o > 0) blend(sky->px[(size_t)y * sky->w + x], 0xfff4f0ff, o * o * (3 - 2 * o) * .55f);
+				}
 		art->status(*sky, s);
 		// (the other buttons only after a while on one tile: going through them, a name and a picture are enough)
 		std::string help;
@@ -1463,32 +1550,19 @@ void Home::drawTop(Canvas& c, const Status& s)
 	topFor = openFor >= 9 ? all : "";
 	c.px = sky->px;
 	const int size = (int)(286 * k);
-	// (without movement everything is there at once, the scene too)
+	sceneW = (int)(430 * k); sceneH = (int)(272 * k);
+	// (without movement everything is there at once, the scene too: one picture of it, a fine one)
 	if (!live && it && pick < 0 && it->backdrop.empty() && scene != it->key && noScene != it->key && mayHaveBanner(it->key))
 	{
-		fetch->now = readBanner(it->key);
-		(fetch->now.empty() ? noScene : scene) = it->key;
-		sceneFor = SWING;
+		const Banner b = readBanner(it->key);
+		(b.empty() ? noScene : scene) = it->key;
+		if (!b.empty()) fetch->shown.reset(new Sprite(paintBanner(b, sceneW, sceneH, 0, 2)));
 	}
-	const bool own = it && it->key == scene && it->backdrop.empty();
-	const std::string wants = it && it->backdrop.empty() ? it->key + lookStamp() + std::to_string(size) + (own ? "3" : "") : "";
-	auto paint = [&]
-	{
-		// to one side, to the other, and slower until it stands as it began
-		const float left = std::max(0.f, 1 - sceneFor / SWING), turn = -.16f + .42f * std::sin(sceneFor * 1.5f) * left * left;
-		const auto from = std::chrono::steady_clock::now();
-		Sprite s = paintBanner(fetch->now, (int)(430 * k), (int)(272 * k), turn, sceneFor >= SWING);
-		if (sceneFor < SWING) sceneTook = sceneTook * .7 + .3 * std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count();
-		return s;
-	};
+	const bool here = it && it->key == scene && it->backdrop.empty() && fetch->shown;	// (it may have come just now)
+	const std::string wants = it && it->backdrop.empty() ? it->key + lookStamp() + std::to_string(size) + (here ? "3" : "") : "";
 	sceneStep = false;
-	if (own && moves && wants == modelFor) model.reset(new Sprite(paint()));
-	if (own && wants != modelFor)
-	{
-		// (the title stays where it is: only the model gives its place to the scene)
-		model.reset(new Sprite(paint()));
-		modelFor = wants;
-	}
+	// (the title stays where it is: only the model gives its place to the scene)
+	if (here) { model = fetch->shown; modelFor = wants; }
 	else if (wants != modelFor)
 	{
 		before = std::move(model);
@@ -1507,7 +1581,7 @@ void Home::drawTop(Canvas& c, const Status& s)
 	else before.reset();
 	if (model)
 	{
-		const float in = own && live && sceneFor < .35f ? .88f + .12f * spring(sceneFor / .35f) : 1;
+		const float in = here && live && sceneFor < .35f ? .88f + .12f * spring(sceneFor / .35f) : 1;
 		if (in != 1) blit(c, *model, W / 2 * k, high * k, in, in, std::min(1.f, sceneFor / .12f));
 		else if (openFor >= .8f) blit(c, *model, (int)(W / 2 * k) - model->w / 2, (int)(high * k) - model->h / 2);
 		else blit(c, *model, W / 2 * k, high * k, spring(openFor * 1.25f), spring(openFor * 1.25f));

@@ -296,22 +296,43 @@ int main(int argc, char** argv)
 		write(making::card(made));
 		CHECK(readExefs(path, "banner") == made && readExefs(path, "icon").empty());
 		const Banner b = readBanner(path);
-		CHECK(b.parts.size() == 2 && b.textures.size() == 2);
-		if (b.parts.size() == 2)
+		CHECK(b.parts.size() == 4 && b.textures.size() == 5 && b.motions.size() == 2 && b.turns());
+		if (b.parts.size() == 4)
 		{
-			const Banner::Part &box = b.parts[0], &sign = b.parts[1];
-			CHECK(box.kind == Banner::Kind::Solid && box.points.size() == 24 && box.corners.size() == 36 && box.lit);
-			CHECK(sign.kind == Banner::Kind::Clear && sign.points.size() == 4 && sign.corners.size() == 6);
-			CHECK(box.wrapU == 0 && box.wrapV == 0 && box.texture >= 0 && sign.texture >= 0 && box.texture != sign.texture);
-			// each hangs on its own bone: the box three lower, the sign in front of it
-			CHECK(b.low[0] == -14 && b.high[0] == 14 && b.low[1] == -11 && b.high[1] == 9 && b.low[2] == -8 && b.high[2] == 13);
+			// (the see-through sign comes last; the badge stands only in the language's part)
+			const Banner::Part &box = b.parts[0], &ribbon = b.parts[1], &badge = b.parts[2], &sign = b.parts[3];
+			CHECK(box.kind == Banner::Kind::Solid && box.points.size() == 24 && box.corners.size() == 36 && box.directed && !box.colored);
+			CHECK(sign.kind == Banner::Kind::Clear && sign.points.size() == 4 && sign.corners.size() == 6 && badge.points.size() == 4);
+			CHECK(ribbon.holds.size() == 2 && ribbon.holds[0].rest && !box.holds[0].rest && ribbon.points[1].bone[1] == 1 && ribbon.points[1].share[1] == 255 && !ribbon.points[1].share[0]);
+			// Where everything stands: the box on its arm, which is turned; the ribbon as it is written; the badge
+			CHECK(std::fabs(b.low[0] + 16) < .01f && std::fabs(b.high[0] - 16) < .01f && std::fabs(b.low[1] + 10) < .01f && std::fabs(b.high[1] - 11) < .01f && std::fabs(b.low[2] + 8) < .01f && std::fabs(b.high[2] - 13) < .01f);
 			// the sign has the picture of its language, not the one all share
-			if (sign.texture >= 0) CHECK(b.textures[(size_t)sign.texture].px[32 * 64 + 32] == 0xffffd54a);
+			const int at = b.materials[(size_t)sign.material].maps[0].picture;
+			CHECK(at >= 0 && b.materials[(size_t)box.material].maps[0].picture != at && b.materials[(size_t)box.material].maps[0].wrapU == 0);
+			if (at >= 0) CHECK(b.textures[(size_t)at].px[32 * 64 + 32] == 0xffffd54a);
 		}
-		const Sprite s = paintBanner(b, 430, 272, -.16f, true);
-		int full = 0, gold = 0;
-		for (uint32_t q : s.px) { full += q >> 24 == 255; gold += (q >> 16 & 255) > 220 && (q >> 8 & 255) > 170 && (q & 255) < 110; }
-		CHECK(full > 430 * 272 / 4 && gold > 2000 && !(s.px[0] >> 24));
+		// what is where in a picture, in its hundredths: the colour there
+		auto at = [](const Sprite& p, int x, int y) { return p.px[(size_t)(p.h * y / 100) * p.w + (size_t)(p.w * x / 100)]; };
+		auto near = [](uint32_t q, uint32_t want) { for (int k = 0; k < 32; k += 8) if (std::abs((int)(q >> k & 255) - (int)(want >> k & 255)) > 5) return false; return true; };
+		const Sprite s = paintBanner(b, 430, 272, 0, 2);
+		int full = 0;
+		for (uint32_t q : s.px) full += q >> 24 == 255;
+		CHECK(full > 430 * 272 / 4 && !(s.px[0] >> 24));
+		const uint32_t colors[4] = {at(s, 46, 45), at(s, 85, 90), at(s, 11, 12), at(s, 12, 25)};
+		// the sign, the ribbon (its white picture, half of it), the badge, the box's edge
+		const uint32_t want[4] = {0xffffd54a, 0xff808080, 0xff0000ff, 0xffffc83d};
+		for (int i = 0; i < 4; i++) { if (!near(colors[i], want[i])) printf("colour %d is %08x\n", i, colors[i]); CHECK(near(colors[i], want[i])); }
+		// it moves: after a second the ribbon's end is up and the ribbon red (half of it), after two all begins again
+		const Sprite half = paintBanner(b, 430, 272, 1.02), round = paintBanner(b, 430, 272, 2), once = paintBanner(b, 430, 272, 0);
+		CHECK(near(at(half, 95, 65), 0xff800000) && !(at(once, 95, 65) >> 24) && round.px == once.px);
+		// painted by several, it is the same picture; a smaller one enlarged is nearly the same
+		CHECK(paintBanner(b, 430, 272, .4, 1, 3).px == paintBanner(b, 430, 272, .4).px);
+		{
+			const Sprite rough = paintBanner(b, 430, 272, 0, .6f);
+			size_t off = 0;
+			for (size_t i = 0; i < rough.px.size(); i++) for (int k = 0; k < 32; k += 8) if (std::abs((int)(rough.px[i] >> k & 255) - (int)(once.px[i] >> k & 255)) > 60) { off++; break; }
+			CHECK(rough.w == 430 && rough.h == 272 && off < rough.px.size() / 12);
+		}
 		// damaged ones: whatever is wrong in them, there is at most less to see
 		std::vector<uint8_t> plain = making::cgfx(true, 0xffff0000);
 		uint32_t dice = 7;
@@ -333,42 +354,79 @@ int main(int argc, char** argv)
 			else for (int k = 0; k < 4; k++) bad[roll(bad.size())] = (uint8_t)roll(256);
 			const Banner q = parseBanner(bad);
 			left += !q.empty();
-			if (i % 10 == 0) paintBanner(q, 60, 40, .2f, false);
+			if (i % 5 == 0) paintBanner(q, 60, 40, i * .01, i % 10 ? 1 : .7f);
 		}
 		printf("banners: of 1500 damaged ones %d still show something\n", left);
 
-		// on the home screen: read once its tile was chosen for a moment, it moves and then rests; gone with the game
-		Home h(assets);
-		Item it; it.key = path; it.title = "Our Test Game"; it.system = "3DS"; it.seconds = 7800;
-		Item other; other.key = "other.nds"; other.title = "Other"; other.system = "DS";
-		h.setItems({it, other});
-		Status s2; s2.date = "23 Dec"; s2.clock = "09:00"; s2.battery = 80;
-		Canvas top(1024, 768);
-		for (const Look& l : LOOK_COLORS)
+		// on the home screen: read once its tile was chosen for a moment, it moves for as long as the game is chosen
+		const std::string second = out + "second.3ds";
+		{ const making::Bytes g = making::card(making::banner()); FILE* f = fopen(second.c_str(), "wb"); CHECK(f && fwrite(g.data(), 1, g.size(), f) == g.size()); if (f) fclose(f); }
 		{
-			useLook(l.value);
-			h.drawTop(top, s2);
-			CHECK(h.banner());
-			png(out + "scene" + (l.value[0] ? l.value : "-aurora") + "-top.png", top);
+			Home h(assets);
+			Item it; it.key = path; it.title = "Our Test Game"; it.system = "3DS"; it.seconds = 7800;
+			Item other; other.key = "other.nds"; other.title = "Other"; other.system = "DS";
+			Item more; more.key = second; more.title = "The Second"; more.system = "3DS";
+			h.setItems({it, other, more});
+			Status s2; s2.date = "23 Dec"; s2.clock = "09:00"; s2.battery = 80;
+			Canvas top(1024, 768);
+			for (int one = 0; one < 2; one++)
+			{
+				if (one) h.setLine(true);
+				for (const Look& l : LOOK_COLORS)
+				{
+					useLook(l.value);
+					h.drawTop(top, s2);
+					CHECK(h.banner());
+					png(out + (one ? "scene-row" : "scene") + (l.value[0] ? l.value : "-aurora") + "-top.png", top);
+				}
+			}
+			h.setLine(false);
+			useLook("");
+			h.animate(true);
+			double now = 100;
+			// a round as the menu makes it: looks, draws what is new, waits as long as it may
+			std::vector<uint32_t> before;
+			int changes = 0, ticks = 0;
+			double slowest = 0;
+			auto go = [&](double seconds)
+			{
+				changes = ticks = 0; slowest = 0;
+				for (const double end = now + seconds; now < end;)
+				{
+					const auto from = std::chrono::steady_clock::now();
+					const bool more = h.tick(now);
+					ticks++;
+					if (more) { h.drawTop(top, s2); changes += top.px != before; before = top.px; }
+					slowest = std::max(slowest, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count());
+					const int wait = more ? 16 : std::min(500, h.pace());
+					usleep((useconds_t)wait * 1000);
+					now += wait / 1000.;
+				}
+			};
+			h.key(Key::Down); h.tick(now); CHECK(!h.banner());
+			h.key(Key::Up); h.tick(now += .1); CHECK(!h.banner());
+			go(.3); CHECK(!h.banner());
+			go(1.2); CHECK(h.banner());
+			png(out + "scene-moving-top.png", top);
+			go(12);		// (long past its two seconds)
+			printf("a banner on the home screen: %.1f pictures a second, one round takes %.1f ms at most\n", changes / 12., slowest);
+			CHECK(changes > 12 * 12 && changes < 12 * 33 && h.pace() < 40);
+			// the screens are dimmed: it stands still and the menu rests; then it goes on
+			h.rest(true); go(1); go(3); CHECK(!changes && ticks < 12 && h.pace() == 500 && h.banner());
+			h.rest(false); go(1); CHECK(changes > 10 && h.banner());
+			// off to the next game and back again, however fast and at whatever moment: never the wrong one, never an old one
+			for (int i = 0; i < 60; i++)
+			{
+				h.key(i % 3 ? Key::Down : Key::Up); go(.02 * (i % 7));
+				CHECK(!h.banner() || (h.chosen() && h.chosen()->key != "other.nds"));
+			}
+			while (h.selected() > 0) h.key(Key::Up);
+			go(1.5); CHECK(h.banner());
+			h.key(Key::Down); h.tick(now += .02); CHECK(!h.banner());
+			go(1); CHECK(h.pace() == 500 && !h.banner());
+			h.key(Key::Down); h.key(Key::Down); go(.6);	// (and gone while one is being read or painted)
 		}
-		useLook("");
-		h.animate(true);
-		double now = 100;
-		h.key(Key::Down); h.tick(now); CHECK(!h.banner());
-		h.key(Key::Up); h.tick(now += .1); CHECK(!h.banner());
-		int frames = 0;
-		for (; frames < 400 && !h.banner(); frames++) { h.tick(now += .02); h.drawTop(top, s2); usleep(2000); }
-		CHECK(h.banner() && frames > 15);
-		std::vector<uint32_t> before;
-		int changes = 0, drawn = 0;
-		const auto from = std::chrono::steady_clock::now();
-		for (; drawn < 2000 && h.tick(now += .02); drawn++) { h.drawTop(top, s2); changes += top.px != before; before = top.px; if (drawn == 60) png(out + "scene-turning-top.png", top); }
-		const double took = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count() / std::max(1, drawn);
-		printf("a banner on the home screen: %d pictures, %.2f ms each\n", changes, took);
-		CHECK(changes > 60 && drawn < 700);	// it moved, and stands still in the end
-		h.tick(now += 5); h.drawTop(top, s2); before = top.px;
-		h.tick(now += 1); h.drawTop(top, s2); CHECK(top.px == before && h.banner());
-		h.key(Key::Down); h.tick(now += .02); CHECK(!h.banner());
+		remove(second.c_str());
 		// a file that is no game at all
 		write(making::Bytes(2000, 9));
 		CHECK(readBanner(path).empty());

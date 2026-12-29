@@ -97,6 +97,8 @@ public:
 	// slide, and true means there is a next picture to draw; without it all is in its place at once.
 	bool tick(double now);
 	void animate(bool on) { live = on; }
+	void rest(bool on) { still = on; }	// nobody looks (the screens are dimmed): the game's scene stands still
+	int pace() const;			// tick is wanted again after so many thousandths of a second
 
 	void drawTop(Canvas& c, const Status& s);
 	void drawBottom(Canvas& c);
@@ -184,15 +186,17 @@ private:
 	std::map<std::string, Picture> pics;
 	std::string tilesFor, skyFor, topFor, lowFor, modelFor, titleFor;
 	std::unique_ptr<Canvas> sky, low;
-	std::unique_ptr<Sprite> model, before, title;
-	// A 3DS game's own scene in place of the model. It is read beside the menu (Fetch) once its tile has been chosen for a
-	// moment, comes in, turns a little to both sides and rests; the game left, it is forgotten
+	std::shared_ptr<Sprite> model, before;
+	std::unique_ptr<Sprite> title;
+	// A 3DS game's own scene in place of the model. It is read and painted beside the menu (Fetch) once its tile has
+	// been chosen for a moment, comes in, and moves for as long as the game is chosen; the game left, it is forgotten
 	std::unique_ptr<Fetch> fetch;
 	std::string scene, noScene;		// whose it is; a game found to have none
-	float sceneFor = 0;			// seconds since it came, on until it rests
-	double sceneTook = 0;			// how long a picture of it takes, in milliseconds
-	bool sceneStep = false;			// a new picture of it is due
-	bool sceneTick(double now, float dt);
+	float sceneFor = 0;			// seconds since it came
+	double sceneAt = 0, sceneClock = 0, sceneAsked = 0;	// the moment of it; the last tick; the last picture asked for
+	int sceneW = 0, sceneH = 0;		// how large it is on this screen
+	bool sceneStep = false, sceneWaits = false, still = false;	// a new picture of it is there; another is to come
+	bool sceneTick(double now);
 
 	int shape() const { return line ? 0 : nrows; }	// (its place in GRID)
 	bool wide() const { return !line && !last.key.empty() && inside.empty(); }

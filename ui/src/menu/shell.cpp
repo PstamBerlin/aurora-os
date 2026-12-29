@@ -628,6 +628,8 @@ Do Shell::touchUp(float x, float y, double now)
 bool Shell::tick(double now)
 {
 	bool changed = false;
+	// (bananad notes that it dimmed the screens, until the next press)
+	if (at == Home && (now >= nextDim || now < nextDim - 2)) { nextDim = now + 1; grid.rest(!access((sys.root + "/run/banana/dim").c_str(), F_OK)); }
 	if (at == Home) { const bool was = grid.moving(); changed = grid.tick(now) || was != grid.moving(); }
 	if (at == Home && live.tick(now, grid, player)) { changed = true; if (!live.line().empty()) { say(live.line()); live.quiet(); } }
 	if (at == Network) changed = net.tick(now);
