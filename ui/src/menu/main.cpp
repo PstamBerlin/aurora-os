@@ -26,6 +26,7 @@
 #include "system.h"
 #include "../aurora/start.h"
 #include "ear.h"
+#include "gamesound.h"
 #include "player.h"
 // the picture reader the drawing uses, built into this program once (the old menu has its own copy)
 #define STB_IMAGE_IMPLEMENTATION
@@ -303,7 +304,9 @@ int main()
 				shell.media().rest();
 				while (screen.busy()) { pollfd f = { screen.fd(), POLLIN, 0 }; if (poll(&f, 1, 100) <= 0) break; screen.events(); }
 				buttons.close();
-				if (h.whole) sound.jingle(h.tune);
+				// (a 3DS game's own sound, from its file; every other game has a tune of ours)
+				if (const auto own = menu::readGameSound(rom)) sound.jingle(own);
+				else if (h.whole) sound.jingle(h.tune);
 				sound.release();	// the game wants the speakers to itself
 				screen.close();	// the game draws the panels itself
 				const std::string why = play(sys, l, rom);

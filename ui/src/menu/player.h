@@ -22,6 +22,9 @@ public:
 	// release() lets the rest fade.
 	static const int JINGLE = 1300;			// at most, in milliseconds
 	void jingle(const std::string& name);
+	// The same with a sound the game has of its own. It was made to be heard to its end, and is
+	static const int OWN = 3300;
+	void jingle(std::shared_ptr<const Clip> c, int most = OWN);
 	void click(const std::string& name, bool soft = false);
 	void levels(float clicks, float songs);		// 0 to 1
 	void own(std::shared_ptr<Source> s) override;	// (the media player's: see mixer.h)

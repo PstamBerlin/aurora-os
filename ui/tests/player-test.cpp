@@ -1,12 +1,14 @@
 // The menu's music, tunes and clicks: files packed and plain, a song that goes round without a gap, day and evening
 // changing over in step, room made for a tune, and a game that starts finds the device closed. With a made-up ALSA
-// (tests/fake-alsa).  player-test <theme's music folder> <out folder>
+// (tests/fake-alsa). Also the sound a 3DS game has of its own, with files made here.  player-test <theme's music folder> <out folder>
 #include <algorithm>
 #include <cstdio>
 #include <dirent.h>
 #include <fstream>
 #include <sys/stat.h>
 #include "../src/menu/player.cpp"
+#include "../src/menu/gamesound.cpp"
+#include "banner-maker.h"
 using namespace menu;
 
 static int fails = 0;
@@ -81,6 +83,55 @@ int main(int argc, char** argv)
 				if (const auto c = readClip(dir + "/cut.wav")) { read++; Reader r(c); float a, b; while (!r.done()) r.next(a, b); }
 			}
 		CHECK(read > 0 && !readClip(dir + "/none.wav"));
+	}
+
+	// a 3DS game's own sound: a high tone left and a low one right, written in all three ways
+	std::shared_ptr<const Clip> own;
+	{
+		const uint32_t rate = 32000;
+		auto tone = [&](double hz, double loud) { std::vector<int16_t> v(rate * 2); for (size_t i = 0; i < v.size(); i++) v[i] = (int16_t)std::lround(loud * std::sin(6.283185307 * hz * (double)i / rate)); return v; };
+		const std::vector<int16_t> left = tone(1500, 12000), right = tone(220, 6000);
+		for (int codec : { 0, 1, 2 })
+		{
+			const auto c = parseGameSound(making::banner(making::sound(left, right, codec, rate)));
+			CHECK(c && c->channels == 2 && c->frames == 2u * RATE && c->pcm.size() == 4u * RATE);
+			if (!c) continue;
+			double off = 0;
+			for (size_t i = 1000; i < 90000; i++)
+				for (int k = 0; k < 2; k++) { const double d = c->pcm[2 * i + (size_t)k] - (k ? 6000 : 12000) * std::sin(6.283185307 * (k ? 220 : 1500) * (double)i / RATE); off += d * d; }
+			off = std::sqrt(off / 178000);
+			if (off > (codec == 1 ? 20 : 150)) { printf("a sound written in way %d is off by %.0f\n", codec, off); CHECK(!"not the sound that was written"); }
+			CHECK(!c->pcm.back() && !c->pcm[c->pcm.size() - 2]);	// (it ends in silence, wherever it is cut)
+			own = c;
+		}
+		// too loud a one is made softer, one that goes on for a minute ends after four seconds
+		const auto loud = parseGameSound(making::banner(making::sound(tone(300, 32000), right, 1, rate)));
+		CHECK(loud && *std::max_element(loud->pcm.begin(), loud->pcm.end()) <= 21000 && *std::max_element(loud->pcm.begin(), loud->pcm.end()) > 20000);
+		{
+			const std::vector<int16_t> minute(60 * 8000, 5000);
+			const auto c = parseGameSound(making::banner(making::sound(minute, minute, 0, 8000)));
+			CHECK(c && c->frames == 4u * RATE);
+		}
+		// from a game's file; none in a banner without one, in a DS game, in no file at all
+		auto file = [&](const std::string& name, const making::Bytes& b) { std::ofstream(dir + "/" + name, std::ios::binary).write((const char*)b.data(), (std::streamsize)b.size()); return dir + "/" + name; };
+		const making::Bytes whole = making::banner(making::sound(left, right, 2, rate));
+		CHECK(readGameSound(file("game.cci", making::card(whole))) != nullptr);
+		CHECK(!readGameSound(file("game.nds", making::card(whole))) && !readGameSound(file("game.cci", making::card(making::banner()))) && !readGameSound(dir + "/nothing.cci") && !parseGameSound({}));
+		// damaged: cut off anywhere it is silent, whatever else is wrong it is at most a wrong sound, never more than four seconds
+		const size_t start = whole.size() - making::sound(left, right, 2, rate).size();
+		for (size_t cut = 0; cut + 32 < whole.size(); cut += 1 + whole.size() / 500) CHECK(!parseGameSound(making::Bytes(whole.begin(), whole.begin() + (long)cut)));
+		uint32_t dice = 11;
+		auto roll = [&](size_t n) { dice = dice * 1664525u + 1013904223u; return (size_t)(dice >> 8) % n; };
+		const making::Bytes little = making::banner(making::sound(std::vector<int16_t>(600, 900), std::vector<int16_t>(600, -900), 2, rate));
+		int still = 0;
+		for (int i = 0; i < 4000; i++)
+		{
+			making::Bytes bad = little;
+			for (int k = 0; k < 3; k++) bad[k ? start + roll(256) : 0x84 + roll(4)] = (uint8_t)(roll(3) ? roll(256) : roll(2) * 255);
+			if (i & 1) std::copy(little.begin() + 0x84, little.begin() + 0x88, bad.begin() + 0x84);
+			if (const auto c = parseGameSound(bad)) { still++; CHECK(c->frames <= 4u * RATE && c->pcm.size() == c->frames * (size_t)c->channels); }
+		}
+		CHECK(still > 100 && still < 3900);
 	}
 
 	// a song: a slow line, so every sample says where it is
@@ -178,6 +229,11 @@ int main(int argc, char** argv)
 		p.jingle("none of that name"); p.jingle(""); CHECK(std::chrono::steady_clock::now() - began < std::chrono::milliseconds(100));
 		p.jingle("long"); CHECK(std::chrono::steady_clock::now() - began < std::chrono::milliseconds(Player::JINGLE + 900));
 		p.release(); CHECK(fake::open == 0);
+		// a game's own sound is heard to its end, and then the device is the game's
+		p.song("b"); CHECK(soon([] { return top(heard()) > 5000; }));
+		forget(); p.jingle(own); p.release();
+		{ const auto h = heard(); CHECK(own && h.size() / 2 >= own->frames && std::count_if(h.begin(), h.end(), [](int16_t v) { return std::abs((int)v) > 5000; }) > 50000 && fake::open == 0); }
+		p.levels(0, 1); const auto off = std::chrono::steady_clock::now(); p.jingle(own); CHECK(std::chrono::steady_clock::now() - off < std::chrono::milliseconds(100)); p.levels(1, 1);
 		// a game: closed when release() returns, though a song was playing, and it stays closed
 		p.song("a"); forget(); CHECK(soon([] { return top(heard()) > 5000; }));
 		p.release(); CHECK(fake::open == 0);

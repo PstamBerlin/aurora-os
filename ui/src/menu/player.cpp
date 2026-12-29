@@ -59,13 +59,17 @@ void Player::tune(const std::string& name)
 void Player::jingle(const std::string& name)
 {
 	if (name.empty()) return;
-	const auto c = readClip(dir + "/tunes/" + name + ".wav");
+	jingle(readClip(dir + "/tunes/" + name + ".wav"), JINGLE);
+}
+
+void Player::jingle(std::shared_ptr<const Clip> c, int most)
+{
 	std::unique_lock<std::mutex> l(m);
 	tuneAsked.clear(); tuneNew = false;
-	mix.tune(c, 0);
+	mix.tune(std::move(c), 0);
 	cv.notify_all();
 	// (without a device the tune is dropped, with the sounds off it never starts: neither is waited for)
-	for (int i = 0; i < JINGLE / 20 && mix.tuning(); i++) cv.wait_for(l, std::chrono::milliseconds(20), [this] { return !mix.tuning(); });
+	for (int i = 0; i < most / 20 && mix.tuning(); i++) cv.wait_for(l, std::chrono::milliseconds(20), [this] { return !mix.tuning(); });
 }
 
 void Player::away(bool on) { std::lock_guard<std::mutex> l(m); mix.away(on); }
