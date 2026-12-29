@@ -137,6 +137,13 @@ NEAR_H = src/near/link.h src/near/box.h src/near/voice.h src/near/note.h
 aurora-near: src/near/main.cpp $(NEAR_SRC) $(NEAR_H)
 	$(CXX) $(CXXFLAGS) -Isrc $(shell $(PKG_CONFIG) --cflags openssl libcurl) $(LDFLAGS) -o $@ src/near/main.cpp $(NEAR_SRC) \
 		$(shell $(PKG_CONFIG) --libs openssl libcurl) -lpthread
+# Meetwork's program: Starfolks swapped in passing, by Bluetooth
+MEET_SRC = src/near/air.cpp src/buddies/buddy.cpp
+MEET_H = src/near/air.h src/near/meet.h src/buddies/buddy.h
+aurora-meet: src/near/meetmain.cpp $(MEET_SRC) $(MEET_H)
+	$(CXX) $(CXXFLAGS) -Isrc $(LDFLAGS) -o $@ src/near/meetmain.cpp $(MEET_SRC)
+tests/air-test: tests/air-test.cpp $(MEET_SRC) $(MEET_H)
+	$(CXX) $(CXXFLAGS) -o $@ tests/air-test.cpp $(MEET_SRC) -lpthread
 tests/near-test: tests/near-test.cpp $(NEAR_SRC) $(NEAR_H)
 	$(CXX) $(CXXFLAGS) -Isrc $(shell $(PKG_CONFIG) --cflags openssl libcurl) -o $@ tests/near-test.cpp $(NEAR_SRC) $(shell $(PKG_CONFIG) --libs openssl libcurl) -lpthread
 tests/mail-test: tests/mail-test.cpp src/mail/mime.cpp src/mail/mime.h
@@ -341,6 +348,7 @@ install:
 	install -D -m 755 banana-fetch $(DESTDIR)/usr/bin/banana-fetch
 	install -D -m 755 aurora-mail $(DESTDIR)/usr/bin/aurora-mail
 	install -D -m 755 aurora-near $(DESTDIR)/usr/bin/aurora-near
+	install -D -m 755 aurora-meet $(DESTDIR)/usr/bin/aurora-meet
 	# (Bshare's tile on the shelf: its one entry, systems.conf's [bshare])
 	mkdir -p $(DESTDIR)/usr/share/banana/apps/bshare
 	touch $(DESTDIR)/usr/share/banana/apps/bshare/Bshare.app
@@ -360,7 +368,7 @@ install:
 clean:
 	rm -rf obj rc-obj
 	rm -f tests/kms-retry-test tests/sd2-race-test tests/arcade-tile-test tests/pico8-art-test tests/portmaster-art-test tests/sound-reload-test tests/paths-test tests/vault-test tests/gamesync-test tests/guide-test tests/textfile-test tests/json-test
-	rm -f aurora-play tests/play-test tests/fake-core.so banana-ui banana-leaseshim.so libasound_module_pcm_banana_eq.so banana-scrape banana-sync banana-bshare banana-fetch aurora-cast aurora-mail aurora-near tests/near-test tests/meet-test tests/mail-test tests/pokemon-test tests/gamecomp-test tests/input-test tests/wav-test tests/player-test tests/buddy-test tests/faces-test tests/eq-test tests/lang-raw-test tests/lang-test tests/complink-test tests/nds-pages-test tests/nds-rom-test tests/nds-rom-dump tests/nds-ram-test tests/nds-logic-test tests/nds-romfile-test tests/nds-townmap-test tests/gba-live-test tests/gba-pages-test tests/gba-rom-test tests/gba-items-gen tests/soft-base-test tests/gba-exp-test tests/gba-expitems-gen tests/gba-hidden-items tests/ach-test tests/boxart-pick-test tests/gbarun-test tests/settings-test tests/playtime-test tests/away-test
+	rm -f aurora-play tests/play-test tests/fake-core.so banana-ui banana-leaseshim.so libasound_module_pcm_banana_eq.so banana-scrape banana-sync banana-bshare banana-fetch aurora-cast aurora-mail aurora-near aurora-meet tests/near-test tests/meet-test tests/air-test tests/mail-test tests/pokemon-test tests/gamecomp-test tests/input-test tests/wav-test tests/player-test tests/buddy-test tests/faces-test tests/eq-test tests/lang-raw-test tests/lang-test tests/complink-test tests/nds-pages-test tests/nds-rom-test tests/nds-rom-dump tests/nds-ram-test tests/nds-logic-test tests/nds-romfile-test tests/nds-townmap-test tests/gba-live-test tests/gba-pages-test tests/gba-rom-test tests/gba-items-gen tests/soft-base-test tests/gba-exp-test tests/gba-expitems-gen tests/gba-hidden-items tests/ach-test tests/boxart-pick-test tests/gbarun-test tests/settings-test tests/playtime-test tests/away-test
 	rm -f tests/pbp-test
 	rm -f tests/colors-test
 

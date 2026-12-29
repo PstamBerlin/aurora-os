@@ -9,6 +9,7 @@
 /ui/tests/media-test
 /ui/tests/buddy-test
 /ui/tests/meet-test
+/ui/tests/air-test
 /ui/tests/faces-test
 /ui/tests/figures-test
 /ui/tests/player-test
@@ -78,4 +79,5 @@ ui/tests/nds-romfile-test
 /ui/aurora-mail
 /ui/tests/mail-test
 /ui/aurora-near
+/ui/aurora-meet
 /ui/tests/near-test
