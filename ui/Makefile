@@ -188,6 +188,10 @@ tests/fake-core.so: tests/fake-core.cpp third_party/libretro.h
 tests/play-test: tests/play-test.cpp $(OBJ_DIR)/src/play/core.o $(OBJ_DIR)/src/play/menu.o src/play/core.h src/play/menu.h src/play/picture.h src/play/sound.h pause/aurora_glass.h tests/fake-core.so
 	$(CXX) $(CXXFLAGS) $(UI_COMMON_FLAGS) -o $@ tests/play-test.cpp $(filter %.o,$^) $(UI_LIBS) -ldl
 
+# Meetwork: what goes through the air, and who may wait at the Plaza's gate
+tests/meet-test: tests/meet-test.cpp src/near/meet.h src/buddies/buddy.cpp src/buddies/buddy.h
+	$(CXX) $(CXXFLAGS) -o $@ tests/meet-test.cpp src/buddies/buddy.cpp
+
 # Starfolks' file: the records games read, and the order the parts are offered in
 tests/buddy-test: tests/buddy-test.cpp src/buddies/buddy.cpp src/buddies/buddy.h
 	$(CXX) $(CXXFLAGS) -o $@ tests/buddy-test.cpp src/buddies/buddy.cpp
@@ -356,7 +360,7 @@ install:
 clean:
 	rm -rf obj rc-obj
 	rm -f tests/kms-retry-test tests/sd2-race-test tests/arcade-tile-test tests/pico8-art-test tests/portmaster-art-test tests/sound-reload-test tests/paths-test tests/vault-test tests/gamesync-test tests/guide-test tests/textfile-test tests/json-test
-	rm -f aurora-play tests/play-test tests/fake-core.so banana-ui banana-leaseshim.so libasound_module_pcm_banana_eq.so banana-scrape banana-sync banana-bshare banana-fetch aurora-cast aurora-mail aurora-near tests/near-test tests/mail-test tests/pokemon-test tests/gamecomp-test tests/input-test tests/wav-test tests/player-test tests/buddy-test tests/faces-test tests/eq-test tests/lang-raw-test tests/lang-test tests/complink-test tests/nds-pages-test tests/nds-rom-test tests/nds-rom-dump tests/nds-ram-test tests/nds-logic-test tests/nds-romfile-test tests/nds-townmap-test tests/gba-live-test tests/gba-pages-test tests/gba-rom-test tests/gba-items-gen tests/soft-base-test tests/gba-exp-test tests/gba-expitems-gen tests/gba-hidden-items tests/ach-test tests/boxart-pick-test tests/gbarun-test tests/settings-test tests/playtime-test tests/away-test
+	rm -f aurora-play tests/play-test tests/fake-core.so banana-ui banana-leaseshim.so libasound_module_pcm_banana_eq.so banana-scrape banana-sync banana-bshare banana-fetch aurora-cast aurora-mail aurora-near tests/near-test tests/meet-test tests/mail-test tests/pokemon-test tests/gamecomp-test tests/input-test tests/wav-test tests/player-test tests/buddy-test tests/faces-test tests/eq-test tests/lang-raw-test tests/lang-test tests/complink-test tests/nds-pages-test tests/nds-rom-test tests/nds-rom-dump tests/nds-ram-test tests/nds-logic-test tests/nds-romfile-test tests/nds-townmap-test tests/gba-live-test tests/gba-pages-test tests/gba-rom-test tests/gba-items-gen tests/soft-base-test tests/gba-exp-test tests/gba-expitems-gen tests/gba-hidden-items tests/ach-test tests/boxart-pick-test tests/gbarun-test tests/settings-test tests/playtime-test tests/away-test
 	rm -f tests/pbp-test
 	rm -f tests/colors-test
 

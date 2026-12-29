@@ -54,6 +54,7 @@ mkdir -p "$OUT/player"
 make -s -C "$HERE" tests/player-test >/dev/null && "$HERE/tests/player-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora/music" "$OUT/player" || { echo "FAIL Starlight's music and clicks"; fail=1; }
 mkdir -p "$OUT/play"
 make -s -C "$HERE" tests/play-test >/dev/null && "$HERE/tests/play-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora" "$HERE/tests/fake-core.so" "$OUT/play" || { echo "FAIL Starlight's own player"; fail=1; }
+make -s -C "$HERE" tests/meet-test >/dev/null && "$HERE/tests/meet-test" || { echo "FAIL Meetwork"; fail=1; }
 make -s -C "$HERE" tests/buddy-test >/dev/null && "$HERE/tests/buddy-test" || { echo "FAIL Starfolks' file"; fail=1; }
 make -s -C "$HERE" tests/faces-test >/dev/null && "$HERE/tests/faces-test" || { echo "FAIL Starfolks' faces for games"; fail=1; }
 make -s -C "$HERE" tests/figures-test >/dev/null && "$HERE/tests/figures-test" || { echo "FAIL Starfolks as figures"; fail=1; }
