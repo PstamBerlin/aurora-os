@@ -208,6 +208,30 @@ static void farAway(Console& a, Console& b, const std::string& dir)
 	check(until({ &a, &b }, 8, [&] { return a.says("far\t2") && b.says("far\t2"); }), "a mailbox that doesn't answer is said");
 	unlink((post + "/broken").c_str());
 	check(until({ &a, &b }, 40, [&] { return count(a, ib, "after the storm") == 1; }) && a.says("far\t1"), "and what was written gets there afterwards");
+
+	// a console that looks once in ten minutes, as if it had slept: asked, it looks at once and says when all is done
+	a.link->order("far on");
+	b.link.reset(); b.o.every = 600; b.wake();
+	const std::string asked = b.o.run + "/looked";
+	until({ &b }, 2, [] { return false; });
+	check(read(asked).empty(), "nobody asked it to look: it says nothing of it");
+	auto forB = [&] { int n = 0; for (const Letter& l : lies()) n += l.box == first.box; return n; };
+	a.link->order("text " + ib + "\nwhile you slept");
+	check(until({ &a }, 8, [&] { return forB() == 1; }), "a message for a console that sleeps lies in the mailbox");
+	until({ &b }, 2, [] { return false; });
+	check(!count(b, ia, "while you slept"), "and isn't fetched before its time");
+	b.link->look();
+	check(until({ &b }, 3, [&] { return !read(asked).empty(); }) && count(b, ia, "while you slept") == 1, "asked to look, it has the message within a moment");
+	{ const auto l = lies(); check(!forB() && l.size() == 2, "and by the time it says so the mailbox has let go of it, and the writer can hear that it came"); }
+	const std::string one = read(asked);
+	{ std::ofstream f(post + "/broken"); }
+	b.link->look();
+	until({ &b }, 9, [] { return false; });		// (tried again after 2 and 4 seconds, and then only after 8)
+	check(read(asked) == one, "a mailbox that doesn't answer: it doesn't say it has looked");
+	unlink((post + "/broken").c_str());
+	b.link->look();
+	check(until({ &b }, 3, [&] { return read(asked) != one && !read(asked).empty(); }), "asked again, it doesn't wait until it would have tried");
+	b.link.reset(); b.o.every = 1; b.wake();
 	a.link->order("far off"); b.link->order("far off");
 	b.link->order("text " + ia + "\nnot this one");
 	const size_t was = lies().size();

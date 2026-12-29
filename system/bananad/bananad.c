@@ -82,8 +82,9 @@ static struct {
 	int dim_pct;			/* dimmed to this percent of their brightness */
 	int mic_gain;			/* the rk817's microphone preamp, 0..15 (-1: left as it is) */
 	double poweroff_after_min;	/* asleep this long on the battery: the game saved, then a clean shutdown (0: never) */
+	double message_min;		/* asleep: wake this often to fetch friends' messages (0: never) */
 	int recorder;			/* the flight recorder (Developer options): everything bananad sees, written to banana/logs/sessions */
-} cfg = { "auto", 5, 8, 10, 1, 2000, 3, "deep", 128, 20, 5, 1, 4, 5, 2, 30, 12, 0, 0 };
+} cfg = { "auto", 5, 8, 10, 1, 2000, 3, "deep", 128, 20, 5, 1, 4, 5, 2, 30, 12, 0, 15, 0 };
 
 static int devfd[MAXDEV], ndev;
 static void leds_update(void);
@@ -168,6 +169,7 @@ static void load_conf(const char *path)
 		else if (!strcmp(k, "dim_minutes")) cfg.dim_min = atof(v);
 		else if (!strcmp(k, "dim_percent")) cfg.dim_pct = atoi(v);
 		else if (!strcmp(k, "poweroff_after_sleep_minutes")) cfg.poweroff_after_min = atof(v);
+		else if (!strcmp(k, "message_check_minutes")) cfg.message_min = atof(v);
 		else if (!strcmp(k, "recorder")) cfg.recorder = !strcmp(v, "on") || !strcmp(v, "yes") || !strcmp(v, "1");
 	}
 	fclose(f);
@@ -1215,6 +1217,83 @@ static void sleep_poweroff(pid_t game, pid_t pg, double asleep)
 	for (;;) pause();	/* init is shutting down: nothing more to do (not a sleep again with the lid shut) */
 }
 
+/* ---- friends' messages while asleep (message_check_minutes) ----------------------------------------------------
+ * Asleep there is no Wi-Fi, so a message from a friend's phone or console waited in the mailbox until the lid opened,
+ * and its writer didn't hear that it came. The RTC wakes the handheld for a few seconds instead: the panels stay dark,
+ * the game stays stopped, sleep-mail brings Wi-Fi up, has aurora-near look, and takes Wi-Fi down again. Only with
+ * messages through the mailbox turned on, a friend, and Wi-Fi on before the sleep: "sleep-mail wanted" says so. */
+static const char *mail_program(void)
+{
+	const char *test = getenv("BANANAD_TEST_MAIL");
+	return test ? test : "/usr/libexec/banana/sleep-mail";
+}
+
+static int mail_wanted(void)
+{
+	if (cfg.message_min <= 0 || access(mail_program(), X_OK)) return 0;
+	char *argv[] = { (char *)mail_program(), "wanted", NULL };
+	int st = run(argv);
+	return WIFEXITED(st) && WEXITSTATUS(st) == 0;
+}
+
+/* one look. The menu is stopped from the first one until the real wake (menu_stopped): it would sing for a message in
+ * a bag at night, and sings when the lid opens instead. Returns why the handheld is awake for good when somebody opened
+ * the lid or pressed power meanwhile (sleep-mail is told to leave Wi-Fi to the post hooks then), NULL: back to sleep */
+static pid_t menu_stopped;
+static const char *mail_look(int lid_was, int grab)
+{
+	if (!menu_stopped) { menu_stopped = ui_pid(); if (menu_stopped > 0) kill(menu_stopped, SIGSTOP); }
+	double t0 = mono();
+	pid_t p = fork();
+	if (p == 0) {
+		setpgid(0, 0);
+		execl(mail_program(), mail_program(), "look", (char *)NULL);
+		_exit(127);
+	}
+	if (p < 0) return NULL;
+	setpgid(p, p);
+	if (grab) inputs_grab(1);	/* (a press meanwhile isn't the game's) */
+	const char *woke = NULL;
+	int st = 0, late = 0;
+	/* (sleep-mail gives up by itself after 45 s at most) */
+	while (waitpid(p, &st, WNOHANG) == 0) {
+		int power = power_pressed(200);
+		read_lid();
+		if (lid_was && !lid_closed) woke = "lid opened";
+		else if (power && !(lid_closed && cfg.lid_sleep)) woke = "power button";
+		else if (powering_off()) woke = "shutting down";
+		late = mono() - t0 > 60;
+		if (!woke && !late) continue;
+		kill(-p, SIGTERM);
+		for (int i = 0; i < 30 && waitpid(p, &st, WNOHANG) == 0; i++) {
+			if (i == 20) kill(-p, SIGKILL);
+			usleep(100000);
+		}
+		break;
+	}
+	if (grab) inputs_grab(0);
+	/* cut off, and asleep again: Wi-Fi has to be down for the suspend */
+	if (late && !woke) hooks("pre", 0);
+	sync();	/* (what came is on the card before the next suspend: this kernel skips its own) */
+	if (!woke) sleep_log("messages looked for in %.1f s: %s", mono() - t0,
+		late ? "given up" : !WIFEXITED(st) || WEXITSTATUS(st) ? "the mailbox wasn't reached" : "done");
+	return woke;
+}
+
+static void menu_goes_on(void)
+{
+	if (menu_stopped > 0) kill(menu_stopped, SIGCONT);
+	menu_stopped = 0;
+}
+
+/* the clock that goes on in a sleep and isn't set by anyone: Wi-Fi sets the other one */
+static double since_boot(void)
+{
+	struct timespec t;
+	clock_gettime(CLOCK_BOOTTIME, &t);
+	return (double)t.tv_sec + (double)t.tv_nsec / 1e9;
+}
+
 static void suspend_now(const char *why)
 {
 	/* (stopping: a TERM the loop took while it was busy, the stop next: no sleep before it) */
@@ -1243,6 +1322,9 @@ static void suspend_now(const char *why)
 	int by_lid = !strncmp(why, "lid", 3);
 	/* Power off after sleeping: the wall clock's deadline (it goes on while asleep), from the first real sleep */
 	time_t off_at = 0;
+	/* the next look for messages, by the clock since the start */
+	int mail = mail_wanted();
+	double mail_at = since_boot() + cfg.message_min * 60;
 	for (;;) {
 		/* a shutdown begun meanwhile (rcK, while dark on the charger or awake for the battery check): awake, so the
 		 * game, paused, gets its SIGTERM and writes its saves */
@@ -1253,6 +1335,11 @@ static void suspend_now(const char *why)
 		 * only the lid's (#8: the light went out when the handheld was put to sleep on the charger). */
 		if (charger_online()) {
 			dark_active = 1;
+			if (mail && dark && since_boot() >= mail_at) {
+				const char *w = mail_look(dark_lid, 0);	/* (dark: the inputs are grabbed already) */
+				mail_at = since_boot() + cfg.message_min * 60;
+				if (w) { woke = w; break; }
+			}
 			/* (no Power off after sleeping here: nothing drains, the charging light would go out, and the handheld is
 			 * picked up charged; unplugged, the deadline starts at the real sleep) */
 			off_at = 0;
@@ -1271,6 +1358,7 @@ static void suspend_now(const char *why)
 				if (cap >= 0 && cap <= cfg.sleep_poweroff_pct && dark_cap >= 0 && cap < dark_cap) {
 					sleep_log("dark on the charger, but the battery is down to %d%%: shutting down", cap);
 					inputs_grab(0);
+					menu_goes_on();
 					if (pg > 0) game_signal(game, pg, SIGCONT);	/* the game gets SIGTERM next, to write its saves */
 					shutdown_now("battery empty while charging");
 					return;
@@ -1294,6 +1382,7 @@ static void suspend_now(const char *why)
 		if (cfg.poweroff_after_min > 0 && !off_at) off_at = now + (time_t)(cfg.poweroff_after_min * 60 + 0.5);
 		if (off_at && now >= off_at) {
 			if (dark) inputs_grab(0);
+			menu_goes_on();
 			sleep_poweroff(game, pg, asleep);
 			return;
 		}
@@ -1311,6 +1400,11 @@ static void suspend_now(const char *why)
 		}
 		int secs = (int)(cfg.sleep_check_hours * 3600);
 		if (off_at && (secs <= 0 || off_at - now < secs)) secs = (int)(off_at - now);	/* (>= 1: checked above) */
+		if (mail) {
+			int m = (int)(mail_at - since_boot() + 0.999);
+			if (m < 1) m = 1;
+			if (secs <= 0 || m < secs) secs = m;
+		}
 		time_t alarm = rtc_alarm(secs);
 		double t_in = mono();
 		struct timespec b0, b1;
@@ -1353,9 +1447,21 @@ static void suspend_now(const char *why)
 			int pct = battery_discharging_pct();
 			if (pct >= 0 && pct <= cfg.sleep_poweroff_pct) {
 				sleep_log("battery check: %d%% after %.1f h asleep: shutting down", pct, asleep / 3600);
+				menu_goes_on();
 				if (pg > 0) game_signal(game, pg, SIGCONT);	/* the game gets SIGTERM next, to write its saves */
 				shutdown_now("battery empty while asleep");
 				return;
+			}
+			/* friends' messages, when it is time; not from a battery that is low already */
+			if (mail && since_boot() >= mail_at - 1) {
+				if (pct < 0 || pct > cfg.led_low) {
+					time_t clock = time(NULL);
+					double from = since_boot();
+					const char *w = mail_look(lid_at_sleep, !dark);
+					if (w) { woke = w; break; }
+					if (off_at) off_at += time(NULL) - clock - (time_t)(since_boot() - from);	/* (Wi-Fi set the clock) */
+				}
+				mail_at = since_boot() + cfg.message_min * 60;
 			}
 			continue;	/* enough battery: back to sleep at once */
 		}
@@ -1372,6 +1478,7 @@ static void suspend_now(const char *why)
 	if (dark) inputs_grab(0);	/* the buttons and touchscreens shared again */
 	if (dark || !lid_closed) backlights_power(!lid_closed);
 	if (pg > 0) game_signal(game, pg, SIGCONT);
+	menu_goes_on();
 	pid_t ui = ui_pid();
 	if (ui && !game) kill(ui, SIGUSR1);	/* draws both panels again (the clock and the battery moved on) */
 	double t_back = mono();

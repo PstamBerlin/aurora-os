@@ -32,6 +32,8 @@ public:
 	void done(const std::vector<Letter>& read);	// these are on the card: the server can delete them
 	void look(const std::vector<std::string>& boxes);	// what is there for us? (asked once at a time)
 	bool next(News& n);				// what came of it
+	void hurry();					// the Wi-Fi is new (a sleep is over): what hangs or waits to be tried again starts afresh
+	bool idle();					// nothing left to ask, and next() has told everything
 	static bool right(const std::string& url, const std::string& key);	// an address and a key that may be used at all
 
 private:
@@ -41,7 +43,8 @@ private:
 	std::condition_variable wake;
 	std::deque<Job> jobs;
 	std::deque<News> news;
-	std::atomic<bool> ending{false};
+	std::atomic<bool> ending{false}, hurried{false};
+	bool asking = false;
 	std::thread worker;
 
 	void run();

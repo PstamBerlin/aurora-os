@@ -58,6 +58,7 @@ public:
 	bool start(std::string& why);
 	void step(int ms);			// waits at most so long for something to do, and does it
 	void order(const std::string& s);	// what comes to run/do; see order() in link.cpp
+	void look();				// into the mailbox, now; run/looked has a new number once all of it is done
 	std::string state() const;		// what run/state has
 	const std::string& print() const { return mine; }	// this console's fingerprint
 	int called() const { return calledOut; }		// how many lines it tried to open (tests)
@@ -119,6 +120,9 @@ private:
 	std::string boxUrl, boxKey;
 	std::vector<std::string> flying;		// letters on their way there
 	double started = 0, farNext = 0, postNext = 0;
+	double slept = -1;				// how long this console has slept since it was started
+	int looked = 0;
+	enum Look { None, Asked, Came } looking = None;
 
 	bool identity(std::string& why);
 	void load();

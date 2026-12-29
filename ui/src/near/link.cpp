@@ -175,6 +175,18 @@ void removeFolder(const std::string& dir)
 }
 }
 
+// how long it has slept since it was switched on: one clock goes on in a sleep, the other doesn't
+static double asleep()
+{
+#ifdef CLOCK_BOOTTIME
+	timespec all = {}, awake = {};
+	if (clock_gettime(CLOCK_BOOTTIME, &all) || clock_gettime(CLOCK_MONOTONIC, &awake)) return 0;
+	return (double)(all.tv_sec - awake.tv_sec) + (double)(all.tv_nsec - awake.tv_nsec) / 1e9;
+#else
+	return 0;
+#endif
+}
+
 double clockNow() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
 Link::Link(const Options& o, Audio* audio) : o(o), audio(audio) {}
@@ -679,16 +691,32 @@ void Link::setFar(bool on)
 	if (on && canFar) box.reset(new Box(boxUrl, boxKey));
 }
 
+// After a sleep the Wi-Fi is a new one, and what came meanwhile has waited long enough
+void Link::look()
+{
+	farNext = 0;
+	looking = Asked;
+	if (box) box->hurry();
+}
+
 void Link::farAway(double now)
 {
-	if (!box) return;
+	const double was = slept;
+	slept = asleep();
+	if (was >= 0 && slept - was > 2 && looking == None) look();
+	if (!box) { looking = None; return; }
+	const Look before = looking;
 	Box::News news;
 	while (box->next(news))
 	{
 		const auto letter = std::find(flying.begin(), flying.end(), news.mark);
 		if (!news.mark.empty() && letter != flying.end()) flying.erase(letter);
 		away = news.kind == Box::News::Away;
-		if (news.kind == Box::News::Letters) gotLetters(news.letters);
+		if (news.kind == Box::News::Letters)
+		{
+			gotLetters(news.letters);
+			if (looking == Asked) looking = Came;
+		}
 		const auto f = friends.find(news.mark.substr(0, 16));
 		if (f == friends.end() || news.mark.size() != 32) continue;
 		if (news.kind == Box::News::Posted)
@@ -704,6 +732,12 @@ void Link::farAway(double now)
 		std::vector<std::string> ours;
 		for (const auto& f : friends) ours.push_back(f.second.from);
 		box->look(ours);
+	}
+	// (its letters are on the card, their writers know, and there are no more: whoever asked may switch the Wi-Fi off)
+	if (looking == Came && before == Came && farNext > now + 1 && box->idle())
+	{
+		looking = None;
+		spit(o.run + "/looked", std::to_string(++looked) + "\n", false);
 	}
 	// What waits for a friend who isn't on this Wi-Fi. After the start they get a moment to turn up.
 	if (now < postNext || now - started < o.grace) return;

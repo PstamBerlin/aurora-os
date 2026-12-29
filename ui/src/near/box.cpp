@@ -16,7 +16,9 @@ size_t take(char* p, size_t one, size_t n, void* to)
 	return one * n;
 }
 
-int stop(void* e, curl_off_t, curl_off_t, curl_off_t, curl_off_t) { return *(std::atomic<bool>*)e ? 1 : 0; }
+
+struct Stop { std::atomic<bool> &ending, &hurried; };
+int stop(void* s, curl_off_t, curl_off_t, curl_off_t, curl_off_t) { return ((Stop*)s)->ending || ((Stop*)s)->hurried ? 1 : 0; }
 
 bool only(const std::string& s, const char* what) { return !s.empty() && s.find_first_not_of(what) == std::string::npos; }
 const char HEX[] = "0123456789abcdef", DIGITS[] = "0123456789";
@@ -73,6 +75,14 @@ bool Box::next(News& n)
 	return true;
 }
 
+void Box::hurry()
+{
+	{ std::lock_guard<std::mutex> l(m); hurried = true; }
+	wake.notify_all();
+}
+
+bool Box::idle() { std::lock_guard<std::mutex> l(m); return jobs.empty() && news.empty() && !asking; }
+
 // (nothing in these needs quoting: addresses are hexadecimal, numbers digits, letters base64)
 void Box::post(const std::string& mark, const std::string& box, const std::string& what)
 {
@@ -115,7 +125,8 @@ bool Box::ask(const char* what, const std::string& body, long& code, std::string
 	curl_easy_setopt(c, CURLOPT_NOSIGNAL, 1L);
 	curl_easy_setopt(c, CURLOPT_NOPROGRESS, 0L);
 	curl_easy_setopt(c, CURLOPT_XFERINFOFUNCTION, stop);
-	curl_easy_setopt(c, CURLOPT_XFERINFODATA, &ending);
+	Stop when{ ending, hurried };
+	curl_easy_setopt(c, CURLOPT_XFERINFODATA, &when);
 	const CURLcode r = curl_easy_perform(c);
 	code = 0;
 	curl_easy_getinfo(c, CURLINFO_RESPONSE_CODE, &code);
@@ -132,20 +143,25 @@ void Box::run()
 		Job j;
 		{
 			std::unique_lock<std::mutex> l(m);
+			asking = false;
 			wake.wait(l, [this] { return ending || !jobs.empty(); });
 			if (ending) return;
+			if (hurried) { hurried = false; wrong = 0; }
 			j = jobs.front();
+			asking = true;
 		}
 		long code = 0;
 		std::string answer;
 		const bool there = ask(j.kind == 'p' ? "letter_put" : j.kind == 'd' ? "letters_done" : "letters_take", j.body, code, answer);
 		if (ending) return;
+		// (cut short by hurry(): the same once more, at once. A letter that got there all the same comes twice, and counts once)
+		if (!there && hurried) continue;
 		// Not there, too busy, or its database is asleep: later again, longer apart each time
 		if (!there || code == 429 || code >= 500 || !code)
 		{
 			tell({ News::Away, "", {} });
 			std::unique_lock<std::mutex> l(m);
-			wake.wait_for(l, std::chrono::seconds(std::min(60, 2 << std::min(wrong++, 8))), [this] { return ending.load(); });
+			wake.wait_for(l, std::chrono::seconds(std::min(60, 2 << std::min(wrong++, 8))), [this] { return ending || hurried; });
 			continue;
 		}
 		wrong = 0;

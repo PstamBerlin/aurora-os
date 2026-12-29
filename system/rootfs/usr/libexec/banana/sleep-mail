@@ -1,0 +1,49 @@
+#!/bin/sh
+# Friends' messages while the handheld sleeps, for bananad (message_check_minutes): woken by the RTC, its panels dark.
+#   sleep-mail wanted    is it worth waking for? Yes with messages from far away on, at least one friend, and Wi-Fi on
+#                        before the sleep (asked after sleep.d's "pre" ran)
+#   sleep-mail look      Wi-Fi up, aurora-near looks into the mailbox, Wi-Fi down again. 0: it has looked, 1: it couldn't
+# TERM (the lid opened meanwhile): it leaves at once, and sleep.d's "post" goes on with Wi-Fi as after any sleep.
+ROOT=${SLEEP_MAIL_ROOT:-}
+RUN=$ROOT/run/banana
+HOOK=$ROOT/etc/banana/sleep.d/10-wifi
+WAS_UP=$RUN/wifi-was-up
+case $1 in
+wanted)
+    [ -f "$WAS_UP" ] && grep -q '^far	[12]' "$RUN/near/state" 2>/dev/null && grep -q '^friend	' "$RUN/near/state"
+    exit
+    ;;
+look) ;;
+*) echo "sleep-mail wanted | look" >&2; exit 2 ;;
+esac
+
+# Wi-Fi was on before this sleep, and is on after it whatever happens here: "post" takes the mark away, and "pre" only
+# puts it back when it found Wi-Fi running
+trap ': > "$WAS_UP"; exit 1' TERM INT
+address() { ip -4 addr show dev wlan0 2>/dev/null | grep -q 'inet '; }
+looked() { cat "$RUN/near/looked" 2>/dev/null; }
+
+"$HOOK" post
+: > "$WAS_UP"
+got=1
+before=$(looked)
+# the network known, joined and an address given: 3 to 6 s where it is there, given up after 20 where it isn't
+n=0
+while [ $n -lt 40 ]; do
+    if address; then
+        # (told once, at the moment there is a network: what it tried before then it starts afresh)
+        kill -USR1 $(pidof aurora-near) 2>/dev/null || break
+        m=0
+        while [ $m -lt 40 ]; do
+            [ "$(looked)" != "$before" ] && { got=0; break; }
+            m=$((m + 1))
+            sleep 0.5
+        done
+        break
+    fi
+    n=$((n + 1))
+    sleep 0.5
+done
+"$HOOK" pre
+: > "$WAS_UP"
+exit $got

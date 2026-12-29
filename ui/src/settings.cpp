@@ -661,6 +661,10 @@ namespace banana
 		items.back().hints = { "It sleeps. Open the lid to carry on where you were.", "The screens go dark, but the game keeps running." };
 		add(P, "moon", "Power off after sleeping", "Asleep this long (not while charging), the game is saved where you are and the handheld turns itself off, so the battery keeps for weeks. Press power to start it again: it goes straight back into the game.",
 			power, "poweroff_after_sleep_minutes", { "Never", "15 minutes", "30 minutes", "1 hour", "2 hours" }, { "0", "15", "30", "60", "120" });
+		// Starlight's Friends: bananad wakes for them (sleep-mail)
+		if (access("/usr/bin/aurora-near", X_OK) == 0)
+			add(P, "moon", "Messages while asleep", "How often it wakes for a few seconds, with dark screens, to fetch messages from friends. More often uses more battery. Needs Wi-Fi, and messages from far away turned on in Friends.",
+				power, "message_check_minutes", { "Never", "Every 5 minutes", "Every 15 minutes", "Every 30 minutes", "Every hour" }, { "0", "5", "15", "30", "60" });
 		add(P, "moon", "Waking up", "How the handheld wakes from sleep.",
 			power, "fast_resume", { "Fast", "Careful" }, { "yes", "no" });
 		items.back().hints = { "Wakes up quickly.", "Wakes up a little slower, the safest way. Chosen by itself if waking ever goes wrong." };
@@ -2087,7 +2091,7 @@ namespace banana
 			// show when the card has no line), the backlights and the mixer's level
 			static const struct { const char* key; const char* def; } BANANAD[] = {
 				{ "autosleep_minutes", "10" }, { "dim_minutes", "2" }, { "lid_sleep", "yes" },
-				{ "poweroff_after_sleep_minutes", "0" }, { "fast_resume", "yes" }, { "led_brightness", "128" } };
+				{ "poweroff_after_sleep_minutes", "0" }, { "message_check_minutes", "15" }, { "fast_resume", "yes" }, { "led_brightness", "128" } };
 			for (const auto& b : BANANAD)
 				setConfValue(data + "/bananad.conf", b.key, getConfValue("/etc/banana/bananad.conf", b.key, b.def));
 			if (DIR* d = opendir("/sys/class/backlight"))

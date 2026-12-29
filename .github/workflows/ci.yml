@@ -112,6 +112,8 @@ jobs:
           sh ui/tests/mailbox-test.sh mailbox
       - name: aurora-menu and its spare
         run: sh system/tests/aurora-session-test.sh
+      - name: friends' messages while asleep (sleep-mail)
+        run: sh system/tests/sleep-mail-test.sh
       - name: Aurora's colours for the other emulators' menus
         run: sh system/tests/aurora-colours-test.sh
       - name: The universal card (every package both handhelds' defconfigs turn on is in banana_universal_defconfig)

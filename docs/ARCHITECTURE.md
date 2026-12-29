@@ -663,6 +663,15 @@ When `/sys/power/state` returns:
   fraction of a millisecond of the kernel returning; then the `post` hooks (Wi-Fi and Bluetooth back) in the background, the LEDs,
   the headphone route; the press that woke it is ignored.
 
+- **Friends' messages** (Settings > Sleep & power > Messages while asleep; `message_check_minutes`, 15, 0 = never):
+  the alarm is then the sooner of this and the others. Asleep there is no Wi-Fi, so a message waited in the mailbox
+  until the lid opened. Now the handheld wakes for a few seconds, the panels dark, the game still stopped and the menu
+  too (so that it sings for the message when the lid opens, not in a bag): `sleep-mail look` runs the Wi-Fi hook's
+  `post`, waits for an address, asks aurora-near to look (`SIGUSR1`; it writes `/run/banana/near/looked` once the
+  letters are on the card and their writers know), and runs the hook's `pre`. Only with far-away messages on, a friend,
+  Wi-Fi on before the sleep, and more battery than `led_low_percent`. The lid opened meanwhile ends it at once. By
+  itself aurora-near also looks right after every sleep (the boot clock has gone on and the other hasn't).
+
 **Power off after sleeping** (Settings > Sleep & power; `poweroff_after_sleep_minutes`, 0 = never, the default; 15,
 30, 60 or 120): the RTC alarm is then the sooner of the battery check and that deadline, counted from the first real
 sleep. When it is reached (its own alarm, or any wake with the lid still shut after it) the handheld is woken
