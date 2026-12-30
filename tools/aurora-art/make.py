@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE.parent.parent / "system/rootfs/usr/share/banana/themes/aurora/home"
 
-HOME = ("files", "settings", "mail", "buddies", "consoles", "folder", "apps", "power", "card", "badges", "media", "friends", "plaza", "plaza-tree", "plaza-lamp", "find")
+HOME = ("files", "settings", "mail", "buddies", "consoles", "folder", "apps", "power", "card", "badges", "media", "friends", "plaza", "plaza-tree", "plaza-lamp", "plaza-gate", "plaza-gate-open", "find")
 
 GRAD = """<defs><linearGradient id="gP" x2="1" y2="1"><stop stop-color="#ff8fb4"/><stop offset="1" stop-color="#e2458f"/></linearGradient>
 <linearGradient id="gV" x2="1" y2="1"><stop stop-color="#b98cff"/><stop offset="1" stop-color="#6a3fdc"/></linearGradient>

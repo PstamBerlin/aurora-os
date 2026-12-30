@@ -119,7 +119,8 @@ void Air::order(const std::string& s)
 		me = unhex(s.substr(3));
 		spit(o.home + "/me", s.substr(3) + "\n");	// (on the air with the next half)
 	}
-	else if (s == "welcome" && atGate.welcome(in)) save();
+	// (by who they are: the same order twice, or one that comes late, never sends the next one away unseen)
+	else if (!s.compare(0, 8, "welcome ") && atGate.size() && unhex(s.substr(8)) == atGate.next() && atGate.welcome(in)) save();
 	publish();
 }
 

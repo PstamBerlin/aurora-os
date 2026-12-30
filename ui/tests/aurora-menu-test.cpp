@@ -16,6 +16,7 @@
 #include <unistd.h>
 #include "../src/menu/ear.h"
 #include "../src/menu/shell.h"
+#include "../src/near/air.h"
 #include "../src/aurora/draw.h"
 #define STB_IMAGE_IMPLEMENTATION
 #include "../third_party/stb_image.h"
@@ -277,6 +278,160 @@ static void findGames(const std::string& assets)
 		sh.key(Key::Y); CHECK(one.favourites() == std::vector<std::string>({ "\xff" }));
 	}
 	root = was;
+}
+
+// The Plaza's gate, with the real aurora-meet behind it that only has no Bluetooth chip: the switch, what goes along with
+// yours, and visitors who are let in one by one
+static void theGate(const std::string& assets)
+{
+	const std::string was = root;
+	const aurora::Canvas wasTop = top, wasBottom = bottom;
+	top = bottom = aurora::Canvas(1024, 768);
+	root = was + "/gate";
+	mkdir(root.c_str(), 0755);
+	put("/data/roms/nds/Star Racer (Europe).nds", "x"); put("/data/roms/nds/Pear.nds", "x"); put("/data/banana/x", ""); put("/run/banana/x", "");
+	menu::System own(root);
+	double now = 700;
+	using menu::Gate;
+	auto plaza = [&](Shell& sh) { CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@plaza"; })); sh.key(Key::A); CHECK(sh.page() == Shell::Square); };
+	auto tap = [&](Shell& sh, float x, float y) { sh.touchDown(x, y, now); sh.touchUp(x, y, now); };
+	{	// a system without it: no button, no row in Settings
+		Shell none(own, assets, { root + "/data/roms/nds" });
+		plaza(none); none.key(Key::L); CHECK(none.page() == Shell::Square);
+	}
+	put("/usr/bin/aurora-meet", "#!/bin/sh\n", true);
+
+	meet::Options o;
+	o.home = root + "/data/banana/aurora-meetwork"; o.run = root + "/run/banana/meet"; o.script = root + "/none"; o.banana = root + "/run/banana"; o.settings = root + "/none";
+	o.open = [] { return -1; };
+	std::unique_ptr<meet::Air> air(new meet::Air(o));
+	std::string why;
+	CHECK(air->start(why));
+	Shell sh(own, assets, { root + "/data/roms/nds" });
+	Gate& g = sh.gate();
+	// (time goes by for the menu and for aurora-meet)
+	auto pass = [&](double s) { for (int i = 0; i < s * 25; i++) { sh.tick(now += .04); if (i % 5 == 0) air->step(0); } };
+	auto mine = [&] { meet::Visitor v; std::string raw; const std::string me = read("/data/banana/aurora-meetwork/me"); CHECK(near::unhex(me.substr(0, 80), raw) && meet::read(raw, v, buddies::DANCES, buddies::NRARES)); return v; };
+
+	// off until somebody turns it on, and it says first what it does
+	plaza(sh); pass(.2); shot(sh, "gate-plaza");
+	tap(sh, 540, 420);
+	CHECK(sh.page() == Shell::Meeting && g.view() == Gate::Asking && !g.on() && menu::songFor(sh, "home", "", 0) == "plaza");
+	pass(.2); shot(sh, "gate-ask");
+	sh.key(Key::B); CHECK(sh.page() == Shell::Square);
+	sh.key(Key::L); CHECK(sh.page() == Shell::Meeting);
+	tap(sh, 300, 430); CHECK(sh.page() == Shell::Square);	// ("Not now")
+	sh.key(Key::L); sh.key(Key::A); pass(1);
+	CHECK(g.view() == Gate::Asking && !g.notice().empty() && !g.on() && air->state().find("on 0") == 0);	// no Starfolk yet
+	sh.key(Key::B); sh.key(Key::B);
+	{
+		buddies::Buddy b;
+		b.id = 77; b.name = "Pia"; b.author = "Somebody"; b.month = 5; b.day = 6; b.hair = 50; b.shirt = 3; b.system[2] = 8;
+		std::vector<uint8_t> db = buddies::emptyDb();
+		buddies::writeDb(db, { b });
+		put("/data/banana/buddies/x", "");
+		std::ofstream(sh.buddies().ownFile(), std::ios::binary).write((const char*)db.data(), (std::streamsize)db.size());
+		own.setRares({ { buddies::rareKey(b), "robot" } });
+	}
+	sh.reload(); plaza(sh); sh.key(Key::L);
+	CHECK(air->state().find("on 0") == 0);
+	tap(sh, 300, 350); pass(1.5);	// "Turn on"
+	CHECK(g.on() && g.view() == Gate::Waiting && air->state().find("on 1") == 0 && g.waiting() == 0);
+	shot(sh, "gate-empty");
+	{
+		const meet::Visitor v = mine();
+		CHECK(v.who.hair == 50 && v.who.shirt == 3 && v.who.name.empty() && v.rare == buddies::rareOf("robot") && v.greeting == 0 && !v.system);
+	}
+	sh.key(Key::A); CHECK(!g.notice().empty() && g.view() == Gate::Waiting);	// nobody there
+
+	// what yours takes along
+	const int danced = mine().dance;
+	press(sh, Key::Down); pass(.8); shot(sh, "gate-greeting");
+	sh.key(Key::Right); pass(6); CHECK(mine().greeting == 1);
+	sh.key(Key::Left); sh.key(Key::Left); pass(6); CHECK(mine().greeting == meet::NGREETINGS - 1);
+	tap(sh, 500, 120); pass(1); CHECK(mine().greeting == 0);
+	press(sh, Key::Down); sh.key(Key::A); pass(1.3); CHECK(mine().dance == (danced + 1) % buddies::DANCES); shot(sh, "gate-dance");
+	press(sh, Key::Down); sh.key(Key::A); pass(1); CHECK(!mine().system && !g.notice().empty());	// (no game has a star)
+	const std::string racer = root + "/data/roms/nds/Star Racer (Europe).nds";
+	own.setFavourite(racer, true);
+	sh.key(Key::A); pass(1);
+	CHECK(meet::sameGame(mine(), Gate::systemNumber("DS"), meet::gameNumber("star racer")));
+	shot(sh, "gate-game");
+	sh.key(Key::A); pass(1); CHECK(!mine().system);
+	sh.key(Key::A); pass(1); CHECK(mine().system);
+
+	// three have come: with a piece that is new, with the same one, and with another that everybody has
+	auto someone = [&](int seed, int piece, int rare, bool racerToo) {
+		meet::Visitor v;
+		buddies::Dice d((uint32_t)seed);
+		buddies::randomFace(v.who, d);
+		v.who.shirt = seed % 12; v.greeting = seed % meet::NGREETINGS; v.dance = seed * 5 % buddies::DANCES; v.rare = rare; v.piece = piece;
+		if (racerToo) { v.system = Gate::systemNumber("DS"); v.game = meet::gameNumber("Star Racer [b]"); }
+		return meet::body(v);
+	};
+	auto come = [&](const std::vector<std::string>& who) {
+		meet::Gate at;
+		at.load(read("/data/banana/aurora-meetwork/gate"), (long)time(nullptr));
+		for (const std::string& w : who) CHECK(at.come(w, "", (long)time(nullptr)));
+		put("/data/banana/aurora-meetwork/gate", at.save());
+		air.reset(new meet::Air(o));
+		CHECK(air->start(why));
+	};
+	come({ someone(11, 6, 3, true), someone(12, 6, -1, false), someone(13, 9, -1, false) });
+	pass(1); CHECK(g.waiting() == 0);	// (who looks at the gate just now isn't told that somebody comes)
+	sh.key(Key::B); CHECK(sh.page() == Shell::Square); pass(.2);
+	CHECK(g.waiting() == 3); shot(sh, "gate-plaza-three");
+	sh.key(Key::L); pass(.2); shot(sh, "gate-three");
+	for (const char* look : { "-night", "-cozy", "-clear" }) { aurora::useLook(look); g.stale(); shot(sh, std::string("gate") + look); }
+	aurora::useLook(""); g.stale();
+	sh.key(Key::A);
+	CHECK(g.view() == Gate::Visiting && g.act() == Gate::Coming && g.visitor().rare == 3 && g.shared() == "Star Racer");
+	CHECK(read("/data/banana/aurora-pieces.txt") == "pieces 0040 0\n");	// (kept before anything is seen of it)
+	std::set<int> acts;
+	const char* const NAMES[] = { "coming", "hello", "dancing", "rare", "giving", "staying" };
+	for (int i = 0; i < 25 * 25 && sh.page() == Shell::Meeting; i++)
+	{
+		pass(.04);
+		if (sh.page() == Shell::Meeting && acts.insert(g.act()).second) { pass(1.1); shot(sh, std::string("gate-") + NAMES[g.act()]); }
+	}
+	CHECK(acts.size() == 5 && !acts.count(Gate::Staying));
+	CHECK(sh.page() == Shell::Pieces && sh.pace() == 40);
+	pass(1); shot(sh, "gate-piece");
+	sh.key(Key::B); CHECK(sh.page() == Shell::Meeting && g.view() == Gate::Waiting && g.waiting() == 2 && air->gate().size() == 2);
+	// the next one has the same piece: a double, said and not shown; every press goes on one step
+	sh.key(Key::A); CHECK(!g.shared().size());
+	for (int i = 0; i < 4; i++) { CHECK(g.act() != Gate::Rare && g.act() != Gate::Staying); sh.key(Key::A); }
+	CHECK(g.act() == Gate::Staying && read("/data/banana/aurora-pieces.txt") == "pieces 0040 1\n");
+	pass(9); CHECK(g.act() == Gate::Staying); shot(sh, "gate-double");
+	sh.key(Key::A); CHECK(sh.page() == Shell::Meeting && g.view() == Gate::Waiting && g.waiting() == 1);
+	// a card that takes nothing: the visitor goes on waiting. And so with aurora-meet gone, and the piece isn't given
+	mkdir((own.card() + "/aurora-pieces.txt.new").c_str(), 0755);
+	sh.key(Key::A); pass(.5); CHECK(g.view() == Gate::Waiting && !g.notice().empty() && g.waiting() == 1 && air->gate().size() == 1);
+	rmdir((own.card() + "/aurora-pieces.txt.new").c_str());
+	air.reset();
+	sh.key(Key::A); CHECK(g.view() == Gate::Waiting && !g.notice().empty() && g.waiting() == 1 && read("/data/banana/aurora-pieces.txt") == "pieces 0040 1\n");
+	air.reset(new meet::Air(o)); CHECK(air->start(why) && air->gate().size() == 1);
+	// left in the middle: the piece is there all the same, and whoever was let in isn't there again
+	sh.key(Key::A); sh.key(Key::A); sh.key(Key::B);
+	CHECK(sh.page() == Shell::Meeting && g.waiting() == 0 && read("/data/banana/aurora-pieces.txt") == "pieces 0240 1\n");
+	sh.key(Key::B); CHECK(g.waiting() == 0 && sh.page() == Shell::Square);	// (aurora-meet hasn't got to it yet)
+	pass(6); CHECK(air->gate().size() == 0);
+	sh.key(Key::B); plaza(sh); shot(sh, "gate-plaza-four"); CHECK(g.waiting() == 0);
+	tap(sh, 400, 420); CHECK(sh.page() == Shell::Meeting);
+	// off again, and nobody left to visit others: off by itself
+	press(sh, Key::Down, 4); sh.key(Key::A); pass(1.5); CHECK(!g.on() && air->state().find("on 0") == 0); shot(sh, "gate-off");
+	sh.key(Key::A); CHECK(g.view() == Gate::Asking); sh.key(Key::A); pass(1.5); CHECK(g.on() && air->state().find("on 1") == 0);
+	press(sh, Key::Down, 9); sh.key(Key::A); CHECK(sh.page() == Shell::Square);
+	sh.key(Key::B);
+	unlink(sh.buddies().ownFile().c_str());
+	sh.reload(); pass(11); CHECK(air->state().find("on 0") == 0);
+	// from Settings, and back there
+	CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@settings"; }));
+	sh.key(Key::A); press(sh, Key::Down, 2); sh.key(Key::A); CHECK(sh.settings().page() == aurora::Prefs::Wireless); pass(.1);
+	press(sh, Key::Down, 3); shot(sh, "gate-settings"); sh.key(Key::A); CHECK(sh.page() == Shell::Meeting);
+	sh.key(Key::B); CHECK(sh.page() == Shell::Settings && sh.settings().page() == aurora::Prefs::Wireless);
+	sh.touchDown(300, 24 + 6 * 64 + 20, now); sh.touchUp(300, 24 + 6 * 64 + 20, now); CHECK(sh.settings().page() == aurora::Prefs::Main);	// (the last of seven rows is on the screen)
+	root = was; top = wasTop; bottom = wasBottom;
 }
 
 int main(int argc, char** argv)
@@ -1102,6 +1257,7 @@ int main(int argc, char** argv)
 		CHECK(songs.size() == 9);
 		root = was;
 	}
+	theGate(assets);
 	// Friends, with a stand-in for aurora-near: what the page asks of it, and what it makes of the answers
 	{
 		const std::string was = root;

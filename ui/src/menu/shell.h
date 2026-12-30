@@ -10,6 +10,7 @@
 #include "buddies.h"
 #include "finder.h"
 #include "gallery.h"
+#include "gate.h"
 #include "media.h"
 #include "pages.h"
 #include "plaza.h"
@@ -26,7 +27,7 @@ std::vector<aurora::Item> games(const std::vector<std::string>& folders, const S
 class Shell
 {
 public:
-	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People, Systems, Badges, Playing, Chats, Square, TopBar, Find, Pieces };
+	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People, Systems, Badges, Playing, Chats, Square, TopBar, Find, Pieces, Meeting };
 	Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders);
 	~Shell();
 
@@ -54,6 +55,7 @@ public:
 	const Talk& talk() const { return chats; }
 	Plaza& plaza() { return square; }
 	Gallery& gallery() { return puzzle; }
+	menu::Gate& gate() { return door; }
 	Finder& finder() { return search; }
 	const Finder& finder() const { return search; }
 	void lookAgain();		// look, colour and layout as the settings have them
@@ -69,7 +71,7 @@ public:
 		if (at == Home) return std::min(live.lively() ? 40 : 500, grid.pace());
 		if ((at == Playing && player.lively()) || (at == Find && search.rolling())) return 10;
 		if (at == Pieces && puzzle.moving()) return 40;
-		return at == People || at == Square ? 40 : at == Chats ? 150 : 500;
+		return at == People || at == Square || at == Meeting ? 40 : at == Chats ? 150 : 500;
 	}
 	void animate(bool on) { grid.animate(on); }	// the home screen hops and glides (off: all in its place at once)
 	Consoles& consoles() { return machines; }
@@ -93,6 +95,7 @@ private:
 	Talk chats;
 	Plaza square;
 	Gallery puzzle;
+	menu::Gate door;
 	Finder search;
 	Bar bar;
 	Widgets live;
@@ -104,6 +107,7 @@ private:
 	std::string order, notice, chosen;
 	Page at = Home, before = Home, rungIn = Chats;	// rungIn: where a call came in, to go back there after it
 	Page barFrom = Settings;	// where the page of the top buttons was opened
+	Page picFrom = Square, doorFrom = Square;	// and the visitors' picture, and the gate
 	bool finger = false;
 	float fingerX = 0, fingerY = 0;
 	int pick = 3;	// the power card's row: Back, so a stray press does nothing
@@ -124,12 +128,14 @@ private:
 	void useZone();
 	void openPicture(int fresh = -1);
 	bool keepPicture();
+	void openGate();
+	void toSquare();
+	void leaveGate();
 	std::vector<std::string> apps() const;	// what can be opened here, as the tiles' keys
 	void openBar(const std::string& app = "");
 	void leaveBar();
 	std::string wallpaperFile() const { return sys.card() + "/aurora-wallpaper"; }
 	std::string lowerFile() const { return wallpaperFile() + "-low"; }	// only for a picture that goes over both screens
-	meet::Pieces pieces() const;	// what visitors brought of theirs, from aurora-pieces.txt
 };
 
 }

@@ -202,6 +202,7 @@ public:
 		return true;
 	}
 	size_t size() const { return waiting.size(); }
+	std::string next() const { return waiting.empty() ? "" : waiting.front(); }	// who that will be
 
 	// the file: w <the 40 bytes>, s <the face's number> <when>
 	std::string save() const

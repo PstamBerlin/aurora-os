@@ -139,14 +139,16 @@ int main()
 		until({ &a, &b }, [] { return false; }, .1);
 		CHECK(!a.chip.opened);
 		a.air->order("me " + hex(mine));
-		b.air->order("me nonsense"); b.air->order("me " + hex(yours)); b.air->order("on"); b.air->order("welcome"); b.air->order("");
+		b.air->order("me nonsense"); b.air->order("me " + hex(yours)); b.air->order("on"); b.air->order("welcome"); b.air->order("welcome " + hex(yours)); b.air->order("");
 		CHECK(until({ &a, &b }, [&] { return a.air->gate().size() == 1 && b.air->gate().size() == 1; }));
 		until({ &a, &b }, [] { return false; }, .3);
 		CHECK(a.air->gate().size() == 1 && b.air->gate().size() == 1);		// once, and never oneself
 		CHECK(slurp(a.o.home + "/gate").find("w " + hex(yours)) == 0 && slurp(b.o.home + "/gate").find("w " + hex(mine)) == 0);
 		CHECK(slurp(a.o.run + "/state") == "on 1\nair 1\nwaiting 1\n");
 		CHECK(!a.chip.wrong && !b.chip.wrong && a.chip.ids.size() == 1);
-		a.air->order("welcome");
+		a.air->order("welcome"); a.air->order("welcome " + hex(mine));		// (nobody is taken from the gate but the one that is meant)
+		CHECK(a.air->gate().size() == 1);
+		a.air->order("welcome " + hex(yours));
 		CHECK(a.air->gate().size() == 0 && slurp(a.o.home + "/gate").find("w ") == std::string::npos);
 		// started again: still on, and who was here isn't new
 		a.start();

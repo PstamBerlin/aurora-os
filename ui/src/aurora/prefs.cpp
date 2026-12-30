@@ -15,7 +15,7 @@ int slot(int i, float& x, float& y, float& w, float& h)	// where item i sits on 
 }
 
 // the rows of the pages behind it: a little closer when there are six
-float rowStep(int n) { return n > 5 ? 74 : 76; }
+float rowStep(int n) { return n > 6 ? 64 : n > 5 ? 74 : 76; }
 int rowAt(float px, float py, int n)
 {
 	if (px < 16 || px >= W - 16) return -1;
@@ -137,6 +137,7 @@ std::vector<Prefs::Row> Prefs::rows() const
 		r.push_back({"Wi-Fi", info.wifiOn ? "On" : "Off", Change::Wifi, !info.wifiOn, ""});
 		r.push_back({"Join a network", more, Change::Open, 0, ""});
 		if (own) r.push_back({"Bluetooth", more, Change::Open, 2, "Headphones, speakers and controllers"});
+		if (own && info.meet >= 0) r.push_back({"Meetwork", more, Change::Open, 6, info.meet ? "It is on: your Starfolk visits others near you" : "Starfolks that visit each other"});
 		// (the address a TV's browser opens; value n: what a press makes it)
 		r.push_back({"Show on TV", !info.tv ? "Off" : info.connected ? info.ip + ":8585" : "No Wi-Fi", Change::Tv, !info.tv, info.tv ? "Open this address on the TV" : "Your screen in a TV's browser"});
 		const std::string& v = info.vpn;
@@ -196,7 +197,7 @@ Change Prefs::choose(int which)
 	const Row& it = r[which];
 	row = which;
 	if (it.type == Change::Close) { back(); return {}; }
-	static const char* const PAGES[] = {"Network", "Updates", "Bluetooth", "power", "bar", "photos"};
+	static const char* const PAGES[] = {"Network", "Updates", "Bluetooth", "power", "bar", "photos", "meet"};
 	if (it.type == Change::Open) return {Change::Open, 0, PAGES[it.n]};
 	if (it.type == Change::Show && it.n) { at_ = Yours; row = 0; return {}; }
 	if (it.type == Change::Show) { at_ = Updates; row = 0; return {Change::Show, 0, ""}; }

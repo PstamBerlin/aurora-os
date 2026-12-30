@@ -72,6 +72,13 @@ make.plaza=()=>{const S='#f7f1ff',B='#4fc3f7',L='#bdeaff',jet=(a,h,r)=>{const p=
   cyl(.11,.4,S,[0,.44,0]),ball(.15,Y,[0,.72,0]),...[0,1,2,3,4,5,6,7].map(i=>jet(i*.785+.3,.42,.98)),...[0,1,2,3,4,5,6,7].map(i=>ball(.085,W,[Math.cos(i*.785+.3)*1.02,-.8,Math.sin(i*.785+.3)*1.02],[1.3,.6,1.3])))};
 make['plaza-tree']=()=>grp(cyl(.16,1.,'#a8703d',[0,-.95,0]),ball(.78,'#3fc48f',[0,.1,0]),ball(.52,'#5bd8a4',[-.46,-.12,.3]),ball(.5,'#35b583',[.5,-.05,.12]),ball(.5,'#6fe3b0',[.12,.52,.24]),...[[-.3,.42,.62],[.42,.12,.66],[-.62,-.1,.72]].map(p=>ball(.09,'#ff9ac0',p)));
 make['plaza-lamp']=()=>grp(cyl(.26,.14,'#6a5a9c',[0,-1.35,0]),cyl(.07,2.1,'#6a5a9c',[0,-.4,0]),cyl(.2,.1,'#6a5a9c',[0,.66,0]),ball(.36,'#ffe08a',[0,1.,0]),cyl(.2,.08,'#6a5a9c',[0,1.36,0]));
+/* the Plaza's gate, shut and open: both with the same (unseen) box round them, so that they come out the same size */
+{const gate=open=>{const S='#f7f1ff',door=s=>at(grp(box(.98,.12,.1,V,[s*-.49,.72,0],[0,0,0],.05),box(.98,.12,.1,V,[s*-.49,-1.2,0],[0,0,0],.05),...[0,1,2,3].map(i=>cyl(.045,2.1,V,[s*(-.1-i*.26),-.2,0])),...[0,1,2,3].map(i=>ball(.075,Y,[s*(-.1-i*.26),.9,0]))),[s*1,0,0],[0,open?s*1.25:0,0]);
+ const all=box(3.5,4.3,2.2,W,[0,.35,0]);all.visible=false;
+ return grp(...[-1,1].flatMap(s=>[box(.5,.24,.6,V,[s*1.28,-1.42,0],[0,0,0],.08),cyl(.2,2.5,S,[s*1.28,-.15,0]),box(.5,.2,.56,V,[s*1.28,1.14,0],[0,0,0],.08),ball(.17,Y,[s*1.28,1.4,0])]),
+  mesh(new THREE.TorusGeometry(1.28,.15,14,40,3.1416),S,[0,1.14,0]),mesh(new THREE.TorusGeometry(1.03,.05,10,40,3.1416),V,[0,1.14,0]),
+  poly(Array.from({length:10},(_,i)=>{const a=i*Math.PI/5+Math.PI/2,r=i%2?.17:.38;return[Math.cos(a)*r,Math.sin(a)*r]}),.14,Y,[0,2.42,.1],0,.06),door(-1),door(1),all)};
+make['plaza-gate']=()=>gate(false);make['plaza-gate-open']=()=>gate(true)}
 /* Find a game: a magnifying glass, and what it is held over */
 make.find=()=>{const g=grp(cyl(.92,.1,'#bfeeff',[0,0,0],[1.57,0,0]),ring(1,.17,V,[0,0,0]),ring(1,.05,'#b98cff',[0,0,.15]),poly(Array.from({length:10},(_,i)=>{const a=i*Math.PI/5+Math.PI/2,r=i%2?.27:.58;return[Math.cos(a)*r,Math.sin(a)*r]}),.12,Y,[0,0,.06],0,.1),cyl(.14,.4,'#d9d5e6',[0,-1.3,0]),cyl(.23,1.05,'#ff8a3d',[0,-1.9,0]),ball(.23,'#ff8a3d',[0,-2.42,0],[1,.7,1]),cyl(.25,.14,Y,[0,-1.44,0]));g.children.forEach(c=>c.position.y+=.75);g.rotation.z=.72;g.scale.setScalar(.86);return grp(g)};
 /* the media player: a record that shines, its label pink, and two notes that jump off it */

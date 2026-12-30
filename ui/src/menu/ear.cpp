@@ -52,7 +52,7 @@ static std::string opening(Shell::Page p)
 	case Shell::Chats: return "app-friends";
 	case Shell::Square: return "app-plaza";
 	case Shell::Find: return "app-find";
-	case Shell::Pieces: return "pop";
+	case Shell::Pieces: case Shell::Meeting: return "pop";
 	default: return "open";
 	}
 }
@@ -70,7 +70,7 @@ static std::string appSong(Shell::Page p)
 	case Shell::Badges: return "badges";
 	case Shell::Playing: return "media";
 	case Shell::Chats: return "friends";
-	case Shell::Square: case Shell::Pieces: return "plaza";
+	case Shell::Square: case Shell::Pieces: case Shell::Meeting: return "plaza";
 	default: return "";
 	}
 }

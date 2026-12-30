@@ -7,6 +7,9 @@
 namespace menu {
 
 using namespace aurora;
+using buddies::Hand;
+using buddies::Mood;
+using buddies::Move;
 
 namespace {
 
@@ -21,7 +24,7 @@ const float LOW = 376, HIGH = 88;
 
 Box cardOf(int i) { return { CARD_X + i % 3 * (CARD_W + GAP), CARD_Y + i / 3 * (CARD_H + GAP), CARD_W, CARD_H }; }
 bool inside(const Box& b, float x, float y) { return x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h; }
-// "Say hello", "Dance" and, once there is a piece of it, the visitors' picture: as wide as they can be side by side
+// the buttons are as wide as they can be side by side
 Box buttonOf(int i, int n) { const float w = (3 * CARD_W + 2 * GAP - (n - 1) * GAP) / n; return { CARD_X + i * (w + GAP), LOW, w, HIGH }; }
 float tall(float y) { return 150 + (y - BACK) / (FRONT - BACK) * 40; }	// (nearer is bigger)
 float towards(float a, float b, float most) { return a + std::max(-most, std::min(most, b - a)); }
@@ -74,7 +77,7 @@ void Plaza::open(std::vector<buddies::Buddy> own, const std::vector<Talk::Pal>& 
 	for (size_t i = deck.size(); i-- > 1;) std::swap(deck[i], deck[(size_t)dice((int)i + 1)]);
 	proud.clear();
 	star = -1; sel = 0;
-	party = all_there = fresh = picture = false;
+	party = all_there = fresh = picture = toGate = false;
 	before = opened = -1;
 	hello();	// (the first thing: yours comes and waves)
 }
@@ -119,6 +122,7 @@ bool Plaza::key(Key k)
 	if (k == Key::A) hello();
 	if (k == Key::Y) dance();
 	if (k == Key::X && pieces) picture = true;
+	if (k == Key::L && gate >= 0) toGate = true;
 	if (sel != was || k == Key::Y || k == Key::A) fresh = false;
 	return true;
 }
@@ -126,11 +130,23 @@ bool Plaza::key(Key k)
 void Plaza::tap(float x, float y)
 {
 	fresh = false;
-	const int n = pieces ? 3 : 2;
-	if (inside(buttonOf(1, n), x, y)) dance();
-	else if (inside(buttonOf(0, n), x, y)) hello();
-	else if (n > 2 && inside(buttonOf(2, n), x, y)) picture = true;
-	else for (int i = 0; i < (int)all.size(); i++) if (inside(cardOf(i), x, y)) { sel = i; if (!party) hello(); }
+	const std::vector<Button> low = buttons();
+	for (size_t i = 0; i < low.size(); i++)
+		if (inside(buttonOf((int)i, (int)low.size()), x, y))
+		{
+			key(low[i].sign == 'A' ? Key::A : low[i].sign == 'Y' ? Key::Y : low[i].sign == 'L' ? Key::L : Key::X);
+			return;
+		}
+	for (int i = 0; i < (int)all.size(); i++) if (inside(cardOf(i), x, y)) { sel = i; if (!party) hello(); }
+}
+
+// "Say hello", "Dance", the gate where Meetwork is, and the visitors' picture once there is a piece of it
+std::vector<Plaza::Button> Plaza::buttons() const
+{
+	std::vector<Button> all = { { 'A', gate >= 0 && pieces ? "Hello" : "Say hello" }, { 'Y', party ? "Stop" : "Dance" } };
+	if (gate >= 0) all.push_back({ 'L', gate ? "Gate: " + std::to_string(gate) : "Gate" });
+	if (pieces) all.push_back({ 'X', "Picture" });
+	return all;
 }
 
 // somewhere else, best where nobody else goes
@@ -219,21 +235,18 @@ bool Plaza::tick(double now)
 	return true;
 }
 
-// The square itself: the scenery, a round of paving in rings, the fountain, trees and a lamp on each side
-void Plaza::paintSquare(const Canvas& c)
+// The square itself: the scenery, a round of paving in rings, and what stands there
+Picture plazaScene(Art& art, int w, int h, const std::vector<Prop>& props)
 {
-	const std::string want = lookName() + std::to_string(c.w) + "x" + std::to_string(c.h);
-	if (want == squareFor) return;
-	squareFor = want;
-	Canvas made(c.w, c.h);
+	Canvas made(w, h);
 	uint32_t a = 0, b = 0;
 	appColors("plaza", a, b);
-	art->view.compose(made, a, b);
-	const float k = c.w / W, cx = W / 2, cy = 392, rx = 330, ry = 100;
+	art.view.compose(made, a, b);
+	const float k = w / W, cx = W / 2, cy = 392, rx = 330, ry = 100;
 	const bool dark = lookName() == "-night" || lookName() == "-cozy";
 	const uint32_t stone = dark ? mix(PAPER, 0xff9c86d8, .42f) : 0xfffbeadb, joint = dark ? mix(PAPER, 0xff9c86d8, .28f) : 0xffecd0ba, rim = dark ? mix(PAPER, 0xffb9a6f0, .6f) : 0xffffffff;
-	for (int y = (int)((cy - ry - 4) * k); y < c.h; y++)
-		for (int x = 0; x < c.w; x++)
+	for (int y = (int)((cy - ry - 4) * k); y < h; y++)
+		for (int x = 0; x < w; x++)
 		{
 			const float dx = ((x + .5f) / k - cx) / rx, dy = ((y + .5f) / k - cy) / ry, r = std::sqrt(dx * dx + dy * dy);
 			const float edge = (1.f - r) * ry * k;	// (about pixels, up and down)
@@ -248,18 +261,54 @@ void Plaza::paintSquare(const Canvas& c)
 				const float thin = .06f / std::max(.35f, r), line = std::max(1 - std::min(in, 1 - in) / .05f, 1 - std::min(side, 1 - side) / (thin * 1.1f));
 				if (line > 0) q = mix(stone, joint, std::min(1.f, line * 1.6f));
 			}
-			blend(made.px[(size_t)y * c.w + x], q, std::min(1.f, edge + 1));
+			blend(made.px[(size_t)y * w + x], q, std::min(1.f, edge + 1));
 		}
-	auto put = [&](const char* name, float x, float foot, float size)
+	for (const Prop& q : props)
 	{
-		const int px = (int)(size * k + .5f);
-		const Sprite p = resized(image(art->dir + "/home/" + name + ".png"), px, px);
-		if (p.w > 0) blit(made, p, (int)(x * k) - px / 2, (int)(foot * k) - (int)(px * .9f));
-	};
-	put("plaza-tree", 92, 322, 176); put("plaza-tree", 556, 322, 160);
-	put("plaza-lamp", 182, 330, 128); put("plaza-lamp", 458, 330, 128);
-	put("plaza", W / 2 + 10, 346, 210);
-	square.w = c.w; square.h = c.h; square.px = std::move(made.px);
+		const int px = (int)(q.size * k + .5f);
+		const Sprite p = resized(image(art.dir + "/home/" + q.name + ".png"), px, px);
+		if (p.w > 0) blit(made, p, (int)(q.x * k) - px / 2, (int)(q.foot * k) - (int)(px * .9f));
+	}
+	Picture out;
+	out.w = w; out.h = h; out.px = std::move(made.px);
+	return out;
+}
+
+void Plaza::paintSquare(const Canvas& c)
+{
+	const std::string want = lookName() + std::to_string(c.w) + "x" + std::to_string(c.h);
+	if (want == squareFor) return;
+	squareFor = want;
+	square = plazaScene(*art, c.w, c.h, { { "plaza-tree", 92, 322, 176 }, { "plaza-tree", 556, 322, 160 }, { "plaza-lamp", 182, 330, 128 },
+		{ "plaza-lamp", 458, 330, 128 }, { "plaza", W / 2 + 10, 346, 210 } });
+}
+
+Move walkMove(float steps, float speed)
+{
+	Move m;
+	const float swing = std::sin(steps * PI);
+	m.stride = swing * std::min(1.f, speed / 40);
+	m.was = { Hand::Back, Hand::Ahead }; m.pose = { Hand::Ahead, Hand::Back };
+	m.go = .5f - .22f * swing;	// (each arm with the other side's foot)
+	m.hop = 5 * std::fabs(std::sin(steps * PI)); m.lean = 2 * swing;
+	return m;
+}
+
+// waving with one hand, and a little hop to begin with
+Move waveMove(float gone, float all, bool right)
+{
+	Move m;
+	if (gone >= all) return m;
+	const float left = all - gone, u = gone * 2.6f;
+	const Hand hand = (int)u & 1 ? Hand::Up : Hand::Out, last = u < 1 ? Hand::Down : hand == Hand::Up ? Hand::Out : Hand::Up;
+	if (left > .3f) { (right ? m.pose.right : m.pose.left) = hand; (right ? m.was.right : m.was.left) = last; }
+	else (right ? m.was.right : m.was.left) = Hand::Up;
+	const float e = left > .3f ? u - std::floor(u) : 1 - left / .3f;
+	m.go = e * e * (3 - 2 * e);
+	if (gone < .5f) m.hop = 26 * 4 * gone * 2 * (1 - gone * 2);
+	m.lean = 4 * std::sin(u * PI);
+	m.mood = gone < 1.6f ? Mood::Laugh : Mood::Happy;
+	return m;
 }
 
 void Plaza::drawTop(Canvas& c, const Status& s)
@@ -290,33 +339,16 @@ void Plaza::drawTop(Canvas& c, const Status& s)
 		float x = w.x;
 		const bool going = w.speed > 4;
 		if (party && all_there) m = buddies::partyMove(deck, i, solo, solo < 0 ? "" : moves[(size_t)solo], beat, x);
-		else if (going)
-		{
-			const float swing = std::sin(w.steps * PI);
-			m.stride = swing * std::min(1.f, w.speed / 40);
-			m.was = { buddies::Hand::Back, buddies::Hand::Ahead }; m.pose = { buddies::Hand::Ahead, buddies::Hand::Back };
-			m.go = .5f - .22f * swing;	// (each arm with the other side's foot)
-			m.hop = 5 * std::fabs(std::sin(w.steps * PI)); m.lean = 2 * swing;
-			m.yaw = w.yaw;
-		}
+		else if (going) { m = walkMove(w.steps, w.speed); m.yaw = w.yaw; }
 		else
 		{
-			m.yaw = w.yaw;
-			if (w.with >= 0 || w.with == -3)
+			if (w.with >= 0 || w.with == -3)	// (with the hand on the outer side)
 			{
-				// waving with the hand on the outer side, and a little hop to begin with
-				const float left = (float)(w.until - clock), gone = (w.with >= 0 ? 2.8f : 3.2f) - left, u = gone * 2.6f;
-				const bool right = w.with >= 0 && w.yaw > 0;
-				const buddies::Hand hand = (int)u & 1 ? buddies::Hand::Up : buddies::Hand::Out, last = u < 1 ? buddies::Hand::Down : hand == buddies::Hand::Up ? buddies::Hand::Out : buddies::Hand::Up;
-				if (left > .3f) { (right ? m.pose.right : m.pose.left) = hand; (right ? m.was.right : m.was.left) = last; }
-				else (right ? m.was.right : m.was.left) = buddies::Hand::Up;
-				const float e = left > .3f ? u - std::floor(u) : 1 - left / .3f;
-				m.go = e * e * (3 - 2 * e);
-				if (gone < .5f) m.hop = 26 * 4 * gone * 2 * (1 - gone * 2);
-				m.lean = 4 * std::sin(u * PI);
-				m.mood = gone < 1.6f ? buddies::Mood::Laugh : buddies::Mood::Happy;
+				const float all_ = w.with >= 0 ? 2.8f : 3.2f;
+				m = waveMove(all_ - (float)(w.until - clock), all_, w.with >= 0 && w.yaw > 0);
 			}
 			else { m.bob = 2 * (float)std::sin(clock * 2 + i); m.look = .35f * (float)std::sin(clock * .7 + i * 2); }
+			m.yaw = w.yaw;
 		}
 		m.blink = std::fmod(clock + i * .77, 3.9) < .13;
 		m.time = (float)std::fmod(clock, 600.) + i * .37f;
@@ -354,18 +386,21 @@ void Plaza::drawBottom(Canvas& c)
 		const char* from = w.from == From::You ? "Yours" : w.from == From::Starlight ? "From Starlight" : w.here ? "Friend, here now" : "Friend";
 		art->text(c, art->bold, from, b.x + b.w / 2, b.y + 140, 14, w.here ? green : SUB, 1, b.w - 16);
 	}
-	auto button = [&](const Box& b, const char* sign, uint32_t color, const std::string& what)
+	const std::vector<Button> low = buttons();
+	const float size = low.size() > 3 ? 19 : 23;
+	auto button = [&](const Box& b, const std::string& sign, uint32_t color, const std::string& what)
 	{
-		const float k = c.w / W, wide = art->width(art->heavy, what, (int)(23 * k + .5f)) / k + 44, x = b.x + (b.w - wide) / 2;
+		const float k = c.w / W, wide = art->width(art->heavy, what, (int)(size * k + .5f)) / k + 44, x = b.x + (b.w - wide) / 2;
 		p.box(b.x, b.y, b.w, b.h, 26, CARD, 2, EDGE);
 		p.box(x, b.y + b.h / 2 - 17, 34, 34, 17, color);
 		art->text(c, art->heavy, sign, x + 17, b.y + b.h / 2 - 14, 20, 0xffffffff, 1);
-		art->text(c, art->heavy, what, x + 44, b.y + b.h / 2 - 16, 23, INK);
+		art->text(c, art->heavy, what, x + 44, b.y + b.h / 2 - size * .7f, size, INK);
 	};
-	const int n = pieces ? 3 : 2;
-	button(buttonOf(0, n), "A", 0xffe2455b, "Say hello");
-	button(buttonOf(1, n), "Y", 0xff128a6d, party ? "Stop" : "Dance");
-	if (n > 2) button(buttonOf(2, n), "X", 0xff3f7fe8, "Picture");
+	for (size_t i = 0; i < low.size(); i++)
+	{
+		const char q = low[i].sign;
+		button(buttonOf((int)i, (int)low.size()), std::string(1, q), q == 'A' ? 0xffe2455b : q == 'Y' ? 0xff128a6d : q == 'X' ? 0xff3f7fe8 : 0xff6a6c84, low[i].what);
+	}
 }
 
 void Plaza::draw(Canvas& top, Canvas& bottom, const Status& s)

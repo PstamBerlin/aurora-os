@@ -30,7 +30,7 @@ public:
 	~Air();
 	bool start(std::string& why);
 	void step(int ms);			// waits at most so long
-	// what comes to run/do: "on", "off", "me <40 bytes as hex>" (the menu makes them), "welcome" (the first at the gate went in)
+	// what comes to run/do: "on", "off", "me <40 bytes as hex>" (the menu makes them), "welcome <40 bytes>" (the first at the gate went in)
 	void order(const std::string& s);
 	std::string state() const;		// run/state: "on 0|1", "air 0|1" (it really sends and listens), "waiting <n>"
 	const Gate& gate() const { return atGate; }

@@ -40,6 +40,7 @@ template <int N> int choiceOf(const Choice (&all)[N], const std::string& value)
 struct Info	// how Wi-Fi and updates are, for their pages
 {
 	bool wifiOn = true, connected = false;
+	int meet = -1;				// Meetwork: 1 on, 0 off, -1 there is none
 	bool tv = false;			// the screen is being served to the network (Show on TV)
 	std::string ssid, ip;
 	std::string vpn = "off", vpnUrl, vpnIp;	// Tailscale: missing, off, starting, login (vpnUrl) or on (vpnIp)

@@ -169,10 +169,11 @@ static aurora::Picture readRaw(const std::string& file)
 
 Shell::Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders)
 	: sys(sys), folders(folders), grid(assets), prefs(assets, true), net(sys, assets), card(sys, assets), blue(sys, assets), post(sys, assets),
-	  people(sys, assets), machines(assets), won(assets), player(sys, assets), chats(sys, assets), square(sys, assets), puzzle(assets), search(sys, assets), bar(sys, assets), live(assets),
+	  people(sys, assets), machines(assets), won(assets), player(sys, assets), chats(sys, assets), square(sys, assets), puzzle(assets), door(sys, assets), search(sys, assets), bar(sys, assets), live(assets),
 	  art(new aurora::Art(assets)), order(sys.card() + "/aurora-home.txt")
 {
 	search.card = [this](const aurora::Item& it, int size) { return grid.card(it, size); };
+	door.games = [this] { return grid.every(); };
 	useZone();
 	lookAgain();
 	grid.setWallpaper(readRaw(wallpaperFile()), readRaw(lowerFile()));
@@ -222,6 +223,7 @@ void Shell::reload()
 		it.key = "@buddies"; it.title = "Starfolks";
 		const std::vector<buddies::Buddy> all = ownBuddies();
 		if (Talk::here(sys)) chats.me(all);
+		if (Gate::here(sys)) door.me(all);
 		live.news(all, sys.playDays(), lookForBadges((int)all.size()));
 		buddies::Buddy ours;
 		ours.hair = 0x46; ours.hairColor = 6; ours.mouth = 0x1b; ours.mouthColor = 2; ours.makeup = 1;
@@ -398,24 +400,40 @@ Do Shell::act(const aurora::Action& a)
 	if (a.key == "@mail") { post.open(); at = Post; return Do::Nothing; }
 	if (a.key == "@friends") { chats.open(); at = Chats; return Do::Nothing; }
 	if (a.key == "@buddies") { people.open(); at = People; return Do::Nothing; }
-	if (a.key == "@plaza") { square.open(ownBuddies(), Talk::here(sys) ? chats.friends() : std::vector<Talk::Pal>()); square.setPieces(pieces().count()); at = Square; return Do::Nothing; }
+	if (a.key == "@plaza") { square.open(ownBuddies(), Talk::here(sys) ? chats.friends() : std::vector<Talk::Pal>()); toSquare(); return Do::Nothing; }
 	if (a.key == "@find") { openFind(Finder::Recent); return Do::Nothing; }
 	if (a.key == "@media") { player.open(ownBuddies()); at = Playing; return Do::Nothing; }
 	chosen = a.key;
 	return Do::Launch;
 }
 
-meet::Pieces Shell::pieces() const
+// the Plaza as it goes on, with the buttons there are now
+void Shell::toSquare()
 {
-	std::ifstream f(sys.card() + "/aurora-pieces.txt");
-	meet::Pieces p;
-	p.load(std::string(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>()));
-	return p;
+	const bool meets = Gate::here(sys);
+	if (meets) door.look();
+	square.setPieces(Gate::pieces(sys).count());
+	square.setGate(meets ? door.waiting() : -1);
+	at = Square;
+}
+
+void Shell::openGate()
+{
+	doorFrom = at;
+	door.open(at == Square ? square.songAt() : -1);
+	at = Meeting;
+}
+
+void Shell::leaveGate()
+{
+	if (doorFrom == Square) toSquare();
+	else { at = doorFrom; nextInfo = 0; }
 }
 
 void Shell::openPicture(int fresh)
 {
-	puzzle.open(pieces(), fresh);
+	picFrom = at;
+	puzzle.open(Gate::pieces(sys), fresh);
 	at = Pieces;
 }
 
@@ -507,6 +525,7 @@ Do Shell::change(const Change& c)
 		if (c.section == "power") openPower();
 		if (c.section == "bar") openBar();
 		if (c.section == "photos") { player.openPhotos(ownBuddies()); at = Playing; }
+		if (c.section == "meet") openGate();
 		if (c.section == "Bluetooth") { blue.open(); at = Devices; }
 		break;
 	case Change::Close: at = Home; break;
@@ -584,8 +603,9 @@ Do Shell::key(Key k)
 	case People: if (!people.key(k)) { reload(); at = Home; } break;
 	case Playing: if (!player.key(k)) at = Home; break;
 	case Chats: if (!chats.key(k)) at = Home; break;
-	case Square: if (!square.key(k)) at = Home; else if (square.wantsPicture()) openPicture(); break;
-	case Pieces: if (!puzzle.key(k)) at = Square; break;
+	case Square: if (!square.key(k)) at = Home; else if (square.wantsPicture()) openPicture(); else if (square.wantsGate()) openGate(); break;
+	case Pieces: if (!puzzle.key(k)) { if (picFrom == Square) toSquare(); else at = picFrom; } break;
+	case Meeting: if (!door.key(k)) leaveGate(); break;
 	case Find: if (!search.key(k)) at = Home; return found();
 	case TopBar: if (!bar.key(k)) leaveBar(); break;
 	case Power:
@@ -639,7 +659,8 @@ Do Shell::touchUp(float x, float y, double now)
 	case Post: post.tap(x, y); break;
 	case Badges: if (!won.tap(x, y)) at = Home; break;
 	case People: people.tap(x, y); break;
-	case Square: square.tap(x, y); if (square.wantsPicture()) openPicture(); break;
+	case Square: square.tap(x, y); if (square.wantsPicture()) openPicture(); else if (square.wantsGate()) openGate(); break;
+	case Meeting: if (!door.tap(x, y)) leaveGate(); break;
 	case Pieces: puzzle.tap(x, y); break;
 	case Find: if (!search.touchUp(x, y)) at = Home; return found();
 	case TopBar: bar.tap(x, y); break;
@@ -670,6 +691,9 @@ bool Shell::tick(double now)
 		if (puzzle.wish() == Gallery::Wish::Wallpaper) puzzle.made(keepPicture());
 		if (puzzle.tick(now)) changed = true;
 	}
+	if (Gate::here(sys) && door.tick(now, at == Meeting)) changed = true;
+	// (a new piece of the picture is shown as it arrives, and the gate is there again after it)
+	if (at == Meeting) if (const int came = door.brings(); came >= 0) { openPicture(came); changed = true; }
 	if (at == Find && search.tick(now)) changed = true;
 	if (const auto wall = player.newWallpaper())
 	{
@@ -695,6 +719,7 @@ bool Shell::tick(double now)
 			in.wifiOn = sys.wifiOn();
 			// (still on from before the menu started again)
 			in.tv = !access((sys.root + "/run/banana/cast.pid").c_str(), F_OK);
+			in.meet = !Gate::here(sys) ? -1 : door.on();
 			in.connected = false;
 			in.ssid.clear(); in.ip.clear();
 			if (in.wifiOn)
@@ -755,6 +780,8 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 	if (shown == Square) square.draw(top, bottom, s);
 	if (at != Pieces) puzzle.stale();
 	if (shown == Pieces) puzzle.draw(top, bottom, s);
+	if (at != Meeting) door.stale();
+	if (shown == Meeting) door.draw(top, bottom, s);
 	if (shown == Find) search.draw(top, bottom, s);
 	if (shown == TopBar) bar.draw(top, bottom, s);
 	if (at != Playing) player.stale();
@@ -767,7 +794,7 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 	if (at != Power) return;
 	// the card is drawn over a page that leaves its lower screen as it is while nothing on it changes: it has to be
 	// drawn again when the card goes, or the card stays there under it
-	people.stale(); square.stale(); puzzle.stale(); player.stale(); chats.stale();
+	people.stale(); square.stale(); puzzle.stale(); door.stale(); player.stale(); chats.stale();
 	aurora::Pen p(bottom);
 	art->background(bottom, art->bottomBg);
 	for (int i = 0; i < ROWS; i++)

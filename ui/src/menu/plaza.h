@@ -14,6 +14,13 @@
 
 namespace menu {
 
+// what stands on the square: a picture of home/, its middle, its foot and its size
+struct Prop { const char* name; float x, foot, size; };
+// the scenery with the round of paving, and what stands there (also the gate's: gate.cpp)
+aurora::Picture plazaScene(aurora::Art& art, int w, int h, const std::vector<Prop>& props);
+buddies::Move walkMove(float steps, float speed);
+buddies::Move waveMove(float gone, float all, bool right);	// seconds: since they began, and how long it takes them
+
 class Plaza
 {
 public:
@@ -41,6 +48,9 @@ public:
 	void stale() { fresh = false; }
 	void setPieces(int n) { if (n != pieces) fresh = false; pieces = n; }	// of the visitors' picture; 0: nothing to show yet
 	bool wantsPicture() { return std::exchange(picture, false); }	// X was pressed, or its button; once
+	void setGate(int n) { if (n != gate) fresh = false; gate = n; }	// visitors waiting there; -1: no Meetwork here
+	bool wantsGate() { return std::exchange(toGate, false); }	// L, or its button; once
+	double songAt() const { return opened; }			// when the song began, on the menu's clock
 
 	const std::vector<Walker>& walkers() const { return all; }
 	int selected() const { return sel; }
@@ -53,8 +63,10 @@ private:
 	std::vector<Walker> all;
 	std::vector<int> deck;			// the dances, shuffled
 	std::string proud;			// "Rare! ..."
-	int sel = 0, star = -1, pieces = 0;
-	bool picture = false;
+	int sel = 0, star = -1, pieces = 0, gate = -1;
+	bool picture = false, toGate = false;
+	struct Button { char sign; std::string what; };
+	std::vector<Button> buttons() const;	// those there are now, from the left
 	bool party = false, all_there = false, fresh = false;
 	double clock = 0, before = -1, opened = -1, starAt = -99;
 	buddies::Dice dice;
