@@ -116,7 +116,7 @@ int main()
 	char t[] = "/tmp/air-XXXXXX";
 	base = mkdtemp(t);
 	buddies::Dice r(77);
-	const auto one = [&] { Visitor v; v.who.id = 1; buddies::randomFace(v.who, r); v.greeting = r(16); v.dance = r(64); v.piece = r(16); return body(v); };
+	const auto one = [&] { Visitor v; v.who.id = 1; buddies::randomFace(v.who, r); v.greeting = r(NGREETINGS); v.dance = r(64); v.piece = r(16); return body(v); };
 	const std::string mine = one(), yours = one();
 	{
 		Console a("a"), b("b");
@@ -134,7 +134,7 @@ int main()
 		}
 		// nothing is said before it is switched on, and nothing without a Starfolk
 		until({ &a, &b }, [] { return false; }, .1);
-		CHECK(!a.chip.opened && a.air->state() == "on 0\nair 0\nwaiting 0\n" && slurp(a.o.run + "/state") == a.air->state());
+		CHECK(!a.chip.opened && a.air->state() == "on 0\nair 0\nwaiting 0\nlight 0\n" && slurp(a.o.run + "/state") == a.air->state());
 		a.air->order("on");
 		until({ &a, &b }, [] { return false; }, .1);
 		CHECK(!a.chip.opened);
@@ -144,7 +144,7 @@ int main()
 		until({ &a, &b }, [] { return false; }, .3);
 		CHECK(a.air->gate().size() == 1 && b.air->gate().size() == 1);		// once, and never oneself
 		CHECK(slurp(a.o.home + "/gate").find("w " + hex(yours)) == 0 && slurp(b.o.home + "/gate").find("w " + hex(mine)) == 0);
-		CHECK(slurp(a.o.run + "/state") == "on 1\nair 1\nwaiting 1\n");
+		CHECK(slurp(a.o.run + "/state") == "on 1\nair 1\nwaiting 1\nlight 0\n");
 		CHECK(!a.chip.wrong && !b.chip.wrong && a.chip.ids.size() == 1);
 		a.air->order("welcome"); a.air->order("welcome " + hex(mine));		// (nobody is taken from the gate but the one that is meant)
 		CHECK(a.air->gate().size() == 1);
@@ -157,7 +157,7 @@ int main()
 		CHECK(a.air->gate().size() == 0);
 		// off: silence at once, and Bluetooth stays as it was
 		a.air->order("off");
-		CHECK(!a.chip.adv && !a.chip.scan && slurp(a.o.home + "/on") == "0\n" && slurp(a.o.run + "/state") == "on 0\nair 0\nwaiting 0\n");
+		CHECK(!a.chip.adv && !a.chip.scan && slurp(a.o.home + "/on") == "0\n" && slurp(a.o.run + "/state") == "on 0\nair 0\nwaiting 0\nlight 0\n");
 		until({ &a, &b }, [] { return false; }, .1);
 		CHECK(a.did().empty());
 	}
@@ -180,13 +180,40 @@ int main()
 		until({ &a }, [] { return false; }, .3);
 		CHECK(a.did() == "up\ndown\nup\n");
 	}
+	{	// the light: not when they come but later, once, out when somebody looked, and as it was after a new start
+		Console a("l"), b("m");
+		a.chip.room = { &b.chip };
+		a.o.late = 2; a.o.latest = 3;
+		a.start();
+		const std::string file = a.o.run + "/light", kept = a.o.home + "/light";
+		const auto there = [](const std::string& p) { return !access(p.c_str(), F_OK); };
+		a.air->order("me " + hex(mine)); a.air->order("on"); b.air->order("me " + hex(yours)); b.air->order("on");
+		CHECK(until({ &a, &b }, [&] { return a.air->gate().size() == 1; }));
+		until({ &a, &b }, [] { return false; }, .3);
+		CHECK(!there(file) && a.air->state().find("light 0") != std::string::npos);
+		const long at = atol(slurp(kept).c_str()), wall = (long)time(nullptr);
+		CHECK(at >= wall && at <= wall + 3);
+		CHECK(until({ &a, &b }, [&] { return there(file); }, 5) && (long)time(nullptr) >= at && a.air->state().find("light 1") != std::string::npos);
+		a.air->order("off"); until({ &a }, [] { return false; }, .05); CHECK(!there(file));
+		a.air->order("on"); CHECK(until({ &a, &b }, [&] { return there(file); }));
+		a.start(); CHECK(!there(file)); CHECK(until({ &a, &b }, [&] { return there(file); }));
+		a.air->order("seen"); CHECK(!there(file) && !there(kept) && a.air->gate().size() == 1);
+		until({ &a, &b }, [] { return false; }, .2); CHECK(!there(file));	// (the same visitor is no news)
+		put(kept, std::to_string(wall + 99999999) + "\n");		// the clock was put back
+		a.start(); until({ &a, &b }, [] { return false; }, .05);
+		CHECK(atol(slurp(kept).c_str()) <= (long)time(nullptr) + 3);
+		a.air->order("welcome " + hex(yours)); CHECK(!there(kept) && !a.air->gate().size());
+		const Options as_it_is;
+		CHECK(as_it_is.late >= 600 && as_it_is.latest >= 2 * as_it_is.late);
+		a.air.reset(); b.air.reset(); a.chip.shut(); b.chip.shut();	// (they hear each other: both silent before either is gone)
+	}
 	for (int code : { 0x2005, 0x2006, 0x2008, 0x200a, 0x200b, 0x200c })	// a chip that says no: it says so, and tries again
 	{
 		Console a("d" + std::to_string(code));
 		a.chip.refuse = code;
 		a.air->order("me " + hex(mine)); a.air->order("on");
 		until({ &a }, [] { return false; }, .1);
-		CHECK(a.air->state() == "on 1\nair 0\nwaiting 0\n" && a.chip.opened == 1);
+		CHECK(a.air->state() == "on 1\nair 0\nwaiting 0\nlight 0\n" && a.chip.opened == 1);
 	}
 	{	// Bluetooth goes away in the middle and comes back; a new address and id with every renewal
 		Console a("e");

@@ -75,6 +75,7 @@ static struct {
 	char mem_sleep[16];		/* deep (suspend to RAM) or s2idle */
 	int led_brightness;		/* 0..255; 0: the LEDs stay off */
 	int led_low, led_critical;	/* percent: red, blinking red */
+	int visitor_light;		/* the green one breathes slowly while a Meetwork visitor waits (aurora-meet's run/light) */
 	int fast_resume;		/* devices resume in parallel (/sys/power/pm_async) */
 	double sleep_check_hours;	/* asleep: wake this often to look at the battery (0: never) */
 	int sleep_poweroff_pct;	/* found at or under this while asleep: shut down cleanly */
@@ -163,6 +164,7 @@ static void load_conf(const char *path)
 		else if (!strcmp(k, "led_brightness")) cfg.led_brightness = atoi(v);
 		else if (!strcmp(k, "led_low_percent")) cfg.led_low = atoi(v);
 		else if (!strcmp(k, "led_critical_percent")) cfg.led_critical = atoi(v);
+		else if (!strcmp(k, "visitor_light")) cfg.visitor_light = !strcmp(v, "on") || !strcmp(v, "yes") || !strcmp(v, "1");
 		else if (!strcmp(k, "fast_resume")) cfg.fast_resume = !strcmp(v, "yes") || !strcmp(v, "1");
 		else if (!strcmp(k, "sleep_check_hours")) cfg.sleep_check_hours = atof(v);
 		else if (!strcmp(k, "sleep_poweroff_percent")) cfg.sleep_poweroff_pct = atoi(v);
@@ -2005,10 +2007,11 @@ static void led_set(const char *led, const char *how, int level)
 	snprintf(v, sizeof v, "%d", level);
 	if (!strcmp(how, "off")) { led_write(led, "trigger", "none"); led_write(led, "brightness", "0"); }
 	else if (!strcmp(how, "on")) { led_write(led, "trigger", "none"); led_write(led, "brightness", v); }
-	else if (!strcmp(how, "blink")) {
+	else if (!strcmp(how, "blink") || !strcmp(how, "slow")) {
+		const char *ms = !strcmp(how, "slow") ? "1500" : "500";
 		led_write(led, "trigger", "timer");
-		led_write(led, "delay_on", "500");
-		led_write(led, "delay_off", "500");
+		led_write(led, "delay_on", ms);
+		led_write(led, "delay_off", ms);
 		led_write(led, "brightness", v);
 	} else { led_write(led, "trigger", how); led_write(led, "brightness", v); }
 }
@@ -2060,6 +2063,9 @@ static int charger_online(void)
 	return on;
 }
 
+/* a visitor at Meetwork's gate, some time after they came (aurora-meet decides when, and takes it away again) */
+static int visitor_waits(void) { return cfg.visitor_light && access("/run/banana/meet/light", F_OK) == 0; }
+
 int leds_last = -2;	/* the upper LED's state as last set; -2: set it again */
 static int amber_last = -2;	/* the charging LED's, the same way */
 static void leds_update(void)
@@ -2079,14 +2085,15 @@ static void leds_update(void)
 	int plugged = charger_online();
 	if (plugged) charging = 1;	/* plugged in counts as charging (see charger_online) */
 	int level = cfg.led_brightness;
-	/* the upper LED: green, red when low, blinking red when critical (not while charging) */
-	int state = level <= 0 ? 0 : (!charging && pct >= 0 && pct <= cfg.led_critical) ? 3 : (!charging && pct >= 0 && pct <= cfg.led_low) ? 2 : 1;
+	/* the upper LED: green, red when low, blinking red when critical (not while charging); green slowly on and off for
+	 * a visitor, but never instead of a red one */
+	int state = level <= 0 ? 0 : (!charging && pct >= 0 && pct <= cfg.led_critical) ? 3 : (!charging && pct >= 0 && pct <= cfg.led_low) ? 2 : visitor_waits() ? 4 : 1;
 	if (state != last) {
 		leds_last = state;
-		led_set(green, state == 1 ? "on" : "off", level);
+		led_set(green, state == 1 ? "on" : state == 4 ? "slow" : "off", level);
 		led_set(red, state == 3 ? "blink" : state == 2 ? "on" : "off", level);
 		say("LEDs: battery %d%%%s", pct, charging ? ", charging" : "");
-		static const char *const looks[] = { "off", "green", "red", "red blinking" };
+		static const char *const looks[] = { "off", "green", "red", "red blinking", "green, slowly on and off (a visitor)" };
 		rec("led", "upper %s%s (battery %d%%%s)", looks[state], "", pct, charging ? ", charging" : "");
 	}
 	/* the lower LED: amber, steady, the whole time the charger is plugged in and the battery isn't full */
@@ -2769,6 +2776,12 @@ int main(int argc, char **argv)
 
 		pt_due = playtime_step(now);
 		panel_follow(now);
+		/* (it goes out with the press that opened the gate, not a minute later) */
+		{
+			static int waited;
+			int waits = visitor_waits();
+			if (waits != waited) { waited = waits; leds_update(); }
+		}
 		if (now >= next_battery) {
 			next_battery = now + 60;
 			leds_update();	/* a capacity change has no uevent on every gauge */

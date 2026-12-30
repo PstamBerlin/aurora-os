@@ -631,6 +631,13 @@ ev $EV_KEY 314 1; sleep 2.4; ev $EV_KEY 314 0                  # Select held 2 s
 sleep 0.5
 grep -q "MARK .*marker 1" "$F" 2>/dev/null && ok "Select held 2 s: the marker on the card at once" || bad "no marker in $F"
 [ "$(cat /sys/class/leds/green:power/brightness)" = 128 ] && ok "the power LED back after its blinks" || bad "LED $(cat /sys/class/leds/green:power/brightness)"
+# a Meetwork visitor: slowly on and off from the next look on, and steady again once the gate was opened
+mkdir -p /run/banana/meet; : > /run/banana/meet/light
+ev $EV_KEY 314 1; ev $EV_KEY 314 0; sleep 0.5
+[ "$(cat /sys/class/leds/green:power/trigger)" = timer ] && ok "a visitor waits: the green light goes on and off" || bad "trigger $(cat /sys/class/leds/green:power/trigger)"
+rm -f /run/banana/meet/light
+ev $EV_KEY 314 1; ev $EV_KEY 314 0; sleep 0.5
+[ "$(cat /sys/class/leds/green:power/trigger)" = none ] && [ "$(cat /sys/class/leds/green:power/brightness)" = 128 ] && ok "the gate was looked at: steady again" || bad "trigger $(cat /sys/class/leds/green:power/trigger), $(cat /sys/class/leds/green:power/brightness)"
 # banana-ui's events: a datagram on the recorder's socket, copied in (control characters made spaces)
 python3 -c "
 import socket; s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)

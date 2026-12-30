@@ -21,6 +21,7 @@ struct Options
 	std::string settings;			// settings.conf: is Bluetooth on without us, too?
 	std::function<int()> open;		// (tests: another chip than the console's)
 	double turn = .2, renew = 900, patience = 10;	// seconds: each half; the same address; before Bluetooth is switched on by us
+	int late = 600, latest = 3600;		// seconds: the light for a visitor comes on at some moment between the two
 };
 
 class Air
@@ -30,9 +31,10 @@ public:
 	~Air();
 	bool start(std::string& why);
 	void step(int ms);			// waits at most so long
-	// what comes to run/do: "on", "off", "me <40 bytes as hex>" (the menu makes them), "welcome <40 bytes>" (the first at the gate went in)
+	// what comes to run/do: "on", "off", "me <40 bytes as hex>" (the menu makes them), "welcome <40 bytes>" (the first at the gate went in),
+	// "seen" (somebody looked at the gate: the light goes out until another visitor comes)
 	void order(const std::string& s);
-	std::string state() const;		// run/state: "on 0|1", "air 0|1" (it really sends and listens), "waiting <n>"
+	std::string state() const;		// run/state: "on 0|1", "air 0|1" (it really sends and listens), "waiting <n>", "light 0|1"
 	const Gate& gate() const { return atGate; }
 
 private:
@@ -45,6 +47,8 @@ private:
 	Halves halves;
 	double missing = -1, again = 0, turnAt = 0, renewAt = 0, checkAt = 0;
 	int which = 0;
+	long lightAt = 0;				// by the clock on the wall, 0: nobody new. Kept in home/light
+	bool lit = false;
 
 	bool script(const char* what);
 	void listen(int ms);
@@ -54,6 +58,7 @@ private:
 	bool look();
 	void quiet();
 	void save();
+	void light(long at);
 	void publish();
 };
 

@@ -76,7 +76,7 @@ Air::Air(const Options& given) : o(given) {}
 Air::~Air()
 {
 	quiet();
-	if (orders >= 0) { close(orders); unlink((o.run + "/do").c_str()); }
+	if (orders >= 0) { close(orders); unlink((o.run + "/do").c_str()); unlink((o.run + "/light").c_str()); }
 }
 
 bool Air::start(std::string& why)
@@ -86,6 +86,8 @@ bool Air::start(std::string& why)
 	on = slurp(o.home + "/on").substr(0, 1) == "1";
 	me = unhex(slurp(o.home + "/me").substr(0, 2 * BODY));
 	atGate.load(slurp(o.home + "/gate"), (long)time(nullptr));
+	lightAt = atGate.size() ? atol(slurp(o.home + "/light").c_str()) : 0;
+	unlink((o.run + "/light").c_str());
 	sockaddr_un a = {};
 	a.sun_family = AF_UNIX;
 	const std::string path = o.run + "/do";
@@ -120,7 +122,8 @@ void Air::order(const std::string& s)
 		spit(o.home + "/me", s.substr(3) + "\n");	// (on the air with the next half)
 	}
 	// (by who they are: the same order twice, or one that comes late, never sends the next one away unseen)
-	else if (!s.compare(0, 8, "welcome ") && atGate.size() && unhex(s.substr(8)) == atGate.next() && atGate.welcome(in)) save();
+	else if (!s.compare(0, 8, "welcome ") && atGate.size() && unhex(s.substr(8)) == atGate.next() && atGate.welcome(in)) { save(); if (!atGate.size()) light(0); }
+	else if (s == "seen") light(0);
 	publish();
 }
 
@@ -179,6 +182,11 @@ void Air::step(int ms)
 		}
 		if (chip >= 0) ms = std::min(ms, std::max(1, (int)((turnAt - clockNow()) * 1000)));
 	}
+	// The light. Never at once: on a quiet street it would say who that was. So it comes on some time later, by chance,
+	// and only once for all who came meanwhile. (A clock that was put back must not keep it waiting for years)
+	const long wall = (long)time(nullptr);
+	if (lightAt > wall + o.latest) light(wall + o.latest);
+	lit = on && lightAt && wall >= lightAt;
 	publish();
 	listen(ms);
 	if (dirty) save();
@@ -214,7 +222,11 @@ int Air::event(const std::string& p, int code)
 		const size_t size = (size_t)at(i + 8);
 		if (i + 9 + size > p.size()) break;
 		std::string who, body;
-		if (halves.add(p.substr(i + 9, size), (long)clockNow(), who, body) && who != id && atGate.come(body, me, (long)time(nullptr))) dirty = true;
+		if (halves.add(p.substr(i + 9, size), (long)clockNow(), who, body) && who != id && atGate.come(body, me, (long)time(nullptr)))
+		{
+			dirty = true;
+			if (!lightAt) light((long)time(nullptr) + o.late + (long)(std::random_device()() % (unsigned)(o.latest - o.late + 1)));
+		}
 		i += 10 + size;
 	}
 	return -1;
@@ -282,13 +294,26 @@ void Air::save()
 
 std::string Air::state() const
 {
-	return std::string("on ") + (on ? "1" : "0") + "\nair " + (chip >= 0 ? "1" : "0") + "\nwaiting " + std::to_string(atGate.size()) + "\n";
+	return std::string("on ") + (on ? "1" : "0") + "\nair " + (chip >= 0 ? "1" : "0") + "\nwaiting " + std::to_string(atGate.size()) + "\nlight " + (lit ? "1" : "0") + "\n";
+}
+
+void Air::light(long at)
+{
+	if (at == lightAt) return;
+	lightAt = at;
+	lit = false;
+	if (at) spit(o.home + "/light", std::to_string(at) + "\n");
+	else unlink((o.home + "/light").c_str());
 }
 
 void Air::publish()
 {
 	const std::string s = state();
-	if (s != written && spit(o.run + "/state", s)) written = s;
+	if (s == written || !spit(o.run + "/state", s)) return;
+	written = s;
+	// (bananad looks for this one: the console's own green light)
+	if (lit) spit(o.run + "/light", "1\n");
+	else unlink((o.run + "/light").c_str());
 }
 
 }
