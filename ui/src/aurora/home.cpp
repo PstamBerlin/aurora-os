@@ -1691,6 +1691,34 @@ void Home::drawLine(Canvas& c)
 	}
 }
 
+bool Home::setNews(const std::string& key, bool on) { return on ? news.insert(key).second : news.erase(key) > 0; }
+
+// A gold star with a white rim and a glow round it, n pixels wide: something is there to see
+static Sprite newsStar(int n)
+{
+	Sprite s(n, n);
+	const float r = n * .3f, deep = .5f;	// (how far the points stand out)
+	for (int y = 0; y < n; y++)
+		for (int x = 0; x < n; x++)
+		{
+			const float dx = x + .5f - n / 2.f, dy = y + .5f - n / 2.f, far = std::hypot(dx, dy);
+			// one of the ten halves of its points, all alike
+			const float step = 3.14159265f / 5;
+			float a = std::fmod(std::fabs(std::atan2(dx, -dy)), 2 * step);
+			if (a > step) a = 2 * step - a;
+			const float px = far * std::cos(a), py = far * std::sin(a), ix = r * deep * std::cos(step), iy = r * deep * std::sin(step);
+			const float ex = ix - r, ey = iy, out = ((px - r) * ey - py * ex) / std::hypot(ex, ey);	// how far beyond its edge
+			uint32_t q = 0;
+			const float glow = std::max(0.f, 1 - far / (n / 2.f));
+			auto over_ = [&](uint32_t color, float o) { o = std::min(1.f, std::max(0.f, o)); q = over(q, dimmed(color, (uint32_t)(o * 256))); };
+			over_(0xffffd54d, glow * glow * .9f);
+			over_(0xffffffff, r * .22f - out + .5f);
+			over_(mix(0xffffe07a, 0xffffb020, std::min(1.f, std::max(0.f, dy / r * .5f + .5f))), .5f - out);
+			s.px[(size_t)y * n + x] = q;
+		}
+	return s;
+}
+
 void Home::drawBottom(Canvas& c)
 {
 	const float s = c.w / W;
@@ -1783,6 +1811,12 @@ void Home::drawBottom(Canvas& c)
 			if (down && !dragged && !carry && downSlot >= 0 && i == indexAt(downSlot)) { sx = 1.04f; sy = .92f; }
 			if (sx == 1 && sy == 1) blit(c, t, (int)(x * s) - m, (int)(y * s) - m);
 			else blit(c, t, (int)(x * s) - m + t.w / 2.f, (int)(y * s) - m + t.h / 2.f, sx, sy);
+			if (news.count(list[i].key))
+			{
+				auto star = tiles.find("@news");
+				if (star == tiles.end()) star = tiles.emplace("@news", newsStar((int)(54 * s))).first;
+				blit(c, star->second, (int)((x + tileW(i) - 13) * s) - star->second.w / 2, (int)((y + 13) * s) - star->second.h / 2);
+			}
 		}
 	// the ring, and the tile in hand: under the finger, or lifted a little with the buttons
 	{

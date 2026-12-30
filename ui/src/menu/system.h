@@ -74,6 +74,8 @@ public:
 	bool dark() const;			// the lid is shut on what goes on: the upper screen's light is off
 	int volume() const;			// percent; -1: no sound card to ask
 	void setVolume(int percent) const;
+	bool visitorLight() const;			// the green light (and the star on the Plaza) for a visitor at the gate
+	void setVisitorLight(bool on) const;
 	int sleepMinutes() const;
 	void setSleepMinutes(int m) const;
 	bool lidSleeps() const;

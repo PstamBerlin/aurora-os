@@ -239,6 +239,8 @@ static std::string bananadGet(const System& s, const std::string& key, const std
 	return getConf(s.card() + "/bananad.conf", key, getConf(s.root + "/etc/banana/bananad.conf", key, otherwise));
 }
 
+bool System::visitorLight() const { return bananadGet(*this, "visitor_light", "on") == "on"; }
+void System::setVisitorLight(bool on) const { bananad("visitor_light", on ? "on" : "off"); }
 int System::sleepMinutes() const { return atoi(bananadGet(*this, "autosleep_minutes", "10").c_str()); }
 void System::setSleepMinutes(int m) const { bananad("autosleep_minutes", std::to_string(m)); }
 bool System::lidSleeps() const { return bananadGet(*this, "lid_sleep", "yes") != "no"; }

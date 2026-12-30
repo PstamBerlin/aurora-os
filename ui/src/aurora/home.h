@@ -114,6 +114,7 @@ public:
 	void setShow(const std::string& key, Sprite picture);
 	const std::vector<Item>& widgets() const { return kinds; }	// all there are
 	bool has(const std::string& key) const;				// that tile is on the home screen
+	bool setNews(const std::string& key, bool on);			// a small star on that tile; true: that is new
 	bool picking() const { return pick >= 0; }			// the card with all widgets is up
 	void pickWidgets();
 	const Item* shown() const { return pick >= 0 ? &kinds[pick] : chosen(); }	// what the top screen is about
@@ -152,6 +153,7 @@ private:
 	std::string lastWhen;
 	std::vector<Item> kinds;		// every widget there is
 	std::map<std::string, Sprite> faces, rowFaces, shows;
+	std::set<std::string> news;		// the tiles with a star
 	bool sizing = false;			// the finger has the chosen widget's corner
 	float pullX = 0, pullY = 0;		// where that tile's other corner was then
 	// where everything is, worked out again when a size or a place is another: the first slot of each tile, and whose

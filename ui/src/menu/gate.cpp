@@ -19,8 +19,20 @@ using namespace aurora;
 namespace {
 
 const float FRONT_Y = 432, GATE_Y = 350;
-const double WALK = 2.2, WAVE = 3.2, EIGHT = 8 * 60 / 112., GIVE = 3;	// seconds each part of a visit takes
-const float ROW_Y = 14, ROW_STEP = 76, ROW_H = 66;
+const double WALK = 2.2, WAVE = 3.2, EIGHT = 8 * 60 / 112., GIVE = 3.6;	// seconds each part of a visit takes
+const float ROW_Y = 14, ROW_STEP = 66, ROW_H = 57;
+const float GUEST_X = 246, HOST_X = 424;		// the visitor and yours, side by side
+// Where who waits stands behind the gate, and where who was let in stays: x, the feet, how tall. While it is shut the first
+// of them stand beside its bars, not behind them: they would hide the face. Open, the first one is in the middle of it.
+struct Spot { float x, y, high; };
+const Spot SHUT[] = { { 440, 334, 114 }, { 204, 334, 114 }, { 492, 328, 104 }, { 152, 328, 104 }, { W / 2, 338, 110 } };
+const Spot OPEN[] = { { W / 2, 338, 114 }, { 492, 330, 110 }, { 152, 330, 110 }, { 540, 326, 104 }, { 104, 326, 104 } };
+const Spot INSIDE[] = { { 60, 432, 150 }, { 116, 398, 138 }, { 30, 376, 126 } };
+const size_t LINE = 5, STAY = 3;
+// what yours says to a visitor (it stays on this Starlight)
+const char* const ANSWERS[] = { "Welcome!", "Come in, come in!", "How nice that you came!", "Good to see you!", "Welcome to my Plaza!", "Make yourself at home!",
+	"What a nice surprise!", "Shall we dance?" };
+const int NANSWERS = (int)(sizeof ANSWERS / sizeof *ANSWERS);
 struct Box { float x, y, w, h; };
 const Box YES = { 40, 318, 560, 66 }, NO = { 40, 396, 560, 66 }, ON = { 16, 384, 300, 80 }, OUT = { 324, 384, 300, 80 };
 
@@ -140,8 +152,23 @@ void Gate::look()
 	queue.load(slurp(sys.card() + "/aurora-meetwork/gate"), (long)time(nullptr));
 	std::string who;
 	if (clock - lastAt < 5 && queue.size() && queue.next() == last) queue.welcome(who);
+	lineUp();
 	fresh = false;
 	nextLook = 0;
+}
+
+void Gate::lineUp()
+{
+	behind.clear();
+	meet::Visitor v;
+	for (const std::string& w : queue.all()) if (behind.size() < LINE && meet::read(w, v, buddies::DANCES, buddies::NRARES)) behind.push_back(v.who);
+}
+
+void Gate::seen()
+{
+	if (Gate::here(sys)) tell("seen");
+	lit = false;
+	seenAt = clock;
 }
 
 // ---- doing ----------------------------------------------------------------------------------------------------------
@@ -152,6 +179,8 @@ void Gate::open(double from)
 	wantSong = from < 0;
 	message.clear();
 	piece = -1;
+	in.clear();
+	seen();
 	const std::string s = slurp(sys.root + "/run/banana/meet/state");
 	isOn = s.find("on 1") != std::string::npos;
 	look();
@@ -179,7 +208,7 @@ void Gate::welcome()
 	if (who.empty()) { message = isOn ? "Nobody is waiting yet" : "Turn Meetwork on to meet others"; return; }
 	meet::Visitor v;
 	std::string gone;
-	if (!meet::read(who, v, buddies::DANCES, buddies::NRARES)) { tell("welcome " + hexOf(who)); queue.welcome(gone); return; }
+	if (!meet::read(who, v, buddies::DANCES, buddies::NRARES)) { tell("welcome " + hexOf(who)); queue.welcome(gone); lineUp(); return; }
 	const std::string file = sys.card() + "/aurora-pieces.txt", before = slurp(file);
 	meet::Pieces p = pieces(sys);
 	int which = -1;
@@ -194,6 +223,7 @@ void Gate::welcome()
 	}
 	last = who; lastAt = clock;
 	queue.welcome(gone);
+	lineUp();
 	guest = v; got = g; came = which; doubles = p.doubles();
 	both.clear();
 	if (games && v.system)
@@ -208,6 +238,7 @@ void Gate::next()
 {
 	if (doing == Staying) { leave(true); return; }
 	Act a = (Act)(doing + 1);
+	if (a == Answer && !have) a = Dancing;
 	if (a == Rare && guest.rare < 0) a = Giving;
 	if (a == Staying && came >= 0) { leave(true); return; }	// (the picture's page shows the piece as it arrives)
 	go(a);
@@ -217,6 +248,9 @@ void Gate::leave(bool show)
 {
 	at = Waiting;
 	sel = Welcome;
+	since = clock;
+	in.insert(in.begin(), guest.who);
+	if (in.size() > STAY) in.pop_back();
 	piece = show ? came : -1;
 	fresh = false;
 }
@@ -227,7 +261,7 @@ bool Gate::longEnough() const
 	switch (doing)
 	{
 	case Coming: return t >= WALK;
-	case Greeting: return t >= WAVE;
+	case Greeting: case Answer: return t >= WAVE;
 	case Dancing: return t >= EIGHT;
 	case Rare: return t >= EIGHT;		// (twice: once to be surprised, once to see it)
 	case Giving: return t >= GIVE;
@@ -255,6 +289,7 @@ void Gate::choose(int by)
 		if (!was && favourite(system, number).empty()) { message = "Give a game a star first"; return; }
 		sys.setSetting("meet_game", was ? "off" : "on");
 	}
+	else if (sel == Light) { sys.setVisitorLight(!sys.visitorLight()); return; }
 	else return;
 	sent = false;
 	since = clock;
@@ -314,6 +349,7 @@ bool Gate::tick(double now, bool shown)
 		state = is;
 		isOn = is.find("on 1") != std::string::npos;
 		onAir = is.find("air 1") != std::string::npos;
+		lit = is.find("light 1") != std::string::npos && now - seenAt > 2;	// (it takes a moment to hear that it was seen)
 		// (it may start after the menu, and keeps what it was told: once is enough)
 		if (!sent && !is.empty()) sent = have ? tell("me " + hexOf(body())) : !isOn || tell("off");	// (nobody is left who could visit)
 	}
@@ -323,17 +359,15 @@ bool Gate::tick(double now, bool shown)
 
 // ---- how it looks ---------------------------------------------------------------------------------------------------
 
-// (each only when it is first needed: they take a moment to make)
-const Picture& Gate::scene(const Canvas& c, bool opened)
+void Gate::scene(const Canvas& c)
 {
 	const std::string want = lookName() + std::to_string(c.w) + "x" + std::to_string(c.h);
-	if (want != madeFor[opened])
-	{
-		madeFor[opened] = want;
-		made[opened] = plazaScene(*art, c.w, c.h, { { "plaza-tree", 66, 322, 176 }, { "plaza-tree", 580, 322, 160 }, { "plaza-lamp", 142, 336, 128 }, { "plaza-lamp", 498, 336, 128 },
-			{ opened ? "plaza-gate-open" : "plaza-gate", W / 2, GATE_Y + 38, 380 } });
-	}
-	return made[opened];
+	if (want == madeFor) return;
+	madeFor = want;
+	square = plazaScene(*art, c.w, c.h, { { "plaza-tree", 66, 322, 176 }, { "plaza-tree", 580, 322, 160 }, { "plaza-lamp", 142, 336, 128 }, { "plaza-lamp", 498, 336, 128 } });
+	const int px = (int)(380 * c.w / W + .5f);
+	gates[0] = resized(image(art->dir + "/home/plaza-gate.png"), px, px);
+	gates[1] = resized(image(art->dir + "/home/plaza-gate-open.png"), px, px);
 }
 
 void Gate::bubble(Canvas& c, const std::string& what, float x, float y)
@@ -355,6 +389,7 @@ std::string Gate::said() const
 	switch (doing)
 	{
 	case Greeting: return meet::GREETINGS[guest.greeting];
+	case Answer: return ANSWERS[mixed(last) % (unsigned)NANSWERS];
 	case Rare: return std::string("My rare move: ") + buddies::RARES[guest.rare].name + "!";
 	case Giving: return "I brought you a piece of a picture!";
 	case Staying: return got == meet::Got::Double ? "Oh, you have this one already!" : "Your picture is whole already!";
@@ -364,72 +399,126 @@ std::string Gate::said() const
 
 void Gate::drawTop(Canvas& c, const Status& s)
 {
-	const Picture& back = scene(c, at == Visiting);
-	std::copy(back.px.begin(), back.px.end(), c.px.begin());
+	scene(c);
+	std::copy(square.px.begin(), square.px.end(), c.px.begin());
 	art->status(c, s);
 	Pen p(c);
+	const float k = c.w / W;
 	const double t = clock - since;
-	buddies::Move m;
-	float x = W / 2, y = FRONT_Y;
-	const buddies::Buddy* who = nullptr;
-	const auto dance = [&](int which)
+	const auto alive = [&](buddies::Move m, int i)	// (nobody blinks together with somebody else)
+	{
+		m.blink = std::fmod(clock + i * 1.37, 3.9) < .13;
+		m.time = (float)std::fmod(clock + i, 600.);
+		return m;
+	};
+	const auto idle = [&](int i) { buddies::Move m; m.bob = 2 * (float)std::sin(clock * 2 + i * 1.9); return m; };
+	const auto dance = [&](int which, float& x)
 	{
 		// (from the first whole beat of theirs, in step with the song)
 		const double b = beats() - std::floor((since - song) * 112 / 60);
-		m = buddies::danceMove(which, -1, std::fmod(std::max(0., b), 8.), x);
+		buddies::Move m = buddies::danceMove(which, -1, std::fmod(std::max(0., b), 8.), x);
 		m.mood = buddies::danceFace(which, (int)b / 2);
+		return m;
 	};
+
+	// who waits, behind the gate: now and then one of them waves
+	std::vector<buddies::Dancer> all;
+	for (size_t i = behind.size(); i-- > 0;)
+	{
+		const double own = std::fmod(clock + i * 2.3, 9.);
+		buddies::Move m = own < WAVE ? waveMove((float)own, (float)WAVE, i & 1) : idle((int)i);
+		m.hop *= .5f;		// (their heads stay under the arch)
+		const Spot& at_ = (at == Visiting ? OPEN : SHUT)[i];
+		all.push_back({ &behind[i], at_.x, at_.y, at_.high, alive(m, (int)i) });
+	}
+	if (!all.empty()) buddies::drawBuddies(c, all);
+	const Sprite& gate = gates[at == Visiting];
+	if (!gate.empty()) blit(c, gate, (int)(W / 2 * k) - gate.w / 2, (int)((GATE_Y + 38) * k) - (int)(gate.h * .9f));
+
+	// who came in before, at the side
+	all.clear();
+	const bool shows = at == Waiting && have && (sel == Hello || sel == Dance);	// yours shows what it will do when it visits somebody
+	for (size_t i = std::min(in.size(), STAY); i-- > 0;)
+	{
+		buddies::Move m = idle((int)i + 5);
+		m.mood = buddies::Mood::Happy;
+		all.push_back({ &in[i], INSIDE[i].x, INSIDE[i].y, INSIDE[i].high, alive(m, (int)i + 5) });
+	}
+
+	float x = W / 2, y = FRONT_Y, talk = 0, head = FRONT_Y;	// talk, head: who is speaking
+	const auto tall = [](float foot) { return 150 + (foot - 346) / 82 * 40; };	// (as on the Plaza: nearer is bigger)
 	if (at == Visiting)
 	{
-		who = &guest.who;
-		const float went = doing == Coming ? (float)std::min(1., t / WALK) : 1;
+		const float stands = have ? GUEST_X : W / 2, went = doing == Coming ? (float)std::min(1., t / WALK) : 1;
+		x = W / 2 + (stands - W / 2) * went;
 		y = GATE_Y + (FRONT_Y - GATE_Y) * went;
-		if (doing == Coming) m = walkMove((float)t * 2.4f, 58);
+		float hx = HOST_X;
+		buddies::Move m = idle(0), h = idle(3);
+		h.mood = buddies::Mood::Happy;
+		if (doing == Coming) { m = walkMove((float)t * 2.4f, 58); h = waveMove((float)t, (float)WALK, true); }
 		if (doing == Greeting) m = waveMove((float)t, (float)WAVE, false);
-		if (doing == Dancing) dance(guest.dance);
+		if (doing == Answer) { h = waveMove((float)t, (float)WAVE, true); m.mood = buddies::Mood::Happy; }
+		if (doing == Dancing) { m = dance(guest.dance, x); h = dance(guest.dance, hx); }
 		if (doing == Rare)
 		{
 			m = buddies::rareMove(buddies::RARES[guest.rare].move, (float)std::fmod(std::max(0., t * 112 / 60), 4.), x);
 			m.mood = m.hop > 40 || m.flip ? buddies::Mood::Wow : buddies::Mood::Happy;
+			// (yours claps to it)
+			h.was = { buddies::Hand::Clap, buddies::Hand::Clap }; h.pose = { buddies::Hand::Out, buddies::Hand::Out };
+			h.go = .5f - .5f * (float)std::cos(t * 112 / 60 * 2 * 3.14159265);
+			h.mood = buddies::Mood::Wow;
 		}
 		if (doing == Giving)
 		{
+			const bool given = have && t > 1.9;
 			m.pose = { buddies::Hand::Ahead, buddies::Hand::Ahead };
-			m.go = (float)std::min(1., t * 2.5);
+			m.go = (float)(given ? std::max(0., 1 - (t - 1.9) * 2.5) : std::min(1., t * 2.5));
 			m.mood = buddies::Mood::Happy;
+			h.pose = m.pose;
+			h.go = (float)std::min(1., std::max(0., (t - 1.1) * 2.5));
+			h.mood = given ? buddies::Mood::Laugh : buddies::Mood::Happy;
 		}
-		if (doing == Staying) { m.bob = 2 * (float)std::sin(clock * 2); m.mood = buddies::Mood::Laugh; }
+		if (doing == Staying) m.mood = buddies::Mood::Laugh;
+		if (have) all.push_back({ &mine, hx, FRONT_Y, tall(FRONT_Y), alive(h, 3) });
+		all.push_back({ &guest.who, x, y, tall(y), alive(m, 0) });
+		talk = doing == Answer ? HOST_X : stands; head = y;
 	}
-	else if (at == Waiting && have && (sel == Hello || sel == Dance))	// yours shows what it will do when it visits somebody
+	else if (shows)
 	{
-		who = &mine;
-		x = W / 2;
+		buddies::Move m;
 		meet::Visitor v;
-		if (sel == Dance && meet::read(body(), v, buddies::DANCES, buddies::NRARES)) dance(v.dance);
+		if (sel == Dance && meet::read(body(), v, buddies::DANCES, buddies::NRARES)) m = dance(v.dance, x);
 		else m = waveMove((float)std::fmod(t, WAVE + 1.5), (float)WAVE, false);
+		all.push_back({ &mine, x, y, tall(y), alive(m, 3) });
+		talk = W / 2;
 	}
-	m.blink = std::fmod(clock, 3.9) < .13;
-	m.time = (float)std::fmod(clock, 600.);
-	const float high = 150 + (y - 346) / 82 * 40;		// (as on the Plaza: nearer is bigger)
-	if (who) buddies::drawBuddies(c, { { who, x, y, high, m } });
+	else if (at == Waiting && have)
+	{
+		// yours beside the gate; with somebody there it waves them in
+		const double own = std::fmod(t, WAVE + 2.5);
+		buddies::Move m = behind.empty() || own >= WAVE ? idle(3) : waveMove((float)own, (float)WAVE, true);
+		all.push_back({ &mine, 566, 432, tall(432), alive(m, 3) });
+	}
+	if (!all.empty()) buddies::drawBuddies(c, all);
 	if (at == Visiting && doing == Giving)
 	{
-		// the piece in their hands: a small card in the picture's own violet and gold, turning a little
-		const float up = (float)std::min(1., t * 2.5), size = 38 * up, cx = W / 2, cy = FRONT_Y - high * .235f - 3 * (float)std::sin(clock * 3);
+		// the piece: a small card in the picture's own violet and gold, out of their hands into yours
+		const float up = (float)std::min(1., t * 2.5), size = 38 * up, far = have ? (float)std::min(1., std::max(0., (t - 1.3) / .7)) : 0, over = far * far * (3 - 2 * far);
+		const float cx = (have ? GUEST_X : W / 2) + (HOST_X - GUEST_X) * over, cy = FRONT_Y - tall(FRONT_Y) * .235f - 3 * (float)std::sin(clock * 3) - 46 * std::sin(over * 3.14159265f);
 		p.box(cx - size / 2 - 5, cy - size / 2 - 5, size + 10, size + 10, 13, 0x66ffd54d);
 		p.box(cx - size / 2, cy - size / 2, size, size, 9, 0xff4a2f9e, 3, 0xffffd54d);
 		if (up > .9f) art->text(c, art->heavy, "?", cx, cy - 16, 23, 0xffffe28a, 1);
 	}
-	bubble(c, said(), W / 2 + 60, y - high - 84);
+	bubble(c, said(), talk + 60, head - tall(head) - 84);
 	std::string line = message;
 	if (!s.notice.empty()) line = s.notice;
 	if (!line.empty()) { art->news(c, line); return; }
-	if (at == Visiting || who) return;
+	if (at == Visiting || shows) return;
 	// the sign on the gate
 	const int n = (int)queue.size();
 	const std::string sign = at == Asking ? "Meetwork" : n ? (n == 1 ? "1 visitor is waiting" : std::to_string(n) + " visitors are waiting") : "Nobody is waiting yet";
 	const std::string under = at == Asking ? "Starfolks that visit each other" : !isOn ? "Meetwork is off" : onAir ? "Meetwork is on: yours says hello to others" : "Meetwork is on: Bluetooth is starting";
-	const float k = c.w / W, wide = std::max(art->width(art->heavy, sign, (int)(26 * k + .5f)), art->width(art->bold, under, (int)(17 * k + .5f))) / k + 56;
+	const float wide = std::max(art->width(art->heavy, sign, (int)(26 * k + .5f)), art->width(art->bold, under, (int)(17 * k + .5f))) / k + 56;
 	p.box((W - wide) / 2, 384, wide, 78, 26, CARD, 2, EDGE);
 	art->text(c, art->heavy, sign, W / 2, 392, 26, INK, 1);
 	art->text(c, art->bold, under, W / 2, 428, 17, SUB, 1);
@@ -488,15 +577,15 @@ void Gate::drawBottom(Canvas& c)
 	const std::string star = sys.setting("meet_game", "off") == "on" ? favourite(system, number_) : "";
 	const int n = (int)queue.size();
 	const std::string less = "\xe2\x80\xb9 ", more = " \xe2\x80\xba";
-	const std::string label[ROWS] = { "Welcome a visitor", "Your greeting", "Your dance", "Your favourite game", "Meetwork", "Back" };
+	const std::string label[ROWS] = { "Welcome a visitor", "Your greeting", "Your dance", "Your favourite game", "Light for visitors", "Meetwork", "Back" };
 	const std::string value[ROWS] = { n ? std::to_string(n) + " waiting" : "Nobody yet", less + meet::GREETINGS[v.greeting] + more, less + buddies::danceName(v.dance) + more,
-		star.empty() ? "Not told" : star, isOn ? "On" : "Off", "" };
+		star.empty() ? "Not told" : star, sys.visitorLight() ? "On" : "Off", isOn ? "On" : "Off", "" };
 	for (int i = 0; i < ROWS; i++)
 	{
 		const float y = ROW_Y + i * ROW_STEP;
 		p.box(16, y, W - 32, ROW_H, 20, i == sel ? PICK : CARD, i == sel ? 4 : 2, i == sel ? ACCENT : EDGE);
-		art->text(c, art->heavy, label[i], 40, y + 19, 21, i || n ? INK : SUB);
-		art->text(c, art->bold, value[i], W - 40, y + 20, 19, i == 0 && n ? ACCENT : SUB, 2, 320);
+		art->text(c, art->heavy, label[i], 40, y + 15, 21, i || n ? INK : SUB);
+		art->text(c, art->bold, value[i], W - 40, y + 16, 19, i == 0 && n ? ACCENT : SUB, 2, 320);
 	}
 }
 

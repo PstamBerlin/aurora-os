@@ -17,7 +17,13 @@ namespace meet {
 
 const char* const GREETINGS[] = { "Hi there!", "Nice to meet you!", "Have a great day!", "I like your console!", "Let's dance!", "Good luck!",
 	"See you again!", "What are you playing?", "Greetings from the Plaza!", "High five!", "You look great!", "Happy travels!",
-	"Keep on playing!", "This is for you!", "I'm in a hurry!", "What a nice day!" };
+	"Keep on playing!", "This is for you!", "I'm in a hurry!", "What a nice day!",
+	// (new ones only at the end: a number means the same on every Starlight, and an older one says the first instead)
+	"I came all this way!", "Beep boop!", "Is there cake?", "I like your hat!", "Watch my moves!", "You have a nice gate!",
+	"I followed the stars!", "One more level!", "Do you like cats?", "I'm new here!", "Let's be a team!", "Smile!",
+	"Did somebody say pizza?", "I practised this dance!", "Hello from my pocket!", "Never give up!", "My battery is full!",
+	"I love this song!", "Guess my favourite game!", "Adventure time!", "I brought a present!", "Don't forget to save!",
+	"You made my day!", "Until next time!" };
 const int NGREETINGS = (int)(sizeof GREETINGS / sizeof *GREETINGS);
 const int DANCES_SENT = 128, RARES_SENT = 16;		// what fits; the menu knows how many there are
 const int PICTURES = 16, PIECES = 16;			// a present: one piece of a big picture
@@ -203,6 +209,7 @@ public:
 	}
 	size_t size() const { return waiting.size(); }
 	std::string next() const { return waiting.empty() ? "" : waiting.front(); }	// who that will be
+	const std::vector<std::string>& all() const { return waiting; }
 
 	// the file: w <the 40 bytes>, s <the face's number> <when>
 	std::string save() const

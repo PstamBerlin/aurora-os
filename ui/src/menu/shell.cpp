@@ -411,7 +411,7 @@ Do Shell::act(const aurora::Action& a)
 void Shell::toSquare()
 {
 	const bool meets = Gate::here(sys);
-	if (meets) door.look();
+	if (meets) { door.look(); door.seen(); }	// (its button says how many there are)
 	square.setPieces(Gate::pieces(sys).count());
 	square.setGate(meets ? door.waiting() : -1);
 	at = Square;
@@ -692,6 +692,7 @@ bool Shell::tick(double now)
 		if (puzzle.tick(now)) changed = true;
 	}
 	if (Gate::here(sys) && door.tick(now, at == Meeting)) changed = true;
+	if (grid.setNews("@plaza", door.news() && sys.visitorLight())) changed = true;
 	// (a new piece of the picture is shown as it arrives, and the gate is there again after it)
 	if (at == Meeting) if (const int came = door.brings(); came >= 0) { openPicture(came); changed = true; }
 	if (at == Find && search.tick(now)) changed = true;

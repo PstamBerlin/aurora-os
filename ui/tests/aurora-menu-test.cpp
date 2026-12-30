@@ -380,7 +380,7 @@ static void theGate(const std::string& assets)
 	come({ someone(11, 6, 3, true), someone(12, 6, -1, false), someone(13, 9, -1, false) });
 	pass(1); CHECK(g.waiting() == 0);	// (who looks at the gate just now isn't told that somebody comes)
 	sh.key(Key::B); CHECK(sh.page() == Shell::Square); pass(.2);
-	CHECK(g.waiting() == 3); shot(sh, "gate-plaza-three");
+	CHECK(g.waiting() == 3 && g.line().size() == 3); shot(sh, "gate-plaza-three");
 	sh.key(Key::L); pass(.2); shot(sh, "gate-three");
 	for (const char* look : { "-night", "-cozy", "-clear" }) { aurora::useLook(look); g.stale(); shot(sh, std::string("gate") + look); }
 	aurora::useLook(""); g.stale();
@@ -388,19 +388,20 @@ static void theGate(const std::string& assets)
 	CHECK(g.view() == Gate::Visiting && g.act() == Gate::Coming && g.visitor().rare == 3 && g.shared() == "Star Racer");
 	CHECK(read("/data/banana/aurora-pieces.txt") == "pieces 0040 0\n");	// (kept before anything is seen of it)
 	std::set<int> acts;
-	const char* const NAMES[] = { "coming", "hello", "dancing", "rare", "giving", "staying" };
+	const char* const NAMES[] = { "coming", "hello", "answer", "dancing", "rare", "giving", "staying" };
 	for (int i = 0; i < 25 * 25 && sh.page() == Shell::Meeting; i++)
 	{
 		pass(.04);
 		if (sh.page() == Shell::Meeting && acts.insert(g.act()).second) { pass(1.1); shot(sh, std::string("gate-") + NAMES[g.act()]); }
 	}
-	CHECK(acts.size() == 5 && !acts.count(Gate::Staying));
+	CHECK(acts.size() == 6 && !acts.count(Gate::Staying));
 	CHECK(sh.page() == Shell::Pieces && sh.pace() == 40);
 	pass(1); shot(sh, "gate-piece");
-	sh.key(Key::B); CHECK(sh.page() == Shell::Meeting && g.view() == Gate::Waiting && g.waiting() == 2 && air->gate().size() == 2);
+	sh.key(Key::B); CHECK(g.guests().size() == 1 && g.line().size() == 2); pass(.5); shot(sh, "gate-after");
+	CHECK(sh.page() == Shell::Meeting && g.view() == Gate::Waiting && g.waiting() == 2 && air->gate().size() == 2);
 	// the next one has the same piece: a double, said and not shown; every press goes on one step
 	sh.key(Key::A); CHECK(!g.shared().size());
-	for (int i = 0; i < 4; i++) { CHECK(g.act() != Gate::Rare && g.act() != Gate::Staying); sh.key(Key::A); }
+	for (int i = 0; i < 5; i++) { CHECK(g.act() != Gate::Rare && g.act() != Gate::Staying); sh.key(Key::A); }
 	CHECK(g.act() == Gate::Staying && read("/data/banana/aurora-pieces.txt") == "pieces 0040 1\n");
 	pass(9); CHECK(g.act() == Gate::Staying); shot(sh, "gate-double");
 	sh.key(Key::A); CHECK(sh.page() == Shell::Meeting && g.view() == Gate::Waiting && g.waiting() == 1);
@@ -418,8 +419,19 @@ static void theGate(const std::string& assets)
 	pass(6); CHECK(air->gate().size() == 0);
 	sh.key(Key::B); plaza(sh); shot(sh, "gate-plaza-four"); CHECK(g.waiting() == 0);
 	tap(sh, 400, 420); CHECK(sh.page() == Shell::Meeting);
+	// the light: the star on the Plaza's tile from when aurora-meet says so, until somebody looks; and switched off, none
+	sh.key(Key::B); sh.key(Key::B);
+	const int without = (pass(.2), shot(sh, "gate-home"), g.news());
+	put("/data/banana/aurora-meetwork/light", std::to_string((long)time(nullptr) - 5) + "\n");
+	come({ someone(21, 3, -1, false) });
+	pass(7); CHECK(!without && g.news() && access((o.run + "/light").c_str(), F_OK) == 0); shot(sh, "gate-star");
+	CHECK(own.visitorLight()); own.setVisitorLight(false); CHECK(!own.visitorLight()); pass(.1);
+	own.setVisitorLight(true); pass(.1);
+	plaza(sh); pass(1); CHECK(!g.news() && access((o.run + "/light").c_str(), F_OK) && g.waiting() == 1);
+	sh.key(Key::L); press(sh, Key::Down, 4); sh.key(Key::A); CHECK(!own.visitorLight()); pass(.1); shot(sh, "gate-light"); sh.key(Key::A); CHECK(own.visitorLight());
+	press(sh, Key::Up, 4);
 	// off again, and nobody left to visit others: off by itself
-	press(sh, Key::Down, 4); sh.key(Key::A); pass(1.5); CHECK(!g.on() && air->state().find("on 0") == 0); shot(sh, "gate-off");
+	press(sh, Key::Down, 5); sh.key(Key::A); pass(1.5); CHECK(!g.on() && air->state().find("on 0") == 0); shot(sh, "gate-off");
 	sh.key(Key::A); CHECK(g.view() == Gate::Asking); sh.key(Key::A); pass(1.5); CHECK(g.on() && air->state().find("on 1") == 0);
 	press(sh, Key::Down, 9); sh.key(Key::A); CHECK(sh.page() == Shell::Square);
 	sh.key(Key::B);

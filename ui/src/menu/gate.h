@@ -2,8 +2,12 @@
 // in one by one, and each has a greeting, a dance and a piece of a picture with them. Here is also what yours takes along
 // when it visits others, and the switch for all of it, which is off until somebody turns it on.
 //
+// Who waits stands behind the gate. Yours stands beside it, and welcomes whoever comes in: an answer to their greeting, a
+// dance together, thanks for the present; and they stay on the square while the page is open.
+//
 // aurora-meet does the meeting and keeps who is waiting; this page reads its files and sends it orders. It looks who is
-// there only as it opens and never says that somebody just came: that would tell when you met, and so perhaps whom.
+// there only as it opens and never says that somebody just came: that would tell when you met, and so perhaps whom. The
+// green light and the star on the Plaza's tile (news()) come some time later, by chance: aurora-meet sees to that.
 #pragma once
 #include <functional>
 #include <memory>
@@ -23,8 +27,8 @@ class Gate
 {
 public:
 	enum View { Asking, Waiting, Visiting };	// the switch and what it means; the gate; somebody is here
-	enum Act { Coming, Greeting, Dancing, Rare, Giving, Staying };	// what a visitor does, one after the other
-	enum Row { Welcome, Hello, Dance, Game, Switch, Back, ROWS };
+	enum Act { Coming, Greeting, Answer, Dancing, Rare, Giving, Staying };	// what a visitor does, one after the other
+	enum Row { Welcome, Hello, Dance, Game, Light, Switch, Back, ROWS };
 
 	Gate(System& sys, const std::string& assets);
 	~Gate();
@@ -41,6 +45,10 @@ public:
 
 	bool on() const { return isOn; }
 	int waiting() const { return (int)queue.size(); }
+	bool news() const { return lit; }		// there is a visitor you haven't heard of, and by now it may be said
+	void seen();					// somebody looks at the gate: no light any more
+	const std::vector<buddies::Buddy>& line() const { return behind; }	// as many of the waiting as are seen
+	const std::vector<buddies::Buddy>& guests() const { return in; }	// who was welcomed since the page opened
 	View view() const { return at; }
 	Act act() const { return doing; }
 	int selected() const { return sel; }
@@ -57,16 +65,18 @@ private:
 	View at = Waiting;
 	Act doing = Coming;
 	buddies::Buddy mine;
-	bool have = false, sent = true, isOn = false, onAir = false, fresh = false;
+	bool have = false, sent = true, isOn = false, onAir = false, fresh = false, lit = false;
+	std::vector<buddies::Buddy> behind, in;
 	meet::Gate queue;
 	meet::Visitor guest;
 	meet::Got got = meet::Got::Nothing;
 	std::string message, both, last, state;		// last: who was let in last
 	int sel = 0, came = -1, piece = -1, doubles = 0;	// came: the piece this visitor brought, if it is a new one
-	double clock = 0, song = -1, since = 0, nextLook = 0, lastAt = -99;
+	double clock = 0, song = -1, since = 0, nextLook = 0, lastAt = -99, seenAt = -99;
 	bool wantSong = false;
-	aurora::Picture made[2];			// all that stands still, the gate shut and open
-	std::string madeFor[2];
+	aurora::Picture square;				// all that stands still
+	aurora::Sprite gates[2];			// shut and open: before those who wait, behind the others
+	std::string madeFor;
 
 	bool tell(const std::string& order);
 	std::string body() const;
@@ -81,7 +91,9 @@ private:
 	bool longEnough() const;
 	double beats() const { return std::max(0., clock - song) * 112 / 60; }
 	std::string said() const;			// what the one at the front is saying
-	const aurora::Picture& scene(const aurora::Canvas& c, bool opened);
+	void lineUp();
+	bool welcomes() const { return have && at == Visiting; }
+	void scene(const aurora::Canvas& c);
 	void drawTop(aurora::Canvas& c, const aurora::Status& s);
 	void drawBottom(aurora::Canvas& c);
 	void bubble(aurora::Canvas& c, const std::string& what, float x, float y);
