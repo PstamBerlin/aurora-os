@@ -53,7 +53,7 @@ static std::string opening(Shell::Page p)
 	case Shell::Chats: return "app-friends";
 	case Shell::Square: return "app-plaza";
 	case Shell::Find: return "app-find";
-	case Shell::Pieces: case Shell::Meeting: case Shell::Sticking: return "pop";
+	case Shell::Pieces: case Shell::Meeting: case Shell::Sticking: case Shell::Lighting: return "pop";
 	default: return "open";
 	}
 }
@@ -72,6 +72,7 @@ static std::string appSong(Shell::Page p)
 	case Shell::Playing: return "media";
 	case Shell::Chats: return "friends";
 	case Shell::Square: case Shell::Pieces: case Shell::Meeting: return "plaza";
+	case Shell::Lighting: return "moonrise";
 	default: return "";
 	}
 }
@@ -110,6 +111,8 @@ Ear::Heard Ear::listen(const Shell& s, Touch hand, bool launch)
 	// (what happens at the gate has sounds of its own, also while nobody presses anything)
 	if (!first && s.page() == Shell::Meeting && s.gate().cues() != cues) h.click = s.gate().cue();
 	cues = s.gate().cues();
+	if (!first && s.page() == Shell::Lighting && s.lampLighters().cues() != lampCues) h.click = s.lampLighters().cue();
+	lampCues = s.lampLighters().cues();
 	h.soft = h.click == "tick" || h.click == "bump";
 	// a game's tune when it is chosen, not while tiles are moved about; leaving the home screen ends it
 	const bool still = home && !g.moving() && !g.choosing() && !launch;

@@ -147,4 +147,13 @@ save('clicks/gate-shake', Bit(.9).hit(SHAKE, 0, .35, 900, .2).hit(SHAKE, .2, .4,
 save('clicks/gate-gift', Bit(1.8).hit(WOOD, 0, .7, 300, .2).play('harp', 'F5 A5 C6 F6 A6 C7', .02, .035, .7, 0, .9, .4, .9).play('glock', 'A6 C7 F7', .22, .08, .6, 0, 1.).hit(TRI, .05, .2, 1500, 1.2), -22, .25, 1.2)
 save('clicks/gate-fit', Bit(1.3).hit(CLAVE, 0, .6, 300, .2).play('marimba', 'F5 C6', 0, .07, .9).play('glock', 'F6 C7', .14, .08, .5, 0, .8), -23)
 save('clicks/gate-cheer', Bit(2.6).hit(LOG, 0, .5).play('marimba', 'F4 A4 C5 F5', 0, .1, .85).play('chimes', 'F5 A5 C6', .4, .015, .8, 0, 1.4, .8).play('glock', 'F6 A6 C7 F7 C7 F7', .42, .09, .55, 0, 1., .5, 1.2).hit('Bongos/BongoH_Hit1_v1_rr1_Mid.wav', .2, .4).hit('Bongos/BongoL_Hit1_v1_rr1_Mid.wav', .4, .5), -20, .3, 1.2)
+# ---- Lamp Lighters (menu/lamps.cpp): a light that is thrown, a lamp that takes it, one that has the colour it wished for, a
+# light taken back, a night that is lit, and the last one of a part (all in G, as the song there is)
+save('clicks/lamps-throw', Bit(.7).play('kalimba', 'D5 G5', 0, .06, .7, 0, .4).play('glock', 'D7', .13, .1, .25, 0, .5), -27, .05)
+save('clicks/lamps-on', Bit(1.).play('vibes', 'G5', 0, .1, .8, 0, .7, .4), -26, .12)
+save('clicks/lamps-right', Bit(1.4).play('vibes', 'G5 D6', 0, .07, .8, 0, .9, .4).play('glock', 'G6 B6', .1, .08, .45, 0, .9), -24, .15)
+save('clicks/lamps-back', Bit(.7).play('kalimba', 'A5 D5', 0, .08, .7, 0, .4), -27, .05)
+win = lambda n: Bit(n).play('harp', 'G4 B4 D5 G5 B5 D6', 0, .06, .7, 0, 1.4, .5, .9).play('chimes', 'G5 D6', .4, .02, .7, 0, 1.4, .6).play('glock', 'D7 G7', .5, .1, .45, 0, 1., .5, 1.1)
+save('clicks/lamps-win', win(2.4), -22, .3, 1.2)
+save('clicks/lamps-cheer', win(3.2).play('marimba', 'G4 D5 G5 B5 D6 G6', .75, .1, .85).play('chimes', 'G4 B4 D5 G5', 1.35, .012, .9, 0, 1.6, .8).play('glock', 'B6 D7 G7 D7 G7', 1.4, .09, .5, 0, 1., .5, 1.2), -20, .3, 1.3)
 print(len(done), 'sounds;', 'loudest peak', max(v[1] for v in done.values()), 'dB')

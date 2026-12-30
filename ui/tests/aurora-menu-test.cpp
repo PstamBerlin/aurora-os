@@ -315,7 +315,7 @@ static void theGate(const std::string& assets)
 
 	// off until somebody turns it on, and it says first what it does
 	plaza(sh); pass(.2); shot(sh, "gate-plaza");
-	tap(sh, 540, 420);
+	tap(sh, 400, 420);
 	CHECK(sh.page() == Shell::Meeting && g.view() == Gate::Asking && !g.on() && menu::songFor(sh, "home", "", 0) == "plaza");
 	pass(.2); shot(sh, "gate-ask");
 	sh.key(Key::B); CHECK(sh.page() == Shell::Square);
@@ -411,7 +411,7 @@ static void theGate(const std::string& assets)
 	sh.key(Key::B); CHECK(g.waiting() == 0 && sh.page() == Shell::Square);	// (aurora-meet hasn't got to it yet)
 	pass(6); CHECK(air->gate().size() == 0);
 	sh.key(Key::B); plaza(sh); shot(sh, "gate-plaza-four"); CHECK(g.waiting() == 0);
-	tap(sh, 400, 420); CHECK(sh.page() == Shell::Meeting);
+	tap(sh, 320, 420); CHECK(sh.page() == Shell::Meeting);
 	// the light: the star on the Plaza's tile from when aurora-meet says so, until somebody looks; and switched off, none
 	sh.key(Key::B); sh.key(Key::B);
 	const int without = (pass(.2), shot(sh, "gate-home"), g.news());
@@ -1374,13 +1374,15 @@ int main(int argc, char** argv)
 			aurora::useLook(""); p.stale();
 			// touched: a card, and the dance button
 			sh.touchDown(320, 90, now); sh.touchUp(320, 90, now); CHECK(p.selected() == 1);
-			sh.touchDown(480, 420, now); sh.touchUp(480, 420, now); CHECK(p.dancing());
+			sh.touchDown(320, 420, now); sh.touchUp(320, 420, now); CHECK(p.dancing());
 			pass(5); shot(sh, "plaza-dance");
 			sh.key(Key::Y); CHECK(!p.dancing());
-			// no piece of the visitors' picture yet: X does nothing, and the dance button is as wide as half the screen
+			// no piece of the visitors' picture yet: X does nothing, and there are three buttons, the last one for the game
 			sh.key(Key::X); CHECK(sh.page() == Shell::Square);
 			sh.key(Key::B); CHECK(sh.page() == Shell::Home);
-			// with some of it there is a third button, by X and by touch
+			sh.key(Key::A); sh.touchDown(540, 420, now); sh.touchUp(540, 420, now); CHECK(sh.page() == Shell::Lighting && sh.pace() == 40 && menu::songFor(sh, "home", "", 0) == "moonrise");
+			sh.key(Key::B); CHECK(sh.page() == Shell::Square); sh.key(Key::B);
+			// with some of it there is another button, by X and by touch
 			const std::string kept = own.card() + "/aurora-pieces.txt", wall = own.card() + "/aurora-wallpaper", low = wall + "-low";
 			auto pieces = [&](const char* line) { std::ofstream f(kept); f << line; };
 			pieces("pieces 2665 1\n");
@@ -1394,7 +1396,7 @@ int main(int argc, char** argv)
 				p.stale(); shot(sh, "plaza-after-power");
 				CHECK(bottom.px == now_);
 			}
-			sh.touchDown(330, 420, now); sh.touchUp(330, 420, now); CHECK(p.dancing());
+			sh.touchDown(240, 420, now); sh.touchUp(240, 420, now); CHECK(p.dancing());
 			sh.touchDown(540, 420, now); sh.touchUp(540, 420, now);
 			CHECK(sh.page() == Shell::Pieces && sh.pace() == 500 && menu::songFor(sh, "home", "", 0) == "plaza" && sh.tick(now += .1) && !sh.tick(now += .1));
 			shot(sh, "picture-some");

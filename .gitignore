@@ -9,6 +9,7 @@
 /ui/tests/media-test
 /ui/tests/stickers-test
 /ui/tests/gate-test
+/ui/tests/lamps-test
 /ui/tests/buddy-test
 /ui/tests/meet-test
 /ui/tests/gallery-test

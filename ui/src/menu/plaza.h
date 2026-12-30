@@ -50,6 +50,7 @@ public:
 	bool wantsPicture() { return std::exchange(picture, false); }	// X was pressed, or its button; once
 	void setGate(int n) { if (n != gate) fresh = false; gate = n; }	// visitors waiting there; -1: no Meetwork here
 	bool wantsGate() { return std::exchange(toGate, false); }	// L, or its button; once
+	bool wantsGame() { return std::exchange(toGame, false); }	// R, or its button; once
 	double songAt() const { return opened; }			// when the song began, on the menu's clock
 
 	const std::vector<Walker>& walkers() const { return all; }
@@ -63,6 +64,7 @@ private:
 	std::vector<Walker> all;
 	std::vector<int> deck;			// the dances, shuffled
 	std::string proud;			// "Rare! ..."
+	bool toGame = false;
 	int sel = 0, star = -1, pieces = 0, gate = -1;
 	bool picture = false, toGate = false;
 	struct Button { char sign; std::string what; };

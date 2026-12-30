@@ -77,7 +77,7 @@ void Plaza::open(std::vector<buddies::Buddy> own, const std::vector<Talk::Pal>& 
 	for (size_t i = deck.size(); i-- > 1;) std::swap(deck[i], deck[(size_t)dice((int)i + 1)]);
 	proud.clear();
 	star = -1; sel = 0;
-	party = all_there = fresh = picture = toGate = false;
+	party = all_there = fresh = picture = toGate = toGame = false;
 	before = opened = -1;
 	hello();	// (the first thing: yours comes and waves)
 }
@@ -123,6 +123,7 @@ bool Plaza::key(Key k)
 	if (k == Key::Y) dance();
 	if (k == Key::X && pieces) picture = true;
 	if (k == Key::L && gate >= 0) toGate = true;
+	if (k == Key::R) toGame = true;
 	if (sel != was || k == Key::Y || k == Key::A) fresh = false;
 	return true;
 }
@@ -134,17 +135,18 @@ void Plaza::tap(float x, float y)
 	for (size_t i = 0; i < low.size(); i++)
 		if (inside(buttonOf((int)i, (int)low.size()), x, y))
 		{
-			key(low[i].sign == 'A' ? Key::A : low[i].sign == 'Y' ? Key::Y : low[i].sign == 'L' ? Key::L : Key::X);
+			key(low[i].sign == 'A' ? Key::A : low[i].sign == 'Y' ? Key::Y : low[i].sign == 'L' ? Key::L : low[i].sign == 'R' ? Key::R : Key::X);
 			return;
 		}
 	for (int i = 0; i < (int)all.size(); i++) if (inside(cardOf(i), x, y)) { sel = i; if (!party) hello(); }
 }
 
-// "Say hello", "Dance", the gate where Meetwork is, and the visitors' picture once there is a piece of it
+// "Say hello", "Dance", the gate where Meetwork is, the game with the visitors (lamps.cpp), and the visitors' picture once there is a piece of it
 std::vector<Plaza::Button> Plaza::buttons() const
 {
-	std::vector<Button> all = { { 'A', gate >= 0 && pieces ? "Hello" : "Say hello" }, { 'Y', party ? "Stop" : "Dance" } };
+	std::vector<Button> all = { { 'A', gate >= 0 || pieces ? "Hello" : "Say hello" }, { 'Y', party ? "Stop" : "Dance" } };
 	if (gate >= 0) all.push_back({ 'L', gate ? "Gate: " + std::to_string(gate) : "Gate" });
+	all.push_back({ 'R', "Play" });
 	if (pieces) all.push_back({ 'X', "Picture" });
 	return all;
 }
@@ -387,7 +389,7 @@ void Plaza::drawBottom(Canvas& c)
 		art->text(c, art->bold, from, b.x + b.w / 2, b.y + 140, 14, w.here ? green : SUB, 1, b.w - 16);
 	}
 	const std::vector<Button> low = buttons();
-	const float size = low.size() > 3 ? 19 : 23;
+	const float size = low.size() > 4 ? 16 : low.size() > 3 ? 19 : 23;
 	auto button = [&](const Box& b, const std::string& sign, uint32_t color, const std::string& what)
 	{
 		const float k = c.w / W, wide = art->width(art->heavy, what, (int)(size * k + .5f)) / k + 44, x = b.x + (b.w - wide) / 2;
