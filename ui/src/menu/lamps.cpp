@@ -9,12 +9,14 @@
 #include "../buddies/dances.h"
 #include "media.h"
 #include "pages.h"
+#include "playkit.h"
 #include "plaza.h"
 #include "sparks.h"
 
 namespace menu {
 
 using namespace aurora;
+using namespace playkit;
 using lamps::NIGHTS;
 using lamps::PART;
 
@@ -26,35 +28,8 @@ const char* const PARTS[] = { "The hill", "The old wood", "The cliff" };
 const double FLY = .45, ENDS = 1.1;			// seconds a light is in the air; from there until the night's end is celebrated
 const size_t GUESTS = 3, ACROSS = 5, PAGE = 10;		// so many visitors at once; cards on the page of helpers
 const float CREW_Y = 446, CREW_H = 122;
-const float LAMPS_Y = 50, LAMPS_H = 190, CARDS_Y = 248, CARDS_H = 134, BUTTON_Y = 392, BUTTON_H = 74;
+const float LAMPS_Y = 50, LAMPS_H = 190, CARDS_Y = 248, CARDS_H = 134;
 const float MAP_X = 34, MAP_Y = 54, MAP_W = 71.5f, MAP_H = 108;	// a night on the map
-
-struct Quarter { float x, w; };
-const Quarter FOUR[] = { { 16, 146 }, { 170, 146 }, { 324, 146 }, { 478, 146 } }, THREE[] = { { 16, 198 }, { 221, 198 }, { 426, 198 } };
-int hit(const Quarter* q, int n, float x, float y)
-{
-	if (y < BUTTON_Y || y >= BUTTON_Y + BUTTON_H) return -1;
-	for (int i = 0; i < n; i++) if (x >= q[i].x && x < q[i].x + q[i].w) return i;
-	return -1;
-}
-
-std::string slurp(const std::string& p) { std::ifstream f(p, std::ios::binary); return { std::istreambuf_iterator<char>(f), {} }; }
-std::string hexOf(const std::string& s)
-{
-	std::string o;
-	for (unsigned char c : s) { o += "0123456789abcdef"[c >> 4]; o += "0123456789abcdef"[c & 15]; }
-	return o;
-}
-// a visitor as the file has them; "" if it isn't one
-std::string bodyOf(const std::string& hex)
-{
-	if (hex.size() != 2 * meet::BODY || hex.find_first_not_of("0123456789abcdef") != std::string::npos) return "";
-	std::string raw;
-	for (size_t i = 0; i < hex.size(); i += 2) raw += (char)strtol(hex.substr(i, 2).c_str(), nullptr, 16);
-	meet::Visitor v;
-	return meet::read(raw, v, buddies::DANCES, buddies::NRARES) ? raw : "";
-}
-std::string face(const std::string& body) { return body.substr(0, meet::FACE_N); }
 
 Lamps::Member own(int i)
 {
@@ -72,32 +47,6 @@ Lamps::Member guest(const std::string& body)
 	m.who = v.who; m.body = body; m.greeting = v.greeting; m.dance = v.dance;
 	m.gives = { Lamps::lightOf(v.who), v.dance % lamps::REACHES };
 	return m;
-}
-
-// what is written on the night sky is pale, whichever look the menu has
-struct Pale
-{
-	const uint32_t ink = INK, sub = SUB, track = TRACK;
-	Pale() { INK = 0xfff4f0ff; SUB = 0xffcfc6f2; TRACK = 0xff5a5290; }
-	~Pale() { INK = ink; SUB = sub; TRACK = track; }
-};
-
-void ringOf(Pen& p, float x, float y, float r, uint32_t fill, float edge, uint32_t color) { p.box(x - r, y - r, 2 * r, 2 * r, r, fill, edge, color); }
-
-void owl(Canvas& c, float x, float y, float size, bool awake)
-{
-	const float k = c.w / W;
-	buddies::Brush b(c);
-	b.place(x * k, y * k, size * k, size * k);
-	b.move(-.34f, -.3f).line(-.4f, -.56f).line(-.1f, -.42f).line(.1f, -.42f).line(.4f, -.56f).line(.34f, -.3f).fill(0xff8a6fc4);
-	b.oval(0, .04f, .4f, .48f).fill(0xff8a6fc4);
-	b.oval(0, .2f, .25f, .27f).fill(0xffd9c9f7);
-	for (int s : { -1, 1 })
-	{
-		if (awake) { b.oval(s * .17f, -.14f, .17f, .17f).fill(0xffffffff); b.oval(s * .17f, -.14f, .08f, .08f).fill(0xff1c1626); }
-		else b.move(s * .17f - .13f, -.14f).bend(s * .17f, .02f, s * .17f + .13f, -.14f).stroke(.05f, 0xff2a2050);
-	}
-	b.move(-.06f, -.02f).line(.06f, -.02f).line(0, .09f).fill(0xffffb347);
 }
 
 void cloud(Canvas& c, float x, float y, float size, uint32_t color)
@@ -521,17 +470,6 @@ void Lamps::scene(const Canvas& c)
 	hill.w = c.w; hill.h = c.h; hill.px = std::move(made.px);
 }
 
-void Lamps::bubble(Canvas& c, const std::string& what, float x, float y)
-{
-	if (what.empty()) return;
-	Pen p(c);
-	const float k = c.w / W, wide = std::min(W - 40, art->width(art->heavy, what, (int)(21 * k + .5f)) / k + 40), left = std::max(20.f, std::min(W - 20 - wide, x - wide / 2));
-	p.box(x + 2, y + 48, 13, 13, 6.5f, CARD, 2, ACCENT);
-	p.box(x - 4, y + 63, 8, 8, 4, CARD, 2, ACCENT);
-	p.box(left, y, wide, 45, 22, CARD, 2, ACCENT);
-	art->text(c, art->heavy, what, left + wide / 2, y + 8, 21, INK, 1, wide - 26);
-}
-
 void Lamps::drawTop(Canvas& c, const Status& s)
 {
 	scene(c);
@@ -663,9 +601,9 @@ void Lamps::drawTop(Canvas& c, const Status& s)
 			art->text(c, art->heavy, big, 290, y + 9, 30, INK, 1);
 		}
 		// one of the helpers says something, first of all somebody one has met
-		else if (t > 1 && t < 5.5 && !with.empty()) bubble(c, meet::GREETINGS[with[0].greeting], W / 2 + (have - (n - 1) / 2.f) * step, CREW_Y - CREW_H - 88);
+		else if (t > 1 && t < 5.5 && !with.empty()) bubble(*art, c, meet::GREETINGS[with[0].greeting], W / 2 + (have - (n - 1) / 2.f) * step, CREW_Y - CREW_H - 88);
 	}
-	if (at == Playing && s.notice.empty() && message.empty()) if (const std::string say = tip(); !say.empty()) bubble(c, say, talkX, 58);
+	if (at == Playing && s.notice.empty() && message.empty()) if (const std::string say = tip(); !say.empty()) bubble(*art, c, say, talkX, 58);
 	if (!night)
 	{
 		const float wide = 330;
@@ -676,16 +614,6 @@ void Lamps::drawTop(Canvas& c, const Status& s)
 		art->text(c, art->bold, std::to_string(sum) + " of " + std::to_string(3 * NIGHTS) + " stars", W / 2, 102, 18, SUB, 1);
 	}
 	if (const std::string line = s.notice.empty() ? message : s.notice; !line.empty()) art->news(c, line);
-}
-
-void Lamps::button(Canvas& c, float bx, float bw, const char* sign, uint32_t color, const std::string& what)
-{
-	Pen p(c);
-	const float size = 19, k = c.w / W, wide = art->width(art->heavy, what, (int)(size * k + .5f)) / k + 38, x = bx + (bw - wide) / 2, y = BUTTON_Y + BUTTON_H / 2;
-	p.box(bx, BUTTON_Y, bw, BUTTON_H, 24, CARD, 2, EDGE);
-	p.box(x, y - 15, 30, 30, 15, color);
-	art->text(c, art->heavy, sign, x + 15, y - 13, 18, 0xffffffff, 1);
-	art->text(c, art->heavy, what, x + 37, y - 13, size, INK);
 }
 
 void Lamps::reach(Canvas& c, const lamps::Helper& h, float x, float y, float size)
@@ -699,8 +627,6 @@ void Lamps::reach(Canvas& c, const lamps::Helper& h, float x, float y, float siz
 		if (i == 1 && is) ringOf(p, x, y, size / 2, 0, 1.5f, INK);	// (the middle one is where it is thrown)
 	}
 }
-
-const uint32_t RED = 0xffe2455b, GREEN = 0xff128a6d, BLUE = 0xff3f7fe8, AMBER = 0xffc27f00;	// the signs of A, Y, X and B
 
 void Lamps::drawNight(Canvas& c)
 {
@@ -773,10 +699,10 @@ void Lamps::drawNight(Canvas& c)
 		const std::string name = std::string(1, (char)toupper(COLOR[play.crew[(size_t)i].light][0])) + (COLOR[play.crew[(size_t)i].light] + 1);
 		art->text(c, art->heavy, name, mid, CARDS_Y + 103, 16, left ? INK : SUB, 1);
 	}
-	button(c, FOUR[0].x, FOUR[0].w, "A", RED, "Light");
-	button(c, FOUR[1].x, FOUR[1].w, "Y", GREEN, "Undo");
-	button(c, FOUR[2].x, FOUR[2].w, "X", BLUE, "Again");
-	button(c, FOUR[3].x, FOUR[3].w, "B", AMBER, "Nights");
+	button(*art, c, FOUR[0].x, FOUR[0].w, "A", RED, "Light");
+	button(*art, c, FOUR[1].x, FOUR[1].w, "Y", GREEN, "Undo");
+	button(*art, c, FOUR[2].x, FOUR[2].w, "X", BLUE, "Again");
+	button(*art, c, FOUR[3].x, FOUR[3].w, "B", AMBER, "Nights");
 }
 
 void Lamps::drawMap(Canvas& c)
@@ -795,9 +721,9 @@ void Lamps::drawMap(Canvas& c)
 		if (begun) ringOf(p, mid + 19, y + 21, 7, 0xffffc53d, 2, CARD);	// (somebody is in the middle of it)
 		if (stars[i]) for (int s = 0; s < 3; s++) star(c, mid + (s - 1) * 18, y + 80, 8, 0, s < stars[i] ? 0xffffc53d : TRACK);
 	}
-	button(c, THREE[0].x, THREE[0].w, "A", RED, running() && !play.thrown.empty() && play.number == spot ? "Go on" : "Play");
-	button(c, THREE[1].x, THREE[1].w, "X", BLUE, "Helpers");
-	button(c, THREE[2].x, THREE[2].w, "B", AMBER, "Back");
+	button(*art, c, THREE[0].x, THREE[0].w, "A", RED, running() && !play.thrown.empty() && play.number == spot ? "Go on" : "Play");
+	button(*art, c, THREE[1].x, THREE[1].w, "X", BLUE, "Helpers");
+	button(*art, c, THREE[2].x, THREE[2].w, "B", AMBER, "Back");
 }
 
 void Lamps::drawCrew(Canvas& c)
@@ -818,9 +744,9 @@ void Lamps::drawCrew(Canvas& c)
 		if (in) star(c, x + 98, y + 20, 14, 0, chosen.empty() ? TRACK : 0xffffc53d);
 	}
 	if (pages > 1) for (int i = 0; i < pages; i++) ringOf(p, W / 2 + (i - (pages - 1) / 2.f) * 16, 385, 3.5f, i == card / (int)PAGE ? ACCENT : TRACK, 0, 0);
-	button(c, THREE[0].x, THREE[0].w, "A", RED, "Choose");
-	button(c, THREE[1].x, THREE[1].w, "Y", GREEN, "The last ones");
-	button(c, THREE[2].x, THREE[2].w, "B", AMBER, "Done");
+	button(*art, c, THREE[0].x, THREE[0].w, "A", RED, "Choose");
+	button(*art, c, THREE[1].x, THREE[1].w, "Y", GREEN, "The last ones");
+	button(*art, c, THREE[2].x, THREE[2].w, "B", AMBER, "Done");
 }
 
 void Lamps::drawWon(Canvas& c)
@@ -842,9 +768,9 @@ void Lamps::drawWon(Canvas& c)
 	const float size = 104, step = std::min(118.f, 580.f / with.size());
 	for (size_t i = 0; i < with.size(); i++) buddies::drawPortrait(c, with[i].who, W / 2 + ((float)i - (with.size() - 1) / 2.f) * step - size / 2, 240, size, true);
 	art->text(c, art->bold, "Thank you, helpers!", W / 2, 348, 17, SUB, 1);
-	button(c, THREE[0].x, THREE[0].w, "A", RED, play.number + 1 < NIGHTS ? "Next night" : "Nights");
-	button(c, THREE[1].x, THREE[1].w, "X", BLUE, "Once more");
-	button(c, THREE[2].x, THREE[2].w, "B", AMBER, play.number + 1 < NIGHTS ? "Nights" : "Back");
+	button(*art, c, THREE[0].x, THREE[0].w, "A", RED, play.number + 1 < NIGHTS ? "Next night" : "Nights");
+	button(*art, c, THREE[1].x, THREE[1].w, "X", BLUE, "Once more");
+	button(*art, c, THREE[2].x, THREE[2].w, "B", AMBER, play.number + 1 < NIGHTS ? "Nights" : "Back");
 }
 
 void Lamps::draw(Canvas& top, Canvas& bottom, const Status& s)

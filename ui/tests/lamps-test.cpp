@@ -47,7 +47,7 @@ struct Game : Console
 	{
 		toPlaza();
 		sh->key(Key::A); CHECK(sh->page() == Shell::Square); pass(.04);
-		sh->key(Key::R); CHECK(sh->page() == Shell::Lighting); pass(.04);
+		sh->key(Key::R); CHECK(sh->page() == Shell::Games); pass(.04); sh->key(Key::A); CHECK(sh->page() == Shell::Lighting); pass(.04);
 	}
 	void aim(int helper, int lamp)
 	{
@@ -95,7 +95,7 @@ static void games(const std::string& assets)
 		for (int i = 0; i < 20 && !c.game().night().done(); i++) { if (c.game().night().left(c.game().chosenHelper()) < 1) break; c.key(Key::A); }
 		CHECK(c.game().view() == Lamps::Playing);
 		c.key(Key::X); CHECK(c.game().night().thrown.empty());
-		c.key(Key::B); CHECK(c.game().view() == Lamps::Map); c.key(Key::B); CHECK(c.sh->page() == Shell::Square);
+		c.key(Key::B); CHECK(c.game().view() == Lamps::Map); c.key(Key::B); CHECK(c.sh->page() == Shell::Games); c.key(Key::B); CHECK(c.sh->page() == Shell::Square);
 	}
 	{	// one visitor: in the crew, first, with the colour of their shirt
 		Game c("one", assets);
@@ -195,7 +195,7 @@ static void games(const std::string& assets)
 		tap(550, 430); CHECK(c.game().view() == Lamps::Map);
 		tap(320, 430); CHECK(c.game().view() == Lamps::Choosing); tap(200, 100); CHECK(c.file().find("with ") != std::string::npos);
 		tap(320, 430); CHECK(c.file().find("with ") == std::string::npos); tap(550, 430); CHECK(c.game().view() == Lamps::Map);
-		tap(550, 430); CHECK(c.sh->page() == Shell::Square);
+		tap(550, 430); CHECK(c.sh->page() == Shell::Games); tap(550, 430); CHECK(c.sh->page() == Shell::Square);
 		c.pass(.2); c.shot("plaza");
 	}
 }

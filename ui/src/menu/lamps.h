@@ -40,6 +40,7 @@ public:
 	bool tap(float x, float y);			// false: the same
 	bool tick(double now);				// true: draw again
 	void draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Status& s);
+	void drawTop(aurora::Canvas& c, const aurora::Status& s);
 	void stale() { fresh = false; }
 
 	View view() const { return at; }
@@ -96,13 +97,10 @@ private:
 	float lampX(int i) const;
 	float lampY(int i) const;
 	void scene(const aurora::Canvas& c);
-	void drawTop(aurora::Canvas& c, const aurora::Status& s);
 	void drawMap(aurora::Canvas& c);
 	void drawCrew(aurora::Canvas& c);
 	void drawNight(aurora::Canvas& c);
 	void drawWon(aurora::Canvas& c);
-	void button(aurora::Canvas& c, float x, float w, const char* sign, uint32_t color, const std::string& what);
-	void bubble(aurora::Canvas& c, const std::string& what, float x, float y);
 	void reach(aurora::Canvas& c, const lamps::Helper& h, float x, float y, float size);	// how a helper's light falls, as a picture
 };
 

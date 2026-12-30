@@ -11,7 +11,9 @@
 #include "finder.h"
 #include "gallery.h"
 #include "gate.h"
+#include "arcade.h"
 #include "lamps.h"
+#include "treehouse.h"
 #include "media.h"
 #include "pages.h"
 #include "plaza.h"
@@ -29,7 +31,7 @@ std::vector<aurora::Item> games(const std::vector<std::string>& folders, const S
 class Shell
 {
 public:
-	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People, Systems, Badges, Playing, Chats, Square, TopBar, Find, Pieces, Meeting, Sticking, Lighting };
+	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People, Systems, Badges, Playing, Chats, Square, TopBar, Find, Pieces, Meeting, Sticking, Lighting, Games, Growing };
 	Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders);
 	~Shell();
 
@@ -61,6 +63,8 @@ public:
 	const menu::Gate& gate() const { return door; }
 	Lamps& lampLighters() { return hills; }
 	const Lamps& lampLighters() const { return hills; }
+	Treehouse& bigTreehouse() { return grove; }
+	const Treehouse& bigTreehouse() const { return grove; }
 	Finder& finder() { return search; }
 	const Finder& finder() const { return search; }
 	void lookAgain();		// look, colour and layout as the settings have them
@@ -77,7 +81,7 @@ public:
 		if ((at == Playing && player.lively()) || (at == Find && search.rolling())) return 10;
 		if (at == Pieces && puzzle.moving()) return 40;
 		if (at == Sticking) return 40;
-		return at == People || at == Square || at == Meeting || at == Lighting ? 40 : at == Chats ? 150 : 500;
+		return at == People || at == Square || at == Meeting || at == Lighting || at == Games || at == Growing ? 40 : at == Chats ? 150 : 500;
 	}
 	void animate(bool on) { grid.animate(on); }	// the home screen hops and glides (off: all in its place at once)
 	Consoles& consoles() { return machines; }
@@ -105,6 +109,8 @@ private:
 	Gallery puzzle;
 	menu::Gate door;
 	Lamps hills;
+	Treehouse grove;
+	Arcade arcade;
 	Finder search;
 	Bar bar;
 	Widgets live;
@@ -141,6 +147,8 @@ private:
 	bool keepPicture();
 	void openGate();
 	void toSquare();
+	void toGames();
+	void play();
 	void leaveGate();
 	std::vector<std::string> apps() const;	// what can be opened here, as the tiles' keys
 	void openBar(const std::string& app = "");

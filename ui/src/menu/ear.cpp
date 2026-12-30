@@ -53,7 +53,7 @@ static std::string opening(Shell::Page p)
 	case Shell::Chats: return "app-friends";
 	case Shell::Square: return "app-plaza";
 	case Shell::Find: return "app-find";
-	case Shell::Pieces: case Shell::Meeting: case Shell::Sticking: case Shell::Lighting: return "pop";
+	case Shell::Pieces: case Shell::Meeting: case Shell::Sticking: case Shell::Lighting: case Shell::Games: case Shell::Growing: return "pop";
 	default: return "open";
 	}
 }
@@ -71,8 +71,9 @@ static std::string appSong(Shell::Page p)
 	case Shell::Badges: case Shell::Sticking: return "badges";
 	case Shell::Playing: return "media";
 	case Shell::Chats: return "friends";
-	case Shell::Square: case Shell::Pieces: case Shell::Meeting: return "plaza";
+	case Shell::Square: case Shell::Pieces: case Shell::Meeting: case Shell::Games: return "plaza";
 	case Shell::Lighting: return "moonrise";
+	case Shell::Growing: return "bubbles";
 	default: return "";
 	}
 }
@@ -113,6 +114,8 @@ Ear::Heard Ear::listen(const Shell& s, Touch hand, bool launch)
 	cues = s.gate().cues();
 	if (!first && s.page() == Shell::Lighting && s.lampLighters().cues() != lampCues) h.click = s.lampLighters().cue();
 	lampCues = s.lampLighters().cues();
+	if (!first && s.page() == Shell::Growing && s.bigTreehouse().cues() != treeCues) h.click = s.bigTreehouse().cue();
+	treeCues = s.bigTreehouse().cues();
 	h.soft = h.click == "tick" || h.click == "bump";
 	// a game's tune when it is chosen, not while tiles are moved about; leaving the home screen ends it
 	const bool still = home && !g.moving() && !g.choosing() && !launch;
