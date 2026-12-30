@@ -347,7 +347,11 @@ struct Art
 			x -= width(bold, left, (int)(18 * c.w / W + .5f)) / (c.w / W) + 12;
 		}
 		if (s.wifi >= 0)
+		{
 			for (int i = 0; i < 3; i++) p.box(x - 26 + i * 9, 28 - i * 5.f, 7, 6 + i * 5.f, 2, i < s.wifi ? 0xff3f9df0 : TRACK);
+			x -= 38;
+		}
+		if (s.visitor) { p.box(x - 19, 15, 21, 21, 10.5f, 0x552fae52); p.box(x - 15, 19, 13, 13, 6.5f, 0xff2fae52, 1.5f, 0xffffffff); }
 	}
 	float width(FT_Face f, const std::string& t, int px)
 	{

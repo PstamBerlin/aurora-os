@@ -52,6 +52,7 @@ struct Status	// notice: a line shown over the top screen. wifi: bars, 0 to 3, o
 	std::string notice;
 	int wifi = -1;
 	int streak = 0;		// days played in a row; 0: not shown
+	bool visitor = false;	// a green dot: somebody is at the Plaza's gate (menu/gate.h says when that may be told)
 };
 
 // Your own pictures from the card: <dir>/icons/<the game file's name>.png (or .jpg) takes the icon's place,

@@ -18,6 +18,8 @@ public:
 	// picture: which one, -1 for the one still being collected; fresh: its piece that just came, shown arriving
 	void open(const meet::Album& all, int picture = -1, int fresh = -1);
 	int picture() const { return shown; }
+	static const char* title(int picture);
+	static std::string file(const std::string& assets, int picture, bool lower);	// one half of it
 	bool key(aurora::Key k);		// false: B, the page is left
 	bool tap(float x, float y);		// 640x480 units on the lower screen; false: never (kept like the other pages)
 	bool tick(double now);			// true: draw again

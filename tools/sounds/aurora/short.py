@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """The short sounds of Starlight, played by real instruments (real.py): a tune for each game, one for every app of the
 system when its tile is chosen, another when it opens, and the clicks. All notes are of the home songs' key (F G A C D),
-so they fit whatever the music is doing. usage: short.py OUTDIR (make.py does it)"""
+so they fit whatever the music is doing. usage: short.py OUTDIR (make.py does it), or short.py OUTDIR clicks/gate-open ... for only these"""
 import sys, zlib
 from real import *
 
-OUT = sys.argv[1]
+OUT, ONLY = sys.argv[1], sys.argv[2:]
 done = {}
 
 
@@ -25,6 +25,7 @@ class Bit:    # a few notes at their own times, in seconds
 
 
 def save(name, bit, level, wet=.16, size=.8):    # level: how loud its loudest quarter of a second is (dB)
+    if ONLY and name not in ONLY: return
     x = bit.x; r = room(x, size, 5); x = x + r[:len(x)] * wet
     x = x[:int(bit.length * SR)]; q = int(min(.35, bit.length * .5) * SR); x[-q:] *= (np.linspace(1, 0, q) ** 1.6)[:, None]
     w = min(len(x), int(.25 * SR)); c = np.cumsum(np.r_[0, (x ** 2).mean(1)]); loud = np.sqrt((c[w:] - c[:-w]).max() / w)
@@ -131,4 +132,19 @@ save('sounds/back', Bit(.4).play('marimba', 'A5 D5', 0, .067, .7, 0, .2, .15), -
 save('sounds/ready', Bit(.6).play('vibes', 'F5 C6', 0, .08, .8, 0, .3), -17, .1)
 save('sounds/star', Bit(.93).play('glock', 'C7 F7 A7', 0, .07, .7, 0, .5), -17, .15)
 save('sounds/insert', Bit(1.2).hit(LOG2, 0, .7).hit(WOOD, .09, .6, 300, .2).play('marimba', 'F4 C5 F5 A5', .14, .07, .8).play('glock', 'F6', .4, .1, .5), -14)
+# ---- the Plaza's gate (menu/gate.cpp): light that gathers, the doors, whoever comes next, a drum before a rare move, the present
+# from hand to hand, shaken and opened, its piece in its place, and a feast
+BELLS = recording('Mark Trees/Legacy/windchimes_slowAsc1.wav')
+gather = Bit(1.1).play('harp', 'F4 A4 C5 D5 F5 A5 C6', 0, .1, .5, 0, .5, .4, .8); gather.put(BELLS[:int(.95 * SR)] * .06, .1, .8)
+save('clicks/gate-light', gather, -27, .25, 1.2)
+save('clicks/gate-open', Bit(2.1).hit(LOG2, 0, .7).play('chimes', 'F4 C5 F5 A5', 0, .02, .8, 0, 1.3, .8).play('harp', 'C5 F5 A5 C6 F6 A6', .03, .05, .7, 0, 1., .4, 1.).play('glock', 'C7 F7', .34, .1, .5, 0, .8), -21, .3, 1.4)
+save('clicks/gate-next', Bit(1.2).play('kalimba', 'C5 F5 A5', 0, .08, .8, -.3).play('glock', 'F6', .26, .1, .4), -25)
+drum = Bit(2.4)
+for i in range(12): drum.hit('Bongos/BongoH_Hit1_v1_rr1_Mid.wav' if i % 2 else 'Bongos/BongoL_Hit1_v1_rr1_Mid.wav', i * .055, .2 + .05 * i, 80, .3, -.2 + .4 * (i % 2))
+save('clicks/gate-rare', drum.hit(LOG2, .7, .8).play('vibes', 'F4 A4 C5 E5 G5', .7, .03, .75, 0, 1.4, .6, 1.).play('glock', 'C6 F6 A6 C7 F7', .78, .07, .6, 0, .9), -21, .3, 1.4)
+save('clicks/gate-hand', Bit(.8).hit(RUB, 0, .4, 1200, .3).play('marimba', 'C5 F5', .08, .12, .8), -26)
+save('clicks/gate-shake', Bit(.9).hit(SHAKE, 0, .35, 900, .2).hit(SHAKE, .2, .4, 900, .2).hit(SHAKE, .4, .45, 900, .2).hit(SHAKE, .56, .5, 900, .2).play('balafon', 'C5 D5 F5', .15, .2, .4), -27, .1)
+save('clicks/gate-gift', Bit(1.8).hit(WOOD, 0, .7, 300, .2).play('harp', 'F5 A5 C6 F6 A6 C7', .02, .035, .7, 0, .9, .4, .9).play('glock', 'A6 C7 F7', .22, .08, .6, 0, 1.).hit(TRI, .05, .2, 1500, 1.2), -22, .25, 1.2)
+save('clicks/gate-fit', Bit(1.3).hit(CLAVE, 0, .6, 300, .2).play('marimba', 'F5 C6', 0, .07, .9).play('glock', 'F6 C7', .14, .08, .5, 0, .8), -23)
+save('clicks/gate-cheer', Bit(2.6).hit(LOG, 0, .5).play('marimba', 'F4 A4 C5 F5', 0, .1, .85).play('chimes', 'F5 A5 C6', .4, .015, .8, 0, 1.4, .8).play('glock', 'F6 A6 C7 F7 C7 F7', .42, .09, .55, 0, 1., .5, 1.2).hit('Bongos/BongoH_Hit1_v1_rr1_Mid.wav', .2, .4).hit('Bongos/BongoL_Hit1_v1_rr1_Mid.wav', .4, .5), -20, .3, 1.2)
 print(len(done), 'sounds;', 'loudest peak', max(v[1] for v in done.values()), 'dB')

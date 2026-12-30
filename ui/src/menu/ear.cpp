@@ -107,6 +107,9 @@ Ear::Heard Ear::listen(const Shell& s, Touch hand, bool launch)
 	else if (hand == Touch::Choose) h.click = "pop";
 	else if (hand == Touch::Key) h.click = home ? "bump" : "tick";
 	else if (hand == Touch::Finger && !home) h.click = "tick";
+	// (what happens at the gate has sounds of its own, also while nobody presses anything)
+	if (!first && s.page() == Shell::Meeting && s.gate().cues() != cues) h.click = s.gate().cue();
+	cues = s.gate().cues();
 	h.soft = h.click == "tick" || h.click == "bump";
 	// a game's tune when it is chosen, not while tiles are moved about; leaving the home screen ends it
 	const bool still = home && !g.moving() && !g.choosing() && !launch;

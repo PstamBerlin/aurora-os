@@ -57,6 +57,7 @@ public:
 	Plaza& plaza() { return square; }
 	Gallery& gallery() { return puzzle; }
 	menu::Gate& gate() { return door; }
+	const menu::Gate& gate() const { return door; }
 	Finder& finder() { return search; }
 	const Finder& finder() const { return search; }
 	void lookAgain();		// look, colour and layout as the settings have them

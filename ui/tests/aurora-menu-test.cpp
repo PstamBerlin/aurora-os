@@ -385,26 +385,19 @@ static void theGate(const std::string& assets)
 	for (const char* look : { "-night", "-cozy", "-clear" }) { aurora::useLook(look); g.stale(); shot(sh, std::string("gate") + look); }
 	aurora::useLook(""); g.stale();
 	sh.key(Key::A);
-	CHECK(g.view() == Gate::Visiting && g.act() == Gate::Coming && g.visitor().rare == 3 && g.shared() == "Star Racer");
+	CHECK(g.view() == Gate::Visiting && g.act() == Gate::Opening && g.visitor().rare == 3 && g.shared() == "Star Racer");
 	CHECK(read("/data/banana/aurora-pieces.txt") == "pieces 0040 0\n");	// (kept before anything is seen of it)
-	std::set<int> acts;
-	const char* const NAMES[] = { "coming", "hello", "answer", "dancing", "rare", "giving", "staying" };
-	for (int i = 0; i < 25 * 25 && sh.page() == Shell::Meeting; i++)
-	{
-		pass(.04);
-		if (sh.page() == Shell::Meeting && acts.insert(g.act()).second) { pass(1.1); shot(sh, std::string("gate-") + NAMES[g.act()]); }
-	}
-	CHECK(acts.size() == 6 && !acts.count(Gate::Staying));
-	CHECK(sh.page() == Shell::Pieces && sh.pace() == 40);
-	pass(1); shot(sh, "gate-piece");
+	// (all of a visit, part by part: tests/gate-test.cpp)
+	while (g.act() != Gate::Rare) { CHECK(g.view() == Gate::Visiting); sh.key(Key::A); }
+	pass(1); shot(sh, "gate-rare");
+	CHECK(sh.page() == Shell::Meeting && sh.pace() == 40);
 	sh.key(Key::B); CHECK(g.guests().size() == 1 && g.line().size() == 2); pass(.5); shot(sh, "gate-after");
 	CHECK(sh.page() == Shell::Meeting && g.view() == Gate::Waiting && g.waiting() == 2 && air->gate().size() == 2);
-	// the next one has the same piece: a double, said and not shown; every press goes on one step
-	sh.key(Key::A); CHECK(!g.shared().size());
-	for (int i = 0; i < 5; i++) { CHECK(g.act() != Gate::Rare && g.act() != Gate::Staying); sh.key(Key::A); }
-	CHECK(g.act() == Gate::Staying && read("/data/banana/aurora-pieces.txt") == "pieces 0040 1\n");
-	pass(9); CHECK(g.act() == Gate::Staying); shot(sh, "gate-double");
-	sh.key(Key::A); CHECK(sh.page() == Shell::Meeting && g.view() == Gate::Waiting && g.waiting() == 1);
+	// the next one has the same piece: a double. Every press goes on one step
+	sh.key(Key::A); CHECK(!g.shared().size() && read("/data/banana/aurora-pieces.txt") == "pieces 0040 1\n");
+	while (g.act() != Gate::Fitting) { CHECK(g.act() != Gate::Rare); sh.key(Key::A); }
+	pass(2); shot(sh, "gate-double");
+	sh.key(Key::B); CHECK(sh.page() == Shell::Meeting && g.view() == Gate::Waiting && g.waiting() == 1);
 	// a card that takes nothing: the visitor goes on waiting. And so with aurora-meet gone, and the piece isn't given
 	mkdir((own.card() + "/aurora-pieces.txt.new").c_str(), 0755);
 	sh.key(Key::A); pass(.5); CHECK(g.view() == Gate::Waiting && !g.notice().empty() && g.waiting() == 1 && air->gate().size() == 1);
@@ -424,7 +417,14 @@ static void theGate(const std::string& assets)
 	const int without = (pass(.2), shot(sh, "gate-home"), g.news());
 	put("/data/banana/aurora-meetwork/light", std::to_string((long)time(nullptr) - 5) + "\n");
 	come({ someone(21, 3, -1, false) });
-	pass(7); CHECK(!without && g.news() && access((o.run + "/light").c_str(), F_OK) == 0); shot(sh, "gate-star");
+	pass(7);
+	{	// (and a green dot at the top of every page; none when the light is switched off)
+		auto dot = [&] { shot(sh, "gate-star"); int n = 0; for (int y = 28; y < 52; y++) for (int x = 700; x < top.w; x++) n += (top.px[(size_t)y * top.w + x] & 0xffffff) == 0x2fae52; return n; };
+		const int with = dot();
+		own.setVisitorLight(false); pass(.1); CHECK(dot() < with - 60);
+		own.setVisitorLight(true); pass(.1); CHECK(dot() == with);
+	}
+	CHECK(!without && g.news() && access((o.run + "/light").c_str(), F_OK) == 0); shot(sh, "gate-star");
 	CHECK(own.visitorLight()); own.setVisitorLight(false); CHECK(!own.visitorLight()); pass(.1);
 	own.setVisitorLight(true); pass(.1);
 	plaza(sh); pass(1); CHECK(!g.news() && access((o.run + "/light").c_str(), F_OK) && g.waiting() == 1);

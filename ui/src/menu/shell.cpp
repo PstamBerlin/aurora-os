@@ -807,6 +807,7 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 	s.notice = notice;
 	if (dayOf((long)time(nullptr)) != streakDay) countStreak();	// (left on overnight, or asleep for days)
 	s.streak = streak;
+	s.visitor = at != Meeting && door.news() && sys.visitorLight();
 	const Page shown = at == Power ? before : at;
 	if (shown != Home) grid.stale();
 	if (shown == Home) { showLast(); live.paint(grid, player, s, top.w, bottom.w); grid.drawTop(top, s); grid.drawBottom(bottom); }

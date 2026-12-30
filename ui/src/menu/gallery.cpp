@@ -36,13 +36,16 @@ float eased(float t) { t = std::min(1.f, std::max(0.f, t)); return 1 - std::pow(
 Gallery::Gallery(const std::string& assets) : assets(assets), art(new Art(assets)) {}
 Gallery::~Gallery() = default;
 
+const char* Gallery::title(int picture) { return PICTURES[picture].name; }
+std::string Gallery::file(const std::string& assets, int picture, bool lower) { return assets + "/home/meetwork/" + PICTURES[picture].file + (lower ? "-bottom.jpg" : "-top.jpg"); }
+
 // the picture over both screens: six megabytes, so they are here only while the page is
 void Gallery::loadPictures()
 {
 	if (loaded) return;
 	loaded = true;
-	picTop = image(assets + "/home/meetwork/" + PICTURES[shown].file + "-top.jpg");
-	picBottom = image(assets + "/home/meetwork/" + PICTURES[shown].file + "-bottom.jpg");
+	picTop = image(file(assets, shown, false));
+	picBottom = image(file(assets, shown, true));
 }
 
 void Gallery::open(const meet::Album& all, int picture, int fresh)

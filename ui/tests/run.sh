@@ -57,6 +57,8 @@ make -s -C "$HERE" tests/player-test >/dev/null && "$HERE/tests/player-test" "$H
 mkdir -p "$OUT/play"
 make -s -C "$HERE" tests/play-test >/dev/null && "$HERE/tests/play-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora" "$HERE/tests/fake-core.so" "$OUT/play" || { echo "FAIL Starlight's own player"; fail=1; }
 make -s -C "$HERE" tests/meet-test >/dev/null && "$HERE/tests/meet-test" || { echo "FAIL Meetwork"; fail=1; }
+mkdir -p "$OUT/gate"
+make -s -C "$HERE" tests/gate-test >/dev/null && "$HERE/tests/gate-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora" "$OUT/gate/" || { echo "FAIL the Plaza's gate"; fail=1; }
 mkdir -p "$OUT/gallery"
 make -s -C "$HERE" tests/gallery-test >/dev/null && "$HERE/tests/gallery-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora" "$OUT/gallery" || { echo "FAIL Meetwork's picture"; fail=1; }
 make -s -C "$HERE" tests/air-test >/dev/null && "$HERE/tests/air-test" || { echo "FAIL Meetwork on the air"; fail=1; }

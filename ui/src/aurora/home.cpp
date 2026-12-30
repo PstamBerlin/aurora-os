@@ -1901,7 +1901,7 @@ void Home::drawTop(Canvas& c, const Status& s)
 	// dark there is a light behind them)
 	const bool own = it && it->key == scene && it->backdrop.empty() && fetch->shown, dark = (INK >> 8 & 255) > 128;
 	const std::string want = std::to_string(c.w) + lookStamp() + "|" + (it ? it->key : "-") + "|" + std::to_string(it ? it->seconds : 0) + "|" + s.date + s.clock + std::to_string(s.battery) +
-		(s.charging ? "+" : "") + std::to_string(s.wifi) + "s" + std::to_string(s.streak) + (carry ? "c" : "") + (rested ? "r" : "") + (ask >= 0 ? "a" : "") + inside + (pick >= 0 ? has(it->key) ? "p-" : "p+" : "") + (it ? it->verb + it->about : "") + (own && dark ? "g" : "") + (hand->on ? hand->fresh ? "hf" : "h" : aimed ? "i" : "");
+		(s.charging ? "+" : "") + std::to_string(s.wifi) + "s" + std::to_string(s.streak) + (s.visitor ? "v" : "") + (carry ? "c" : "") + (rested ? "r" : "") + (ask >= 0 ? "a" : "") + inside + (pick >= 0 ? has(it->key) ? "p-" : "p+" : "") + (it ? it->verb + it->about : "") + (own && dark ? "g" : "") + (hand->on ? hand->fresh ? "hf" : "h" : aimed ? "i" : "");
 	if (want != skyFor || !sky)
 	{
 		skyFor = want;
