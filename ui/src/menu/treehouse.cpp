@@ -21,71 +21,11 @@ using tree::PART;
 namespace {
 
 const char* const PARTS[] = { "The low branches", "The middle", "The crown" };
-enum Animal { Owl, Cat, Rabbit, Bear, Fox, Mouse, Frog, Hedgehog, ANIMALS };
-const char* const ANIMAL[ANIMALS] = { "The owl", "The cat", "The rabbit", "The bear", "The fox", "The mouse", "The frog", "The hedgehog" };
 const uint32_t WALL[9] = { 0xffffb3c7, 0xffffdf85, 0xffa5d5ff, 0xffc9b8ff, 0xffaee6b6, 0xffffc296, 0xff9be2dc, 0xfff1b9ec, 0xffdbdf90 };
 const uint32_t WOOD = 0xff7a4b32, DARK = 0xff553124, PLANK = 0xffb67b4f;
 const double ENDS = 1.3, RISE = 1.1;			// seconds until the last room is celebrated; one branch up
 const float ROW_Y = 446, ROW_H = 122;
 const float BOARD_X = 16, BOARD_Y = 48, BOARD_W = 358, BOARD_H = 246, HAND_X = 382, HAND_W = 242, SAY_Y = 302, SAY_H = 82;
-
-// an animal's face, size high
-void beast(Canvas& c, int kind, float x, float y, float size)
-{
-	if (kind == Owl) { owl(c, x, y, size * .95f, true); return; }
-	static const uint32_t FUR[ANIMALS] = { 0, 0xfff0a25a, 0xffe9e2ee, 0xffa0694a, 0xffef7b3c, 0xffb3b1c4, 0xff6cc46a, 0xff8b6248 }, PALE[ANIMALS] = { 0, 0xffffe6c9, 0xffffffff, 0xffe6c3a3, 0xfffff3e6, 0xffeceaf4, 0xffd9f5c9, 0xfff3d9bb };
-	const uint32_t fur = FUR[kind], pale = PALE[kind], ink = 0xff2a2030;
-	const float k = c.w / W;
-	buddies::Brush b(c);
-	b.place(x * k, y * k, size * k, size * k);
-	if (kind == Hedgehog)
-	{
-		for (int i = 0; i <= 26; i++) { const float a = 3.3f + i * (5.85f - 3.f) / 26 - .1f, r = i & 1 ? .52f : .4f; if (i) b.line(r * std::cos(a), .05f + r * std::sin(a)); else b.move(r * std::cos(a), .05f + r * std::sin(a)); }
-		b.line(.4f, .2f).line(-.4f, .2f).fill(0xff5b3f31);
-	}
-	for (int s : { -1, 1 })
-	{
-		if (kind == Cat || kind == Fox) { b.move(s * .1f, -.3f).line(s * .36f, -.52f).line(s * .4f, -.08f).fill(fur); b.move(s * .2f, -.27f).line(s * .33f, -.41f).line(s * .35f, -.15f).fill(kind == Fox ? 0xff5a3326 : 0xffffb9b0); }
-		if (kind == Rabbit) { b.oval(s * .15f, -.4f, .09f, .25f).fill(fur); b.oval(s * .15f, -.38f, .045f, .17f).fill(0xffffb9c6); }
-		if (kind == Bear) { b.oval(s * .29f, -.26f, .13f, .13f).fill(fur); b.oval(s * .29f, -.26f, .07f, .07f).fill(pale); }
-		if (kind == Mouse) { b.oval(s * .3f, -.24f, .18f, .18f).fill(fur); b.oval(s * .3f, -.24f, .11f, .11f).fill(0xffffc3cc); }
-		if (kind == Frog) { b.oval(s * .2f, -.24f, .14f, .14f).fill(fur); }
-	}
-	b.oval(0, .05f, .4f, .35f).fill(kind == Hedgehog ? pale : fur);
-	if (kind == Fox) for (int s : { -1, 1 }) b.move(0, .4f).bend(s * .42f, .36f, s * .39f, .06f).bend(s * .16f, .06f, 0, .4f).fill(pale);
-	else if (kind != Hedgehog) b.oval(0, .19f, kind == Frog ? .3f : .2f, .15f).fill(pale);
-	for (int s : { -1, 1 })
-	{
-		const float ex = s * (kind == Frog ? .2f : .16f), ey = kind == Frog ? -.25f : -.02f;
-		if (kind == Frog) b.oval(ex, ey, .09f, .09f).fill(0xffffffff);
-		b.oval(ex, ey, .05f, .06f).fill(ink);
-		b.oval(ex - .015f, ey - .02f, .017f, .017f).fill(0xffffffff);
-		if (kind != Fox) b.oval(s * .26f, .14f, .055f, .035f).fill(0x66ff7d8c);
-	}
-	if (kind != Frog) b.oval(0, .12f, .055f, .04f).fill(kind == Rabbit || kind == Mouse || kind == Cat ? 0xffff8c9c : ink);
-	b.move(-.09f, .2f).bend(0, .28f, .09f, .2f).stroke(.03f, ink);
-}
-
-// and the whole of it, standing: x and y its feet
-void creature(Canvas& c, int kind, float x, float y, float size, float hop, bool cheers)
-{
-	static const uint32_t FUR[ANIMALS] = { 0xff8a6fc4, 0xfff0a25a, 0xffe9e2ee, 0xffa0694a, 0xffef7b3c, 0xffb3b1c4, 0xff6cc46a, 0xff8b6248 };
-	const float k = c.w / W;
-	buddies::Brush b(c);
-	const auto still = b.m;
-	b.place(x * k, y * k, size * k, size * k);
-	b.oval(0, 0, .3f, .05f).fill(0x40150f30);
-	b.m = still;
-	b.place(x * k, (y - hop) * k, size * k, size * k);
-	for (int s : { -1, 1 })
-	{
-		b.oval(s * .13f, -.03f, .1f, .05f).fill(mix(FUR[kind], 0xff1b1350, .25f));
-		b.move(s * .19f, -.33f).line(s * (cheers ? .36f : .29f), cheers ? -.5f : -.16f).stroke(.09f, FUR[kind]);
-	}
-	b.oval(0, -.22f, .22f, .22f).fill(FUR[kind]);
-	b.oval(0, -.2f, .13f, .15f).fill(0x70ffffff);
-	beast(c, kind, x, y - hop - size * .66f, size * .66f);
-}
 
 // What stands in a room: a cell of it, 1 wide and high, the floor at .9. Eight kinds of rooms
 void thing(buddies::Brush& b, int kind, int i)

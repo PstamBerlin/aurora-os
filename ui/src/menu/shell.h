@@ -13,6 +13,7 @@
 #include "gate.h"
 #include "arcade.h"
 #include "lamps.h"
+#include "marbles.h"
 #include "treehouse.h"
 #include "media.h"
 #include "pages.h"
@@ -31,7 +32,7 @@ std::vector<aurora::Item> games(const std::vector<std::string>& folders, const S
 class Shell
 {
 public:
-	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People, Systems, Badges, Playing, Chats, Square, TopBar, Find, Pieces, Meeting, Sticking, Lighting, Games, Growing };
+	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People, Systems, Badges, Playing, Chats, Square, TopBar, Find, Pieces, Meeting, Sticking, Lighting, Games, Growing, Rolling };
 	Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders);
 	~Shell();
 
@@ -65,6 +66,8 @@ public:
 	const Lamps& lampLighters() const { return hills; }
 	Treehouse& bigTreehouse() { return grove; }
 	const Treehouse& bigTreehouse() const { return grove; }
+	Marbles& marbleRace() { return downhill; }
+	const Marbles& marbleRace() const { return downhill; }
 	Finder& finder() { return search; }
 	const Finder& finder() const { return search; }
 	void lookAgain();		// look, colour and layout as the settings have them
@@ -81,7 +84,7 @@ public:
 		if ((at == Playing && player.lively()) || (at == Find && search.rolling())) return 10;
 		if (at == Pieces && puzzle.moving()) return 40;
 		if (at == Sticking) return 40;
-		return at == People || at == Square || at == Meeting || at == Lighting || at == Games || at == Growing ? 40 : at == Chats ? 150 : 500;
+		return at == People || at == Square || at == Meeting || at == Lighting || at == Games || at == Growing || at == Rolling ? 40 : at == Chats ? 150 : 500;
 	}
 	void animate(bool on) { grid.animate(on); }	// the home screen hops and glides (off: all in its place at once)
 	Consoles& consoles() { return machines; }
@@ -110,6 +113,7 @@ private:
 	menu::Gate door;
 	Lamps hills;
 	Treehouse grove;
+	Marbles downhill;
 	Arcade arcade;
 	Finder search;
 	Bar bar;

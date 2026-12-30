@@ -169,7 +169,7 @@ static aurora::Picture readRaw(const std::string& file)
 
 Shell::Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders)
 	: sys(sys), folders(folders), grid(assets), prefs(assets, true), net(sys, assets), card(sys, assets), blue(sys, assets), post(sys, assets),
-	  people(sys, assets), machines(assets), won(assets), album(sys, assets), player(sys, assets), chats(sys, assets), square(sys, assets), puzzle(assets), door(sys, assets), hills(sys, assets), grove(sys, assets), arcade(sys, assets), search(sys, assets), bar(sys, assets), live(assets),
+	  people(sys, assets), machines(assets), won(assets), album(sys, assets), player(sys, assets), chats(sys, assets), square(sys, assets), puzzle(assets), door(sys, assets), hills(sys, assets), grove(sys, assets), downhill(sys, assets), arcade(sys, assets), search(sys, assets), bar(sys, assets), live(assets),
 	  art(new aurora::Art(assets)), order(sys.card() + "/aurora-home.txt")
 {
 	search.card = [this](const aurora::Item& it, int size) { return grid.card(it, size); };
@@ -231,6 +231,7 @@ void Shell::reload()
 		if (Gate::here(sys)) door.me(all);
 		hills.me(all);
 		grove.me(all);
+		downhill.me(all);
 		live.news(all, sys.playDays(), lookForBadges((int)all.size()));
 		buddies::Buddy ours;
 		ours.hair = 0x46; ours.hairColor = 6; ours.mouth = 0x1b; ours.mouthColor = 2; ours.makeup = 1;
@@ -446,14 +447,15 @@ void Shell::stickerWish()
 // The games with the visitors: which one, and how it looks there
 void Shell::toGames()
 {
-	hills.open(); grove.open(); arcade.open();
+	hills.open(); grove.open(); downhill.open(); arcade.open();
 	at = Games;
 }
 
 void Shell::play()
 {
 	if (arcade.chosen() == Arcade::Lamps) { hills.open(); at = Lighting; }
-	else { grove.open(); at = Growing; }
+	else if (arcade.chosen() == Arcade::Treehouse) { grove.open(); at = Growing; }
+	else { downhill.open(); at = Rolling; }
 }
 
 void Shell::toSquare()
@@ -655,6 +657,7 @@ Do Shell::key(Key k)
 	case Square: if (!square.key(k)) at = Home; else if (square.wantsPicture()) openPicture(); else if (square.wantsGate()) openGate(); else if (square.wantsGame()) toGames(); break;
 	case Lighting: if (!hills.key(k)) toGames(); break;
 	case Growing: if (!grove.key(k)) toGames(); break;
+	case Rolling: if (!downhill.key(k)) toGames(); break;
 	case Games: if (!arcade.key(k)) toSquare(); else if (arcade.wants()) play(); break;
 	case Pieces: if (!puzzle.key(k)) { if (picFrom == Square) toSquare(); else at = picFrom; } break;
 	case Meeting: if (!door.key(k)) leaveGate(); break;
@@ -719,6 +722,7 @@ Do Shell::touchUp(float x, float y, double now)
 	case Square: square.tap(x, y); if (square.wantsPicture()) openPicture(); else if (square.wantsGate()) openGate(); else if (square.wantsGame()) toGames(); break;
 	case Lighting: if (!hills.tap(x, y)) toGames(); break;
 	case Growing: if (!grove.touchUp(x, y)) toGames(); break;
+	case Rolling: if (!downhill.tap(x, y)) toGames(); break;
 	case Games: if (!arcade.tap(x, y)) toSquare(); else if (arcade.wants()) play(); break;
 	case Meeting: if (!door.tap(x, y)) leaveGate(); break;
 	case Pieces: puzzle.tap(x, y); break;
@@ -754,6 +758,7 @@ bool Shell::tick(double now)
 	if (Gate::here(sys) && door.tick(now, at == Meeting)) changed = true;
 	if ((at == Lighting || (at == Games && arcade.chosen() == Arcade::Lamps)) && hills.tick(now)) changed = true;
 	if ((at == Growing || (at == Games && arcade.chosen() == Arcade::Treehouse)) && grove.tick(now)) changed = true;
+	if ((at == Rolling || (at == Games && arcade.chosen() == Arcade::Marbles)) && downhill.tick(now)) changed = true;
 	if (grid.setNews("@plaza", door.news() && sys.visitorLight())) changed = true;
 	if (grid.setNews("@stickers", album.news())) changed = true;
 	if (at == Sticking && album.tick(now)) changed = true;
@@ -853,8 +858,10 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 	if (shown == Lighting) hills.draw(top, bottom, s);
 	if (at != Growing) grove.stale();
 	if (shown == Growing) grove.draw(top, bottom, s);
+	if (at != Rolling) downhill.stale();
+	if (shown == Rolling) downhill.draw(top, bottom, s);
 	if (at != Games) arcade.stale();
-	if (shown == Games) { if (arcade.chosen() == Arcade::Lamps) hills.drawTop(top, s); else grove.drawTop(top, s); arcade.draw(bottom); }
+	if (shown == Games) { if (arcade.chosen() == Arcade::Lamps) hills.drawTop(top, s); else if (arcade.chosen() == Arcade::Treehouse) grove.drawTop(top, s); else downhill.drawTop(top, s); arcade.draw(bottom); }
 	if (shown == Find) search.draw(top, bottom, s);
 	if (shown == TopBar) bar.draw(top, bottom, s);
 	if (at != Playing) player.stale();
@@ -867,7 +874,7 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 	if (at != Power) return;
 	// the card is drawn over a page that leaves its lower screen as it is while nothing on it changes: it has to be
 	// drawn again when the card goes, or the card stays there under it
-	people.stale(); square.stale(); puzzle.stale(); door.stale(); hills.stale(); grove.stale(); arcade.stale(); player.stale(); chats.stale();
+	people.stale(); square.stale(); puzzle.stale(); door.stale(); hills.stale(); grove.stale(); downhill.stale(); arcade.stale(); player.stale(); chats.stale();
 	aurora::Pen p(bottom);
 	art->background(bottom, art->bottomBg);
 	for (int i = 0; i < ROWS; i++)

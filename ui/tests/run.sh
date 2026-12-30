@@ -63,6 +63,8 @@ mkdir -p "$OUT/lamps"
 make -s -C "$HERE" tests/lamps-test >/dev/null && "$HERE/tests/lamps-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora" "$OUT/lamps/" || { echo "FAIL Lamp Lighters"; fail=1; }
 mkdir -p "$OUT/treehouse"
 make -s -C "$HERE" tests/treehouse-test >/dev/null && "$HERE/tests/treehouse-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora" "$OUT/treehouse/" || { echo "FAIL the Big Treehouse"; fail=1; }
+mkdir -p "$OUT/marbles"
+make -s -C "$HERE" tests/marbles-test >/dev/null && "$HERE/tests/marbles-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora" "$OUT/marbles/" || { echo "FAIL the Marble Race"; fail=1; }
 mkdir -p "$OUT/gallery"
 make -s -C "$HERE" tests/gallery-test >/dev/null && "$HERE/tests/gallery-test" "$HERE/../system/rootfs/usr/share/banana/themes/aurora" "$OUT/gallery" || { echo "FAIL Meetwork's picture"; fail=1; }
 make -s -C "$HERE" tests/air-test >/dev/null && "$HERE/tests/air-test" || { echo "FAIL Meetwork on the air"; fail=1; }

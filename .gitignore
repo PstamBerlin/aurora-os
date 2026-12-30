@@ -11,6 +11,7 @@
 /ui/tests/gate-test
 /ui/tests/lamps-test
 /ui/tests/treehouse-test
+/ui/tests/marbles-test
 /ui/tests/buddy-test
 /ui/tests/meet-test
 /ui/tests/gallery-test
