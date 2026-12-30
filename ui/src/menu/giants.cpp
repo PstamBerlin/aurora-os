@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdlib>
 #include "../buddies/face.h"
+#include "solids.h"
 #include "sparks.h"
 
 namespace menu {
@@ -32,172 +33,258 @@ float giantPlace(int place) { return place == 0 ? -.8f : place == 1 ? -.43f : -.
 
 namespace {
 
-using buddies::Brush;
+using namespace glow;
+using buddies::piece;
 
-// what he swings, its handle at 0,0, pointing up, about .5 long
-void tool(Brush& b, int kind)
+// What he swings: at: his hand; to: which way it points; side: across it
+void tool(Parts& on, int kind, V at, V to)
 {
-	const uint32_t wood = 0xffa8713f, dark = 0xff7c4f2a;
+	const uint32_t wood = 0xa8713f, dark = 0x7c4f2a;
+	const V side = unit(cross(to, V{ .3f, .2f, 1 })), other = cross(to, side);
+	const auto p = [&](float along, float x = 0, float z = 0) { return at + to * along + side * x + other * z; };
 	switch (kind)
 	{
 	case 0:	// a pillow on a stick
-		b.move(0, .08f).line(0, -.2f).stroke(.035f, dark);
-		b.move(-.17f, -.2f).bend(-.12f, -.36f, -.18f, -.54f).bend(0, -.49f, .18f, -.54f).bend(.12f, -.36f, .17f, -.2f).bend(0, -.25f, -.17f, -.2f).fill(0xfffbf4ff);
-		for (float x : { -.07f, 0.f, .07f }) b.move(x, -.26f).line(x, -.48f).stroke(.018f, 0xffff9fbd);
+	{
+		tube(piece(on, dark), p(-40), p(50), p(120), 9, 9, 4, 10);
+		Mesh& m = piece(on, 0xfbf4ff, .15f);
+		const int rows = 11, cols = 28;
+		std::vector<Corner> g;
+		for (int j = 0; j < rows; j++) for (int i = 0; i < cols; i++)
+		{
+			const float a = PI * j / (rows - 1), b = 2 * PI * i / cols, cx = std::sin(b), cy = std::cos(b), square = 1 / std::pow(std::pow(std::fabs(cx), 5.f) + std::pow(std::fabs(cy), 5.f), .2f);
+			Corner c;
+			c.p = p(185 - 88 * square * cy * std::sin(a), 88 * square * cx * std::sin(a), 40 * std::cos(a));
+			g.push_back(c);
+		}
+		surface(m, std::move(g), rows, cols, true);
+		Mesh& line = piece(on, 0xff9fbd);
+		for (float x : { -40.f, 0.f, 40.f }) for (float s : { -1.f, 1.f }) bow(line, p(125, x, 26 * s), p(185, x, 40 * s - std::fabs(x) * .05f * s), p(245, x, 26 * s), 5);
 		break;
+	}
 	case 1:	// a broom
-		b.move(0, .1f).line(0, -.34f).stroke(.035f, wood);
-		b.move(-.06f, -.3f).line(-.14f, -.56f).line(.14f, -.56f).line(.06f, -.3f).fill(0xffe8c15a);
-		for (float x : { -.07f, 0.f, .07f }) b.move(x * .6f, -.34f).line(x * 1.3f, -.55f).stroke(.012f, 0xffb98e2e);
-		b.move(-.075f, -.33f).line(.075f, -.33f).stroke(.035f, 0xffe2455b);
+	{
+		tube(piece(on, wood), p(-50), p(60), p(170), 9, 9, 4, 10);
+		tube(piece(on, 0xe8c15a), p(165), p(215), p(265), [](float t) { return 26 + 40 * t; }, 6, 16);
+		tube(piece(on, 0xe2455b, .3f), p(168), p(175), p(182), 34, 36, 2, 16);
+		Mesh& straw = piece(on, 0xb98e2e);
+		for (int i = 0; i < 9; i++) { const float a = i * 2 * PI / 9; tube(straw, p(190, 34 * std::cos(a), 34 * std::sin(a)), p(235, 54 * std::cos(a), 54 * std::sin(a)), p(285, 62 * std::cos(a), 62 * std::sin(a)), 6, 5, 3, 6); }
 		break;
-	case 2:	// a ladle
-		b.move(0, .1f).line(0, -.36f).stroke(.04f, 0xffb9c2d2);
-		b.oval(0, -.44f, .14f, .12f).fill(0xff97a2b6);
-		b.oval(0, -.46f, .11f, .08f).fill(0xffe2455b);
+	}
+	case 2:	// a rattle
+		tube(piece(on, wood), p(-50), p(60), p(180), 10, 10, 4, 10);
+		ball(piece(on, 0x3fb6e8, .6f), p(222), { 60, 60, 60 }, 14, 22);
+		hoop(piece(on, 0xffd54d, .5f), p(222), side, other, 58, 9);
+		hoop(piece(on, 0xfffaf0, .4f), p(186), side, other, 46, 7); hoop(piece(on, 0xfffaf0, .4f), p(258), side, other, 46, 7);
 		break;
 	case 3:	// a carrot
-		for (float x : { -.07f, 0.f, .07f }) b.move(0, 0).bend(x, .06f, x * 1.8f, .15f).stroke(.035f, 0xff4fae5a);
-		b.move(-.1f, -.02f).curve(-.12f, .05f, .12f, .05f, .1f, -.02f).bend(.06f, -.36f, 0, -.54f).bend(-.06f, -.36f, -.1f, -.02f).fill(0xffff8a3d);
-		for (int i = 0; i < 3; i++) b.move(-.06f + i * .02f, -.1f - i * .11f).line(.0f + i * .015f, -.1f - i * .11f).stroke(.014f, 0xffd9661f);
+	{
+		tube(piece(on, 0xff8a3d, .3f), p(-8), p(110), p(268), [](float t) { return 48 * (1 - t) + 7 * t; }, 10, 18);
+		Mesh& leaf = piece(on, 0x4fae5a);
+		for (float x : { -34.f, 0.f, 34.f }) tube(leaf, p(-30), p(-60, x * .4f), p(-104, x * 1.4f, x * .5f), 12, 5, 5, 8);
+		Mesh& ring = piece(on, 0xd9661f);
+		for (int i = 0; i < 4; i++) { const float t = 40 + i * 45.f, r = 43 - i * 8.f; bow(ring, p(t, -r * .75f, r * .6f), p(t + 3, 0, r + 1), p(t, r * .3f, r * .92f), 2.5f, 5); bow(ring, p(t + 14, r * .75f, -r * .6f), p(t + 17, 0, -r - 1), p(t + 14, -r * .3f, -r * .92f), 2.5f, 5); }
 		break;
+	}
 	default:	// a big soft drumstick
-		b.move(0, .1f).line(0, -.36f).stroke(.045f, wood);
-		b.oval(0, -.44f, .13f, .13f).fill(0xffef6a78);
-		b.oval(-.03f, -.48f, .05f, .04f).fill(0x80ffffff);
+		tube(piece(on, wood), p(-50), p(60), p(180), 11, 11, 4, 10);
+		ball(piece(on, 0xef6a78, .45f), p(218), { 66, 66, 66 }, 14, 22);
 		break;
 	}
 }
 
-void lid(Brush& b)
+struct Body { float hip, brow, face; std::vector<V> rows; };	// (rows: how wide, how high)
+Body bodyOf(int shape)
 {
-	b.oval(0, 0, .2f, .2f).fill(0xff5f6a80);
-	b.oval(0, -.008f, .185f, .185f).fill(0xffaab6c8);
-	b.oval(0, -.012f, .13f, .13f).fill(0xffc6d0de);
-	b.oval(0, 0, .05f, .05f).fill(0xff7a4b32);
-	b.oval(-.012f, -.015f, .02f, .02f).fill(0xffb98058);
-	b.move(-.14f, -.06f).bend(-.1f, -.14f, -.02f, -.155f).stroke(.022f, 0xa0ffffff);
+	Body b;
+	b.hip = shape == 0 ? 172 : shape == 1 ? 140 : 186; b.brow = shape == 0 ? 132 : shape == 1 ? 132 : 160; b.face = shape == 2 ? -350 : -380;
+	const float h = b.hip, w = b.brow;
+	const V raw[] = { { 0, -486 }, { w * .4f, -486 }, { w * .78f, -462 }, { w * .98f, -418 }, { w * 1.03f, -365 }, { w * 1.02f, -318 }, { (w + h) * .52f, -262 }, { h, -205 }, { h * .99f, -150 }, { h * .82f, -98 }, { h * .5f, -72 }, { 0, -66 } };
+	const int n = (int)(sizeof raw / sizeof *raw);
+	b.rows.push_back(raw[0]);
+	for (int i = 0; i + 1 < n; i++) for (float t : { .25f, .75f }) b.rows.push_back(raw[i] + (raw[i + 1] - raw[i]) * t);
+	b.rows.push_back(raw[n - 1]);
+	return b;
 }
 
 }
 
-void drawGiant(Canvas& c, const Giant& g, const Stand& s)
+glow::Picture giantPicture(const Giant& g, const Stand& s, float k0)
 {
-	const float k = c.w / W, wide = 1 + s.squash * .35f, high = 1 - s.squash * .4f;
-	const uint32_t dark = mix(g.color, 0xff1b1350, .28f), deep = mix(g.color, 0xff1b1350, .14f), light = mix(g.color, 0xffffffff, .3f), ink = 0xff2a2030;
-	Brush b(c);
-	const Brush::Matrix nothing = b.m;
-	const auto floor = [&] { b.m = nothing; b.place(s.x * k, s.y * k, s.size * k, s.size * k); };
-	floor();
-	const float small = 1 - std::min(.5f, s.hop / 300);
-	b.oval(0, 0, .4f * small, .055f * small).fill(0x48150f30);
-	const float down = s.sits ? .13f : 0;
-	b.m = nothing;
-	b.place(s.x * k, (s.y - s.hop + down * s.size) * k, s.size * wide * k, s.size * high * k, s.lean);
-	const Brush::Matrix body = b.m;
-	const auto at = [&](float x, float y, float turn = 0, float size = 1) { b.m = body; b.place(x, y, size, size, turn); };
-	const auto home = [&] { b.m = body; };
-
-	// the shape: how wide he is at his belly and his head, and where his head is
-	const float hip = g.shape == 0 ? .33f : g.shape == 1 ? .26f : .36f, brow = g.shape == 0 ? .23f : g.shape == 1 ? .24f : .29f, faceY = g.shape == 2 ? -.7f : -.76f;
-
-	// what he swings is behind him when it is high up
-	const float up = clamp01(s.tool), ahead = clamp01(-s.tool);
-	const float hx = -hip - .07f - .02f * up - .12f * ahead, hy = -.34f - .56f * up + .14f * ahead, turn = -.35f + .75f * up - 1.55f * ahead;
-	const auto arm = [&](float sx, float sy, float mx, float my, float ex, float ey)
+	const float k = k0 * s.size / 500, high = 1 - s.squash * .4f, wide = 1 + s.squash * .35f, DEEP = .9f;
+	const float hop = s.hop * 500 / s.size, down = s.sits ? 60 : 0;
+	const uint32_t skin = g.color & 0xffffff, dark = blended(skin, 0x1b1350, 78), deep = blended(skin, 0x1b1350, 30), pale = g.pale & 0xffffff, ink = 0x2a2030, extra = g.extra & 0xffffff;
+	const Body b = bodyOf(g.shape);
+	Parts on;
+	const auto width = [&](float y) { for (size_t i = 1; i < b.rows.size(); i++) if (y <= b.rows[i].y) { const V &p = b.rows[i - 1], &q = b.rows[i]; return p.x + (q.x - p.x) * clamp((y - p.y) / std::max(1.f, q.y - p.y), 0, 1); } return 0.f; };
+	const auto front = [&](float x, float y, float more = 0) { const float r = width(y); return V{ x, y, DEEP * std::sqrt(std::max(0.f, r * r - x * x)) + more }; };
 	{
-		b.move(sx, sy).bend(mx, my, ex, ey).stroke(.125f, deep);
-		b.oval(ex, ey, .078f, .075f).fill(g.color);
+		const int cols = 34;
+		std::vector<Corner> m;
+		for (const V& r : b.rows) for (int c = 0; c < cols; c++) { const float a = 2 * PI * c / cols; Corner q; q.p = { r.x * std::sin(a), r.y, r.x * DEEP * std::cos(a) }; m.push_back(q); }
+		surface(piece(on, skin, .28f), std::move(m), (int)b.rows.size(), cols, true);
+	}
+	// his belly: an egg that looks out of him a little
+	// (a patch lies on him like cloth: wide and high from its middle, its edge goes into the skin. square: 2 round, 5 nearly a square)
+	const auto patch = [&](Mesh& m, float x, float y, float w, float h, float square, float over)
+	{
+		static const float RINGS[] = { 0, .25f, .5f, .75f, .92f, 1, 1.03f };
+		const int cols = 32;
+		std::vector<Corner> g;
+		for (int j = 0; j < 7; j++) for (int i = 0; i < cols; i++)
+		{
+			const float a = -2 * PI * i / cols, cx = std::cos(a), cy = std::sin(a), r = RINGS[j] / std::pow(std::pow(std::fabs(cx), square) + std::pow(std::fabs(cy), square), 1 / square);
+			const float v = y + r * cy * h, R = std::max(20.f, width(v)), turn = std::asin(clamp(x / std::max(20.f, width(y)), -1, 1)) + r * cx * w / std::max(20.f, width(y));
+			const float out = j < 6 ? over : -9;
+			Corner q;
+			q.p = { (R + out) * std::sin(turn), v, (R + out) * DEEP * std::cos(turn) };
+			g.push_back(q);
+		}
+		surface(m, std::move(g), 7, cols, true);
 	};
-	if (!s.sits && !s.eats) { at(hx, hy, turn, 1.05f); tool(b, g.tool); home(); }
+	{
+		const float y = -182;
+		patch(piece(on, pale, .15f), 0, y, b.hip * .74f, 96, 2, 4);
+		const auto over = [&](float x, float v, float more) { return front(x, v, 4 + more); };
+		if (g.belly == 1) for (int i = -1; i < 2; i++) { const float w = b.hip * (.44f - .08f * std::abs(i)), v = y + 6 + i * 40; bow(piece(on, blended(pale, skin, 170)), over(-w, v - 6, 0), over(0, v + 6, 1), over(w, v - 6, 0), 7, 10); }
+		if (g.belly == 3)
+		{
+			patch(piece(on, extra), 4, y, 44, 36, 5, 9);
+			Mesh& thread = piece(on, 0xffffff);
+			for (int i = 0; i < 4; i++) { const float x = 4 + (i & 1 ? 1 : -1) * 41.f, v = y + (i / 2 ? 13 : -13); tube(thread, over(x - 9, v, 5), over(x, v, 9), over(x + 9, v, 5), 3, 3, 2, 6); }
+		}
+		else ball(piece(on, blended(pale, dark, 150)), over(0, y + 34, -3), { 7, 5, 5 }, 6, 10);
+		if (g.belly == 2)
+		{
+			Mesh& spots = piece(on, blended(skin, dark, 130), .2f);
+			for (int i = 0; i < 9; i++)
+			{
+				const float a = -1.9f + 3.8f * chance(i, 91), v = -110 - 190 * chance(i, 92), r = width(v), size = 15 + 13 * chance(i, 93);
+				const float bx = r * std::sin(a) / (b.hip * .74f + 14), by = (v + 182) / 112;
+				if (std::fabs(a) < 1.3f && bx * bx + by * by > 1.1f) patch(spots, r * std::sin(a), v, size, size, 2, 2.5f);
+			}
+		}
+	}
 
-	// legs
+	// legs and feet
 	for (int e : { -1, 1 })
 	{
-		if (s.sits) { b.move(e * .14f, -.18f).bend(e * .3f, -.18f, e * .36f, -.17f).stroke(.17f, deep); b.oval(e * .4f, -.2f, .085f, .11f).fill(dark); b.oval(e * .41f, -.19f, .05f, .07f).fill(g.pale); continue; }
-		b.move(e * .15f, -.24f).line(e * .16f, -.07f).stroke(.18f, deep);
-		b.oval(e * .175f, -.045f, .125f, .055f).fill(dark);
-		for (int t = -1; t < 2; t++) b.oval(e * .175f + t * .07f, -.025f, .032f, .024f).fill(g.pale);
+		if (s.sits)
+		{
+			tube(piece(on, deep, .2f), { e * b.hip * .45f, -112, 20 }, { e * b.hip * .72f, -110, 90 }, { e * b.hip * .86f, -106, 170 }, 46, 42, 6, 16);
+			ball(piece(on, dark, .2f), { e * b.hip * .88f, -122, 206 }, { 52, 66, 28 }, 10, 18);
+			ball(piece(on, pale), { e * b.hip * .88f, -120, 219 }, { 32, 40, 20 }, 9, 16);
+			for (int t = -1; t < 2; t++) ball(piece(on, pale), { e * b.hip * .88f + t * 26, -176.f + std::abs(t) * 7, 221 }, { 12, 13, 14 }, 6, 10);
+			continue;
+		}
+		tube(piece(on, deep, .2f), { e * b.hip * .46f, -120, 0 }, { e * b.hip * .5f, -80, 4 }, { e * b.hip * .52f, -38, 6 }, 50, 46, 5, 18);
+		ball(piece(on, dark, .2f), { e * b.hip * .54f, -22, 26 }, { 62, 27, 74 }, 9, 20);
+		for (int t = -1; t < 2; t++) ball(piece(on, pale, .3f), { e * b.hip * .54f + t * 34, -16.f, 90.f - std::abs(t) * 12 }, { 16, 14, 14 }, 7, 12);
 	}
-	// body and head in one
-	b.move(0, -.13f).curve(hip * 1.15f, -.13f, hip * 1.2f, -.46f, brow * 1.12f, faceY + .1f).curve(brow * 1.1f, faceY - .16f, brow * .7f, -.97f, 0, -.97f)
-	 .curve(-brow * .7f, -.97f, -brow * 1.1f, faceY - .16f, -brow * 1.12f, faceY + .1f).curve(-hip * 1.2f, -.46f, -hip * 1.15f, -.13f, 0, -.13f).fill(g.color);
-	b.move(0, -.13f).curve(hip * 1.15f, -.13f, hip * 1.2f, -.46f, brow * 1.12f, faceY + .1f).curve(hip * .95f, -.4f, hip * .8f, -.2f, 0, -.13f).fill(faded(0xff1b1350, .16f));
-	b.oval(-brow * .55f, faceY - .11f, .07f, .04f).fill(faded(0xffffffff, .35f));
-	// his belly
-	b.oval(0, -.36f, hip * .68f, .19f).fill(g.pale);
-	if (g.belly == 1) for (int i = 0; i < 3; i++) { const float w = hip * (.5f - .07f * std::abs(i - 1)); b.move(-w, -.45f + i * .085f).bend(0, -.42f + i * .085f, w, -.45f + i * .085f).stroke(.028f, faded(g.color, .75f)); }
-	if (g.belly == 2) for (int i = 0; i < 6; i++) b.oval((chance(i, 90) - .5f) * hip * 2.4f, -.52f + chance(i, 91) * .34f, .026f + .018f * chance(i, 92), .024f + .016f * chance(i, 92)).fill(faded(dark, .5f));
-	if (g.belly == 3) { b.box(-.09f, -.43f, .17f, .14f, .02f).fill(g.extra); for (int i = 0; i < 4; i++) b.move(-.1f + (i & 1) * .19f, -.4f + (i / 2) * .08f).line(-.07f + (i & 1) * .19f, -.4f + (i / 2) * .08f).stroke(.012f, 0xffffffff); }
-	else { b.move(-.02f, -.31f).bend(0, -.295f, .02f, -.31f).stroke(.014f, dark); }
 
 	// what grows on his head
 	switch (g.top)
 	{
-	case 0: for (int e : { -1, 1 }) b.move(e * brow * .55f, -.92f).bend(e * brow * 1.2f, -.98f, e * brow * 1.05f, -1.12f).bend(e * brow * .72f, -1.03f, e * brow * .3f, -.955f).fill(0xfffff0d2); break;		// horns
-	case 1: for (int i = -2; i < 3; i++) b.move(i * .045f - .03f, -.945f).bend(i * .06f, -1.02f, i * .09f, -1.1f + std::abs(i) * .03f).bend(i * .07f + .03f, -1.f, i * .045f + .03f, -.945f).fill(dark); break;	// a tuft
-	case 2: b.move(0, -.95f).bend(.02f, -1.03f, 0, -1.08f).stroke(.022f, 0xff4fae5a); for (int i = 0; i < 6; i++) b.oval(.05f * std::cos(i * 1.047f), -1.1f + .05f * std::sin(i * 1.047f), .033f, .033f).fill(g.extra); b.oval(0, -1.1f, .03f, .03f).fill(0xffffd54d); break;	// a flower
-	case 3: for (int e : { -1, 1 }) { b.move(e * .07f, -.95f).bend(e * .1f, -1.06f, e * .15f, -1.08f).stroke(.022f, dark); b.oval(e * .155f, -1.09f, .035f, .035f).fill(g.extra); } break;					// feelers
-	case 4: b.move(-brow * .8f, -.9f).curve(-brow * .5f, -1.1f, brow * .3f, -1.14f, brow * 1.05f, -.97f).bend(brow * .9f, -.94f, brow * .8f, -.9f).bend(0, -.99f, -brow * .8f, -.9f).fill(g.extra); b.oval(brow * 1.07f, -.95f, .04f, .04f).fill(0xffffffff); b.move(-brow * .82f, -.9f).bend(0, -.985f, brow * .82f, -.9f).stroke(.04f, 0xffffffff); break;	// a nightcap
-	default: b.move(-.13f, -.93f).line(-.16f, -1.1f).line(-.07f, -1.02f).line(0, -1.13f).line(.07f, -1.02f).line(.16f, -1.1f).line(.13f, -.93f).bend(0, -.97f, -.13f, -.93f).fill(0xffffc53d); for (int i = -1; i < 2; i++) b.oval(i * .075f, -.985f + .01f * std::abs(i), .018f, .018f).fill(FEAST[(i + 1) * 2]); break;	// a crown
+	case 0: for (int e : { -1, 1 }) tube(piece(on, 0xfff0d2, .4f), { e * b.brow * .55f, -448, 0 }, { e * b.brow * 1.15f, -490, 4 }, { e * b.brow * 1.02f, -572, 10 }, [](float t) { return 30 * (1 - t) + 4 * t; }, 9, 14); break;	// horns
+	case 1:	// a tuft
+	{
+		Mesh& m = piece(on, dark, .3f);
+		for (int i = -3; i < 4; i++) for (int j = -1; j < 2; j += 2) tube(m, { i * 17.f, -470, j * 14.f }, { i * 24.f, -510, j * 18.f }, { i * 36.f, -560.f + std::abs(i) * 13, j * 24.f }, [](float t) { return 15 * (1 - t) + 2 * t; }, 6, 8);
+		break;
+	}
+	case 2:	// a flower
+		tube(piece(on, 0x4fae5a), { 0, -480, 0 }, { 14, -520, 0 }, { 0, -552, 0 }, 7, 6, 5, 8);
+		for (int i = 0; i < 6; i++) ball(piece(on, extra, .2f), { 33 * std::cos(i * 1.047f), -566 + 33 * std::sin(i * 1.047f), 4 }, { 22, 22, 11 }, 7, 12);
+		ball(piece(on, 0xffd54d, .3f), { 0, -566, 13 }, { 19, 19, 13 }, 8, 12);
+		break;
+	case 3: for (int e : { -1, 1 }) { tube(piece(on, dark), { e * 40.f, -472, 0 }, { e * 48.f, -540, 0 }, { e * 84.f, -556, 6 }, 8, 6, 7, 8); ball(piece(on, extra, .6f), { e * 88.f, -560, 6 }, { 23, 23, 23 }, 10, 14); } break;	// feelers
+	case 4:	// a nightcap
+		tube(piece(on, extra, .15f), { 0, -452, -6 }, { 20, -560, -10 }, { 150, -508, 10 }, [&](float t) { return b.brow * .86f * (1 - t) + 9 * t; }, 14, 24);
+		hoop(piece(on, 0xffffff), { 0, -458, -4 }, { 1, 0, 0 }, { 0, 0, -1 }, b.brow * .84f, 19);
+		ball(piece(on, 0xffffff), { 158, -502, 12 }, { 25, 25, 25 }, 9, 14);
+		break;
+	default:	// a crown
+		tube(piece(on, 0xffc53d, .8f), { 0, -470, 0 }, { 0, -487, 0 }, { 0, -505, 0 }, 78, 84, 3, 26);
+		for (int i = 0; i < 7; i++) { const float a = i * 2 * PI / 7 + .2f; tube(piece(on, 0xffc53d, .8f), { 72 * std::sin(a), -494, 72 * std::cos(a) }, { 78 * std::sin(a), -530, 78 * std::cos(a) }, { 88 * std::sin(a), -574, 88 * std::cos(a) }, [](float t) { return 19 * (1 - t) + 3 * t; }, 5, 10); }
+		for (int i = -2; i < 3; i++) ball(piece(on, FEAST[(i + 3) * 2 % 6] & 0xffffff, .8f), { 80 * std::sin(i * .7f), -488, 80 * std::cos(i * .7f) }, { 11, 11, 11 }, 7, 10);
+		break;
 	}
 
-	// his face. He looks at the team, to the left
-	const float ex = -.035f, eyeY = faceY - .035f;
-	const float gap = g.eyes == 3 ? .115f : .1f, big = g.eyes == 1 ? .092f : g.eyes == 3 ? .052f : .062f;
+	// his face
+	const float eyeY = b.face - 22, big = g.eyes == 1 ? 47 : g.eyes == 3 ? 28 : 33, gap = g.eyes == 3 ? 58 : 45;
 	for (int i = 0; i < g.eyes; i++)
 	{
-		const float x = ex + (i - (g.eyes - 1) / 2.f) * (g.eyes == 3 ? gap : 2 * gap * .92f), y = eyeY - (g.eyes == 3 && i == 1 ? .05f : 0);
-		if (s.ouch) { b.move(x - big * .7f, y - big * .6f).line(x + big * .5f, y).line(x - big * .7f, y + big * .6f).stroke(.026f, ink); continue; }
-		if (s.laughs || s.eats) { b.move(x - big, y + .015f).bend(x, y - big * 1.3f, x + big, y + .015f).stroke(.028f, ink); continue; }
-		if (s.blink || s.yawns) { b.move(x - big, y).bend(x, y + big * .8f, x + big, y).stroke(.026f, ink); continue; }
-		b.oval(x, y, big, big * 1.08f).fill(0xffffffff);
-		b.oval(x - big * .32f, y + big * .12f, big * .5f, big * .56f).fill(ink);
-		b.oval(x - big * .48f, y - big * .14f, big * .17f, big * .17f).fill(0xffffffff);
+		const float x = g.eyes == 1 ? 0 : g.eyes == 3 ? (i - 1) * gap : (i * 2 - 1) * gap, y = eyeY - (g.eyes == 3 && i == 1 ? 34 : 0);
+		if (s.ouch) { Mesh& m = piece(on, ink); const float q = x > 0 || (g.eyes == 1) ? 1 : -1; tube(m, front(x + q * big * .7f, y - big * .6f, 2), front(x, y - big * .3f, 5), front(x - q * big * .5f, y, 3), 7, 7, 4, 8); tube(m, front(x - q * big * .5f, y, 3), front(x, y + big * .3f, 5), front(x + q * big * .7f, y + big * .6f, 2), 7, 7, 4, 8); continue; }
+		if (s.laughs || s.eats) { bow(piece(on, ink), front(x - big, y + 10, 1), front(x, y - big * .6f, 4), front(x + big, y + 10, 1), 7, 8); continue; }
+		if (s.blink || s.yawns) { bow(piece(on, ink), front(x - big, y - 2, 1), front(x, y + big * .4f, 4), front(x + big, y - 2, 1), 7, 8); continue; }
+		const V o = front(x, y, -big * .42f), look = unit({ -.12f, .1f, 1 });
+		ball(piece(on, 0xffffff, .5f), o, { big, big * 1.08f, big }, 13, 20);
+		ball(piece(on, ink, .9f), o + look * (big * .56f), { big * .56f, big * .6f, big * .52f }, 11, 16);
+		ball(piece(on, 0xffffff), o + V{ -big * .32f, -big * .24f, big * .98f }, { big * .15f, big * .15f, big * .12f }, 6, 10);
 	}
 	if (!s.laughs && !s.ouch && !s.yawns && !s.eats)
 	{
 		// the brows say how grumpy he is still
-		const float a = .06f * s.grumpy - .02f;
-		if (g.eyes == 1) b.move(ex - .1f, eyeY - .1f + a * .4f).bend(ex, eyeY - .1f + a, ex + .1f, eyeY - .1f + a * .4f).stroke(.036f, dark);
-		else for (int e : { -1, 1 }) b.move(ex + e * .16f, eyeY - .1f - a * .45f).line(ex + e * .035f, eyeY - .1f + a * .75f).stroke(.036f, dark);
+		const float a = 34 * s.grumpy - 9 - (g.top == 4 ? 7 : 0);	// (a nightcap is low on his forehead)
+		if (g.eyes == 1) bow(piece(on, dark), front(-52, eyeY - 48 + a * .2f, 12), front(0, eyeY - 52 + a * .6f, 18), front(52, eyeY - 48 + a * .2f, 12), 13, 8);
+		else for (int e : { -1, 1 }) { const float out = g.eyes == 3 ? 84 : 78; tube(piece(on, dark), front(e * out, eyeY - 48 - a * .45f, 8), front(e * 46, eyeY - 52 + a * .1f, 16), front(e * (g.eyes == 3 ? 36 : 15), eyeY - 46 + a * .75f, g.eyes == 3 ? 24 : 14), 12, 12, 5, 10); }
 	}
-	b.oval(ex - .01f, faceY + .045f, .042f, .032f).fill(dark);
-	for (int e : { -1, 1 }) b.oval(ex + e * .16f, faceY + .06f, .038f, .024f).fill(0x60ff6f7f);
-	const float my = faceY + .125f;
-	if (s.laughs) { b.move(ex - .1f, my - .03f).bend(ex, my - .015f, ex + .1f, my - .03f).curve(ex + .09f, my + .085f, ex - .09f, my + .085f, ex - .1f, my - .03f).fill(0xff5a2230); b.oval(ex, my + .035f, .04f, .02f).fill(0xffff7d8c); }
-	else if (s.yawns) { b.oval(ex, my + .012f, .06f, .062f).fill(0xff5a2230); b.oval(ex, my + .045f, .038f, .022f).fill(0xffff7d8c); }
-	else if (s.ouch) { b.oval(ex, my, .042f, .036f).fill(0xff5a2230); }
-	else if (s.eats) { b.oval(ex + .02f, my, .075f, .03f).fill(0xfffff4dc); b.move(ex - .06f, my).bend(ex, my + .025f, ex + .06f, my).stroke(.022f, ink); }
+	ball(piece(on, dark, .5f), front(0, b.face + 24, 5), { 23, 17, 18 }, 9, 14);
+	for (int e : { -1, 1 }) patch(piece(on, blended(skin, 0xff6f7f, 110)), e * b.brow * .66f, b.face + 34, 22, 15, 2, 3);
+	const float my = b.face + 66;
+	if (s.laughs) { ball(piece(on, 0x5a2230), front(0, my + 4, -10), { 54, 33, 20 }, 11, 20); ball(piece(on, 0xff7d8c, .4f), front(0, my + 19, -4), { 29, 15, 18 }, 8, 14); tube(piece(on, 0xffffff, .4f), front(-26, my - 20, 1), front(0, my - 17, 6), front(26, my - 20, 1), 8, 8, 5, 8); }
+	else if (s.yawns) { ball(piece(on, 0x5a2230), front(0, my + 8, -8), { 31, 34, 18 }, 11, 18); ball(piece(on, 0xff7d8c, .4f), front(0, my + 25, -3), { 19, 12, 15 }, 8, 12); }
+	else if (s.ouch) ball(piece(on, 0x5a2230), front(0, my, -6), { 22, 19, 15 }, 9, 14);
+	else if (s.eats) { ball(piece(on, 0xfff4dc), front(4, my, -5), { 40, 16, 15 }, 9, 16); bow(piece(on, ink), front(-32, my, 7), front(0, my + 7, 12), front(32, my, 7), 5); }
 	else
 	{
-		const float a = .045f * (s.grumpy * 1.6f - .8f);
-		b.move(ex - .085f, my + a).bend(ex, my - a, ex + .085f, my + a).stroke(.026f, ink);
-		if (s.grumpy > .4f) for (int e : { -1, 1 }) b.move(ex + e * .045f - .016f, my + a * .3f).line(ex + e * .045f, my - .035f).line(ex + e * .045f + .016f, my + a * .3f).fill(0xffffffff);	// (two teeth, not very sharp)
+		const float a = 24 * (s.grumpy * 1.6f - .8f);
+		bow(piece(on, ink), front(-43, my + a, 2), front(0, my, 5), front(43, my + a, 2), 6.5f, 8);
+		if (s.grumpy > .4f) for (int e : { -1, 1 }) tube(piece(on, 0xffffff, .5f), front(e * 24, my + a * .2f, 5), front(e * 24, my - 9 + a * .2f, 7), front(e * 24, my - 19 + a * .2f, 7), 9, 3, 4, 8);	// (two teeth, not very sharp)
 	}
 
-	// arms before him
-	const float sy = faceY + .22f;
-	if (s.sits)
+	// arms: the left one swings, the right one has the lid
+	const float sy = b.face + 100, sw = width(sy) * .86f;
+	const auto arm = [&](int e, V pull, V hand) { tube(piece(on, deep, .22f), { e * sw, sy, 0 }, pull, hand, [](float t) { return 37 - 6 * t; }, 10, 16); ball(piece(on, skin, .28f), hand, { 41, 39, 41 }, 11, 16); };
+	if (s.sits) for (int e : { -1, 1 }) { const float x = 118 * (1 - s.clap) + 30; arm(e, { e * (b.hip + 60), sy + 70, 90 }, { e * x, -232, front(0, -232).z + 62 }); }
+	else
 	{
-		for (int e : { -1, 1 }) arm(e * hip * .85f, sy, e * (hip + .1f), -.36f, e * (.24f * (1 - s.clap) + .055f), -.44f - .06f * (1 - s.clap));
-		return;
+		const float up = clamp01(s.tool), ahead = clamp01(-s.tool), rest = 1 - up - ahead;
+		const V hand = V{ -b.hip - 40, -165, 70 } * rest + V{ -b.brow - 60, -455, 20 } * up + V{ -b.hip * .55f, -120, b.hip + 105 } * ahead;
+		const V to = unit(V{ -.32f, -1, .12f } * rest + V{ -.1f, -1, -.5f } * up + V{ -.12f, .3f, 1 } * ahead);
+		if (s.eats)
+		{
+			const V bite = front(-46, my + 34, 52);
+			arm(-1, { -b.hip - 90, sy + 60, 90 }, bite);
+			ball(piece(on, 0xb87445), bite + V{ 26, -50, 12 }, { 44, 26, 34 }, 9, 16); ball(piece(on, 0xff9fbd, .3f), bite + V{ 26, -70, 12 }, { 46, 18, 36 }, 9, 16); ball(piece(on, 0xe2455b, .8f), bite + V{ 26, -94, 14 }, { 13, 13, 13 }, 8, 12);
+		}
+		else { arm(-1, V{ -b.hip - 70, (sy + hand.y) / 2, 10 + 60 * ahead }, hand); tool(on, g.tool, hand, to); }
+		const float hold = s.lid, y = s.lidY * 500;
+		const V guard = V{ 12, y, (y > -60 ? 100 : front(0, std::min(-90.f, y)).z) + (y > -90 ? 60 : 62) }, away = { b.hip + 66, -120, 74 }, at = away + (guard - away) * hold;
+		arm(1, V{ b.hip + 76, (sy + at.y) / 2, 40 + 70 * hold }, at + V{ 26, 6, -34 });
+		ball(piece(on, 0xb4bfd0, 1), at, { 98, 98, 46 }, 13, 36);
+		hoop(piece(on, 0x75819a, .9f), at + V{ 0, 0, 4 }, { 1, 0, 0 }, { 0, 1, 0 }, 97, 10, 36);
+		hoop(piece(on, 0x909cb2, .9f), at + V{ 0, 0, 36 }, { 1, 0, 0 }, { 0, 1, 0 }, 58, 5, 30);
+		tube(piece(on, 0x7a4b32, .4f), at + V{ 0, 0, 40 }, at + V{ 0, 0, 50 }, at + V{ 0, 0, 58 }, 11, 15, 3, 14);
+		ball(piece(on, 0x8f5a3c, .5f), at + V{ 0, 0, 68 }, { 25, 25, 17 }, 9, 16);
 	}
-	if (s.eats)
-	{
-		arm(-hip * .85f, sy, -hip - .14f, sy - .02f, ex - .13f, my + .04f);
-		// a cake, half of it left
-		at(ex - .15f, my + .0f, -.2f);
-		b.box(-.09f, -.07f, .18f, .09f, .02f).fill(0xffb87445); b.box(-.09f, -.1f, .18f, .05f, .025f).fill(0xffff9fbd); b.oval(0, -.11f, .024f, .024f).fill(0xffe2455b);
-		home();
-	}
-	else arm(-hip * .85f, sy, -hip - .13f, (sy + hy) / 2, hx, hy);
-	const float lx = (hip + .12f) * (1 - s.lid) - .06f * s.lid, ly = -.24f * (1 - s.lid) + s.lidY * s.lid;
-	arm(hip * .85f, sy, hip + .16f, (sy + ly) / 2 + .05f, lx + .05f, ly);
-	at(lx, ly, .12f * (1 - s.lid), 1);
-	lid(b);
-	home();
-	(void)light;
+
+	Place p;
+	p.turn = tilt(s.lean) * about(s.yaw) * sized(wide, high, wide);
+	p.to = { 0, down - hop, 0 };
+	return picture(on, p, k);
 }
+
+void putGiant(Canvas& c, const glow::Picture& p, const Stand& s)
+{
+	const float k = c.w / W, small = 1 - std::min(.5f, s.hop / 300);
+	buddies::Brush b(c);
+	b.place((s.x + s.size * .03f) * k, (s.y - s.size * .012f) * k, s.size * k, s.size * k);
+	for (int i = 0; i < 3; i++) b.oval(0, 0, (.44f - i * .045f) * small, (.085f - i * .013f) * small).fill(0x24150f30);
+	putDown(c, p, s.x * k, s.y * k);
+}
+
+void drawGiant(Canvas& c, const Giant& g, const Stand& s) { putGiant(c, giantPicture(g, s, c.w / W), s); }
 
 }

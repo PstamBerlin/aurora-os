@@ -1059,7 +1059,7 @@ void signs(aurora::Canvas& c, const Dancer& d, float x, float y, float k)
 
 }
 
-bool drawBuddies(aurora::Canvas& c, const std::vector<Dancer>& all, int make, bool floor)
+bool drawBuddies(aurora::Canvas& c, const std::vector<Dancer>& all, int make, bool floor, const std::function<void()>& behind)
 {
 	const float s = c.w / aurora::W;
 	struct One { const Dancer* d; std::shared_ptr<Solid> s; float k; Shot shot; };
@@ -1083,6 +1083,7 @@ bool drawBuddies(aurora::Canvas& c, const std::vector<Dancer>& all, int make, bo
 	if (!on.empty()) render(*on[0].s, on[0].d->m, on[0].k, on[0].shot);
 	for (std::thread& t : help) t.join();
 	if (!on.empty()) glow::took(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count());
+	if (behind) behind();
 	if (floor) for (const One& o : on) shadow(c, *o.d->who, o.d->x * s, o.d->y * s, o.k, o.d->m.hop);
 	for (const One& o : on) put(c, o.shot, o.d->x * s, o.d->y * s);
 	for (const One& o : on) signs(c, *o.d, o.d->x * s + o.shot.hx, o.d->y * s + o.shot.hy, o.k);

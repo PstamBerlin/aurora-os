@@ -68,17 +68,28 @@ const V SUN = unit({ -.38f, -.6f, .7f }), ACROSS = unit(cross({ 0, 1, 0 }, SUN))
 float along(V a, V b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 }
 
-Scene::Scene(int W, int H, float K, float X, float Y) : fine(quality() < 2 ? 2 : 1), w(W * fine), h(H * fine), k(K * fine), ox(X * fine), oy(Y * fine),
-	px((size_t)w * h, 0u), z((size_t)w * h, -1e9f), x0(w), y0(h), x1(0), y1(0), shades(quality() < 1) {}
+// We look a little down on them, from not too far away
+static const float cp = .9945f, sp = .1045f, far = 1700, centre = -210;
+
+void room(const Mesh& m, const Place& p, float b[4])
+{
+	for (const Corner& c : m.c)
+	{
+		const V a = p.turn(c.p - p.middle) * p.size + p.to;
+		const float s = far / (far - a.z * cp + a.y * sp), x = a.x * s, y = centre + (a.y * cp + a.z * sp - centre) * s;
+		b[0] = std::min(b[0], x); b[1] = std::min(b[1], y); b[2] = std::max(b[2], x); b[3] = std::max(b[3], y);
+	}
+}
+
+Scene::Scene(int W, int H, float K, float X, float Y, int only, int most) : fine((only < 0 ? quality() : only) < 2 ? 2 : 1), w(W * fine), h(H * fine), k(K * fine), ox(X * fine), oy(Y * fine),
+	px((size_t)w * h, 0u), z((size_t)w * h, -1e9f), x0(w), y0(h), x1(0), y1(0), shades((only < 0 ? quality() : only) < 1), sharp(most) {}
 
 void Scene::add(const Mesh& m, const Place& p, const Sheet* other)
 {
-	// We look a little down on them, from not too far away
-	const float cp = .9945f, sp = .1045f, far = 1700, centre = -210;
 	things.push_back({ &m, other && m.sheet ? other : m.sheet, seen.size() });
 	for (const Corner& c : m.c)
 	{
-		const V a = p.turn(c.p - p.middle) + p.to, n = p.turn(c.n);
+		const V a = p.turn(c.p - p.middle) * p.size + p.to, n = p.turn(c.n);
 		const float y = a.y * cp + a.z * sp, zz = a.z * cp - a.y * sp, s = far / (far - zz) * k;
 		Seen q;
 		q.x = ox + a.x * s; q.y = oy + centre * k + (y - centre) * s; q.z = zz; q.u = c.u; q.v = c.v;
@@ -103,7 +114,7 @@ void Scene::lookFromSun()
 	float s0 = 1e9f, t0 = 1e9f, s1 = -1e9f, t1 = -1e9f;
 	for (const Seen& q : seen) { s0 = std::min(s0, q.s); s1 = std::max(s1, q.s); t0 = std::min(t0, q.t); t1 = std::max(t1, q.t); }
 	// (its picture about half as fine as ours: the edges are soft anyway)
-	sees = std::max(96, std::min(256, (int)(std::max(s1 - s0, t1 - t0) * k * .42f)));
+	sees = std::max(96, std::min(sharp, (int)(std::max(s1 - s0, t1 - t0) * k * .42f)));
 	const float a = (sees - 4) / std::max(1.f, s1 - s0), b = (sees - 4) / std::max(1.f, t1 - t0);
 	for (Seen& q : seen) { q.s = (q.s - s0) * a + 2; q.t = (q.t - t0) * b + 2; }
 	sun.assign((size_t)sees * sees, -1e9f);

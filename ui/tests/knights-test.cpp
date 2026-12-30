@@ -200,7 +200,7 @@ static void many(const std::string& assets)
 		if (i < 23) c.key(Key::A);
 	}
 	CHECK(met.size() == 10);
-	c.key(Key::B); CHECK(c.game().view() == Knights::Lineup && c.game().nextGiant() == 24 && Knights::saved(*c.sys) == "All giants happy"); c.pass(.5); c.shot("9-giants-full");
+	c.key(Key::B); CHECK(c.game().view() == Knights::Lineup && c.game().nextGiant() == 24 && Knights::saved(*c.sys) == "All giants happy"); c.pass(.5); for (int i = 0; i < 9; i++) c.draw(); c.shot("9-giants-full");
 }
 
 static void broken(const std::string& assets)

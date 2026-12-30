@@ -1,8 +1,10 @@
 // The giants of the Wooden Knights (knights.cpp): big, round and grumpy. Each is put together out of its number: a colour, a
 // shape, eyes, what grows on his head, and the silly thing he swings. He holds the lid of a pot before what he guards.
+// They are solid (glow/glow.h) and turned a little towards the team.
 #pragma once
 #include <string>
 #include "../aurora/draw.h"
+#include "../glow/glow.h"
 
 namespace menu {
 
@@ -29,9 +31,13 @@ struct Stand				// how he stands just now
 	float lidY = -.3f, lid = 0;	// where the lid is (-1 his head's top, 0 his feet), and how far it is before him, 0 to 1
 	float grumpy = 1;		// 1 very, 0 not at all any more
 	bool ouch = false, laughs = false, blink = false, yawns = false, eats = false, sits = false;
+	float yaw = -.52f;		// how he is turned (0: to us, less: to the left)
 	float clap = 0;			// (sitting: his hands, 0 apart, 1 together)
 };
 void drawGiant(aurora::Canvas& c, const Giant& g, const Stand& s);
+// The same in two steps, so that he can be painted while something else is: k is how many pixels a unit of the screen has
+glow::Picture giantPicture(const Giant& g, const Stand& s, float k);
+void putGiant(aurora::Canvas& c, const glow::Picture& p, const Stand& s);
 // where on him a place is: 0 the head, 1 the belly, 2 the legs
 float giantPlace(int place);
 

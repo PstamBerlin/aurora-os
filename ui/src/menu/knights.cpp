@@ -1,11 +1,13 @@
 #include "knights.h"
 #include <algorithm>
-#include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <random>
 #include <sstream>
 #include "../buddies/dances.h"
+#include "arena.h"
+#include "beasts.h"
 #include "media.h"
 #include "pages.h"
 #include "playkit.h"
@@ -46,28 +48,6 @@ Knights::Member native(int which)	// 0 to 2: Starlight's own folk, then the anim
 	return m;
 }
 
-// a sword for those who are drawn flat, its handle at x, y; turn: 0 up
-void sword(Canvas& c, float x, float y, float size, float turn, uint32_t hilt)
-{
-	const float k = c.w / W;
-	buddies::Brush b(c);
-	b.place(x * k, y * k, size * k, size * k, turn);
-	b.move(0, .16f).line(0, -.06f).stroke(.1f, 0xff8a5a34);
-	b.oval(0, .19f, .07f, .07f).fill(hilt);
-	b.move(0, -.14f).line(0, -.92f).stroke(.17f, 0xffc48b4c);
-	b.move(0, -.14f).line(0, -.92f).stroke(.12f, 0xffe6b777);
-	b.move(0, -.2f).line(0, -.82f).stroke(.02f, 0xffb67c3e);
-	b.move(-.2f, -.1f).line(.2f, -.1f).stroke(.09f, hilt);
-}
-void shield(Canvas& c, float x, float y, float size, uint32_t color)
-{
-	Pen p(c);
-	ringOf(p, x, y, size, 0xff8a5a34, 0, 0);
-	ringOf(p, x, y, size * .84f, color, 0, 0);
-	ringOf(p, x, y, size * .6f, 0xfffbf8ff, 0, 0);
-	ringOf(p, x, y, size * .45f, color, 0, 0);
-	ringOf(p, x, y, size * .22f, GOLD, 0, 0);
-}
 void heart(Canvas& c, float x, float y, float size, uint32_t color)
 {
 	const float k = c.w / W;
@@ -418,8 +398,22 @@ bool Knights::tick(double now)
 void Knights::portrait(Canvas& c, int who, float x, float y, float size)
 {
 	const Member* m = member(who);
-	if (m && m->animal >= 0) { beast(c, m->animal, x, y, size * .9f); return; }
-	if (!m && !have) { star(c, x, y, size * .42f, 0, GOLD); return; }
+	if ((m && m->animal >= 0) || (!m && !have))
+	{
+		const int kind = m ? m->animal : STARLET;
+		const float s = c.w / W, k = size / (m ? 290 : 380) * s;
+		auto it = std::find_if(heads.begin(), heads.end(), [&](const Head& h) { return h.kind == kind && h.k == k; });
+		if (it == heads.end())
+		{
+			BeastPose pose;
+			pose.headOnly = true; pose.yaw = .2f;
+			if (heads.size() > 11) heads.clear();
+			heads.push_back({ kind, k, beastPicture(kind, pose, k) });
+			it = heads.end() - 1;
+		}
+		putDown(c, it->picture, x * s, y * s + (m ? 285 : 190) * k);
+		return;
+	}
 	if (buddies::drawPortrait(c, m ? m->who : mine, x - size / 2, y - size / 2, size, paints > 0)) return;
 	paints--;
 }
@@ -433,80 +427,20 @@ void Knights::hearts(Canvas& c, float x, float y, float size)
 void Knights::arena(Canvas& c)
 {
 	const int part = (at == Lineup ? spot : play.number) / PART;
+	std::vector<int> looksOn;
+	for (int i = 0; i < ANIMALS; i++) if (std::none_of(with.begin(), with.end(), [&](const Member& m) { return m.animal == i; })) looksOn.push_back(i);
 	std::string key = std::to_string(part) + " " + std::to_string(c.w);
-	for (const Member& m : with) key += " " + std::to_string(m.animal);
-	if (key != placeFor)
+	for (int i : looksOn) key += " " + std::to_string(i);
+	if (key != placeFor && !soon.valid())
 	{
-		placeFor = key;
-		place = Canvas(c.w, c.h);
-		Canvas& q = place;
-		Pen p(q);
-		const float k = q.w / W;
-		buddies::Brush b(q);
-		b.place(0, 0, k, k);
-		static const uint32_t SKY[][2] = { { 0xff6cc0f5, 0xffd9f3ff }, { 0xfff7b26a, 0xffffe6bd }, { 0xff3a2f7a, 0xfff09ac0 } };
-		for (int y = 0; y < q.h; y++) std::fill_n(&q.px[(size_t)y * q.w], q.w, mix(SKY[part][0], SKY[part][1], std::min(1.f, y / (q.h * .72f))));
-		const auto cloud = [&](float x, float y, float s, uint32_t color) { for (const auto& o : { std::array<float, 3>{ -26, 4, 16 }, { -8, -6, 21 }, { 14, -3, 18 }, { 30, 6, 13 } }) ringOf(p, x + o[0] * s, y + o[1] * s, o[2] * s, color, 0, 0); p.box(x - 42 * s, y + 4 * s, 84 * s, 15 * s, 7 * s, color); };
-		if (part == 0)
-		{
-			for (int i = 0; i < 5; i++) cloud(60 + i * 140, 80 + 40 * chance(i, 100), .8f + .4f * chance(i, 101), 0xccffffff);
-			b.move(-10, 330).curve(120, 240, 240, 260, 340, 310).curve(430, 250, 560, 250, 660, 320).line(660, 480).line(-10, 480).fill(0xff9ad88c);
-			// two tents
-			for (int i = 0; i < 2; i++)
-			{
-				const float x = i ? 566 : 82, y = 318;
-				const uint32_t one = i ? 0xff4fa8ef : 0xffef6a78;
-				b.move(x - 62, y).line(x - 50, y - 62).line(x + 50, y - 62).line(x + 62, y).fill(0xfffffaf0);
-				for (int s = -1; s < 2; s++) b.move(x + s * 38 - 10, y).line(x + s * 32 - 8, y - 62).line(x + s * 32 + 8, y - 62).line(x + s * 38 + 10, y).fill(one);
-				b.move(x - 60, y - 58).line(x, y - 118).line(x + 60, y - 58).bend(x, y - 48, x - 60, y - 58).fill(one);
-				b.move(x, y - 116).line(x, y - 144).stroke(3, 0xff7a4b32);
-				b.move(x, y - 144).line(x + 26, y - 136).line(x, y - 127).fill(GOLD);
-			}
-		}
-		if (part == 1)
-		{
-			// the wall with its two towers
-			p.box(-10, 176, W + 20, 200, 0, 0xffc9b2a0);
-			for (int i = 0; i < 12; i++) p.box(-6 + i * 58.f, 156, 34, 24, 3, 0xffc9b2a0);
-			for (int i = 0; i < 40; i++) p.box(chance(i, 102) * 620, 190 + 24.f * (i % 7), 34, 13, 4, 0x28805a50);
-			for (float x : { 40.f, 600.f })
-			{
-				p.box(x - 46, 96, 92, 270, 4, 0xffb89d8c);
-				for (int i = 0; i < 3; i++) p.box(x - 50 + i * 36.f, 76, 28, 26, 3, 0xffb89d8c);
-				p.box(x - 13, 128, 26, 40, 13, 0xff5b4660);
-				b.move(x - 20, 196).line(x + 20, 196).line(x + 20, 268).line(x, 254).line(x - 20, 268).fill(x < 100 ? 0xffe2455b : 0xff3f7fe8);
-				star(q, x, 224, 11, 0, GOLD);
-			}
-			b.move(275, 330).line(275, 250).curve(275, 196, 365, 196, 365, 250).line(365, 330).fill(0xff8a6a52);
-			for (int i = 0; i < 4; i++) b.move(288 + i * 21.f, 330).line(288 + i * 21.f, 214).stroke(4, 0xff6c5040);
-		}
-		if (part == 2)
-		{
-			for (int i = 0; i < 60; i++) ringOf(p, W * chance(i, 103), 210 * chance(i, 104), .8f + 1.1f * chance(i, 105), faded(0xffffffff, .4f + .6f * chance(i, 106)), 0, 0);
-			ringOf(p, 540, 92, 34, 0xffffe9b0, 0, 0); ringOf(p, 554, 84, 30, 0xff4d3d88, 0, 0);
-			for (int i = 0; i < 9; i++) cloud(20 + i * 78, 296 + 16 * chance(i, 107), 1.5f, mix(0xffe6b9e8, 0xffffffff, .3f * chance(i, 108)));
-		}
-		// little flags over it all
-		for (int s = 0; s < 2; s++) for (int i = 0; i < 9; i++)
-		{
-			const float f = (i + .5f) / 9, x = s * 320 + f * 320, y = 118 + (part == 1 ? 6 : 0) + 34 * 4 * f * (1 - f) * .7f;
-			if (!i) b.move(s * 320.f, 118).bend(s * 320 + 160.f, 118 + 50, s * 320 + 320.f, 118).stroke(2.5f, 0xffffffff);
-			b.move(x - 9, y).line(x + 9, y).line(x, y + 19).fill(FEAST[(i + s * 2) % 6]);
-		}
-		// who looks on, behind a fence
-		int seat = 0;
-		for (int i = 0; i < ANIMALS; i++)
-		{
-			if (std::any_of(with.begin(), with.end(), [&](const Member& m) { return m.animal == i; })) continue;
-			beast(q, i, 44 + seat * 78.f + 12 * (chance(i, 109) - .5f), 326 - 7 * chance(i, 110), 48);
-			seat++;
-		}
-		const uint32_t rail = part == 2 ? 0xffb58ad6 : part ? 0xff8f6448 : 0xffb9804a;
-		p.box(-10, 338, W + 20, 10, 4, rail); p.box(-10, 356, W + 20, 10, 4, rail);
-		for (int i = 0; i < 9; i++) p.box(14 + i * 76.f, 328, 12, 48, 4, mix(rail, 0xff1b1350, .12f));
-		static const uint32_t FLOOR[][2] = { { 0xff7ecb74, 0xff5bb060 }, { 0xffe2c493, 0xffcba873 }, { 0xfff3dcf6, 0xffd3b2e2 } };
-		for (int y = (int)(372 * k); y < q.h; y++) std::fill_n(&q.px[(size_t)y * q.w], q.w, mix(FLOOR[part][0], FLOOR[part][1], (y / k - 372) / 108));
-		for (int i = 0; i < 26; i++) p.box(W * chance(i, 111), 382 + 92 * chance(i, 112), 12 + 16 * chance(i, 113), 4, 2, faded(FLOOR[part][1], .8f));
+		soonFor = key;
+		soon = std::async(std::launch::async, [part, looksOn, w = c.w, h = c.h] { Canvas q(w, h); paintArena(q, part, looksOn, GROUND); return q; });
+	}
+	// (building it takes a handheld half a second. Leafing through the giants doesn't wait for it: the last place stays until then)
+	if (soon.valid() && (at != Lineup || placeFor.empty() || soon.wait_for(std::chrono::seconds(0)) == std::future_status::ready))
+	{
+		place = soon.get(); placeFor = soonFor;
+		if (key != placeFor && at != Lineup) { paintArena(place, part, looksOn, GROUND); placeFor = key; }
 	}
 	std::copy(place.px.begin(), place.px.end(), c.px.begin());
 }
@@ -584,7 +518,7 @@ Stand Knights::stand() const
 	return s;
 }
 
-void Knights::team(Canvas& c)
+void Knights::team(Canvas& c, const std::function<void()>& behind)
 {
 	static const float X[] = { 258, 186, 116, 48 }, Y[] = { GROUND + 8, GROUND - 6, GROUND + 10, GROUND - 4 };
 	static const float REACH[] = { 352, 366, 344, 338 };
@@ -593,8 +527,9 @@ void Knights::team(Canvas& c)
 	const float t = (float)this->t(), now = (float)std::fmod(clock, 600.);
 	const bool party = at == Over && play.won();
 	int first = -1;					// (drawn last: who is in front)
-	struct Flat { int who; float x, y, turn; bool cheers; };
-	std::vector<Flat> flat;
+	struct Animal { int who; float x, y; std::future<glow::Picture> picture; };
+	std::vector<Animal> animals;
+	const float k = c.w / W;
 	for (int i = 0; i < TEAM; i++)
 	{
 		float x = X[i], y = Y[i], lift = 0;
@@ -653,33 +588,29 @@ void Knights::team(Canvas& c)
 		const float small = 1 - std::min(.45f, lift / 260);
 		p.box(x - 30 * small, y - 6 * small, 60 * small, 12 * small, 6 * small, 0x40150f30);
 		const Member* w = member(i);
-		if ((w && w->animal >= 0) || (!w && !have)) flat.push_back({ i, x, y - lift, m.blade + (i == knight::Spin && goes ? m.yaw : 0), party || m.mood == buddies::Mood::Happy });
+		if ((w && w->animal >= 0) || (!w && !have)) 
+		{
+			BeastPose pose;
+			pose.yaw = m.yaw; pose.blade = m.blade; pose.blink = m.blink; pose.sword = true; pose.shield = !party;
+			pose.cheers = party; pose.color = FEAST[(i * 2 + 1) % 6] & 0xffffff;
+			// (each is painted beside the others, as Starfolks are)
+			animals.push_back({ i, x, y - lift, std::async(std::launch::async, [kind = w ? w->animal : STARLET, pose, k] { return beastPicture(kind, pose, .3f * k); }) });
+		}
 		else all.push_back({ w ? &w->who : &mine, x, y - lift, TALL, m });
 	}
 	// who goes is in front of the others
 	const buddies::Buddy* front = first < 0 ? nullptr : first ? &with[(size_t)first - 1].who : &mine;
 	std::stable_sort(all.begin(), all.end(), [&](const buddies::Dancer& a, const buddies::Dancer& b) { return (a.who == front) < (b.who == front); });
-	std::stable_sort(flat.begin(), flat.end(), [&](const Flat& a, const Flat& b) { return (a.who == first) < (b.who == first); });
-	const auto flats = [&]
+	const auto back = [&]
 	{
-		for (const Flat& f : flat)
-		{
-			const Member* w = member(f.who);
-			const uint32_t color = FEAST[(f.who * 2 + 1) % 6];
-			if (w) creature(c, w->animal, f.x, f.y, 124, 0, f.cheers);
-			else star(c, f.x, f.y - 46, 42, .1f * std::sin(now * 2), GOLD);
-			sword(c, f.x + 36, f.y - (f.cheers ? 62 : 24), 62, f.turn, color);
-			if (!party) shield(c, f.x - 22, f.y - 34, 20, color);
-		}
+		behind();
+		for (Animal& a : animals) if (a.who != first) putDown(c, a.picture.get(), a.x * k, a.y * k);
 	};
-	const bool flatFront = std::any_of(flat.begin(), flat.end(), [&](const Flat& f) { return f.who == first; });
-	if (!flatFront) flats();
-	if (!all.empty()) buddies::drawBuddies(c, all, 1, false);
-	if (flatFront) flats();
+	if (all.empty()) back(); else buddies::drawBuddies(c, all, 1, false, back);
+	for (Animal& a : animals) if (a.who == first) putDown(c, a.picture.get(), a.x * k, a.y * k);
 	// the shield that is up shines over all of them
 	if (at == Dodging && play.covered)
 	{
-		const float k = c.w / W;
 		buddies::Brush b(c);
 		b.place(0, 0, k, k);
 		const float a = .5f + .2f * std::sin(now * 6);
@@ -737,23 +668,28 @@ void Knights::drawTop(Canvas& c, const Status& s)
 	Stand st = stand();
 	const bool known = at != Lineup || openGiant(spot);
 	if (at == Lineup) { const float in = spring(clamp01((float)(clock - turnAt) / .7f)); st.x += 60 * (1 - in); }
-	drawGiant(c, g, st);
 	const float k = c.w / W;
-	// the ticklish place
-	if ((at == Choosing || (at == Striking && !beats.empty() && beats[0].q < 0)) && play.now().itch != knight::None)
+	// He is painted while the team is, and put down before them
+	std::future<glow::Picture> soonHe = std::async(std::launch::async, [g, st, k] { return giantPicture(g, st, k); });
+	team(c, [&]
 	{
-		const float y = GROUND + giantPlace(play.now().itch) * 276, x = 512, f = (float)std::fmod(clock, 1.2) / 1.2f;
-		ringOf(p, x, y, 13 + 15 * f, 0, 3, faded(GOLD, 1 - f));
-		star(c, x, y, 17 + 2.5f * (float)std::sin(clock * 7), .25f * (float)std::sin(clock * 5), 0xffffffff);
-		star(c, x, y, 13 + 2 * (float)std::sin(clock * 7), .25f * (float)std::sin(clock * 5), GOLD);
-	}
-	// dust when something big comes down
-	if (at == Dodging) for (const Beat& b : beats)
-	{
-		const float h = t - (float)b.ring.at, x = play.now().attack == knight::Stomp ? 492 : 360;
-		if (h > 0 && h < .7f) for (int i = 0; i < 10; i++) { const float a = (i / 9.f - .5f) * 2, f = 1 - std::exp(-5 * h); ringOf(p, x + a * 150 * f, GROUND + 4 - 26 * f * (1 - std::fabs(a)) * chance(i, 114), 13 * (1 - h / .7f) + 2, faded(0xfffff6e0, .8f * (1 - h / .7f)), 0, 0); }
-	}
-	team(c);
+		he = soonHe.get();
+		putGiant(c, he, st);
+		// the ticklish place
+		if ((at == Choosing || (at == Striking && !beats.empty() && beats[0].q < 0)) && play.now().itch != knight::None)
+		{
+			const float y = GROUND + giantPlace(play.now().itch) * 276, x = 512, f = (float)std::fmod(clock, 1.2) / 1.2f;
+			ringOf(p, x, y, 13 + 15 * f, 0, 3, faded(GOLD, 1 - f));
+			star(c, x, y, 17 + 2.5f * (float)std::sin(clock * 7), .25f * (float)std::sin(clock * 5), 0xffffffff);
+			star(c, x, y, 13 + 2 * (float)std::sin(clock * 7), .25f * (float)std::sin(clock * 5), GOLD);
+		}
+		// dust when something big comes down
+		if (at == Dodging) for (const Beat& b : beats)
+		{
+			const float h = t - (float)b.ring.at, x = play.now().attack == knight::Stomp ? 492 : 360;
+			if (h > 0 && h < .7f) for (int i = 0; i < 10; i++) { const float a = (i / 9.f - .5f) * 2, f = 1 - std::exp(-5 * h); ringOf(p, x + a * 150 * f, GROUND + 4 - 26 * f * (1 - std::fabs(a)) * chance(i, 114), 9 + 13 * f, faded(0xfffff6e0, .5f * (1 - h / .7f)), 0, 0); }
+		}
+	});
 	if (at == Striking && !beats.empty() && beats[0].q >= 0 && dealt > 0)
 	{
 		const float h = t - (float)std::max(beats[0].when, beats[0].ring.at - .12), y = 176 - 40 * gentle(h / .8f), size = 46 * spring(clamp01(h / .3f));
@@ -804,6 +740,7 @@ void Knights::drawLineup(Canvas& c)
 	Pen p(c);
 	art->text(c, art->heavy, openGiant(spot) ? giantOf(spot).name : "Who is this?", W / 2, 12, 24, INK, 1);
 	p.box(16, 50, W - 32, 326, 26, CARD, 2, EDGE);
+	int left = 3;
 	for (int i = 0; i < GIANTS; i++)
 	{
 		const float x = 24 + i % PART * 74.f, y = 56 + i / PART * 106.f, mid = x + 37;
@@ -811,10 +748,16 @@ void Knights::drawLineup(Canvas& c)
 		if (i == spot) p.box(x + 1, y + 3, 72, 98, 18, PICK, 3.5f, ACCENT);
 		if (can)
 		{
-			Giant g = giantOf(i);
+			// (24 of them take a while: each is kept, and a few new ones are painted at a time)
 			Stand st;
 			st.x = mid; st.y = y + 72; st.size = 54; st.grumpy = 1; st.laughs = st.sits = stars[(size_t)i] > 0; st.clap = .5f;
-			drawGiant(c, g, st);
+			const float s = c.w / W;
+			Small& one = small[(size_t)i];
+			if (one.happy != (int)st.sits || one.k != s)
+			{
+				if (left > 0) { left--; one = { (int)st.sits, s, giantPicture(giantOf(i), st, s) }; } else paints = 0;
+			}
+			if (one.k == s) putGiant(c, one.picture, st);
 		}
 		else { ringOf(p, mid, y + 44, 23, SLOT, 3, TRACK); art->text(c, art->heavy, std::to_string(i + 1), mid, y + 30, 21, SUB, 1); }
 		if (stars[(size_t)i]) for (int s = 0; s < 3; s++) star(c, mid + (s - 1) * 18, y + 87, 8, 0, s < stars[(size_t)i] ? GOLD : TRACK);
@@ -874,7 +817,7 @@ void Knights::drawPress(Canvas& c)
 	const std::string head = at == Striking ? pick == knight::Together ? "All together!" : pick ? std::string(SWING[pick]) + "!" : "Your turn!" : attack == knight::Yawn ? "He yawns.." : attack == knight::Snack ? "He eats a cake" : attack == knight::Stomp ? "He stomps: jump!" : attack == knight::Drum ? "He drums: jump three times!" : attack == knight::Trick ? "A trick: wait for it!" : "He slams: shields up!";
 	art->text(c, art->heavy, head, W / 2, 14, 28, INK, 1);
 	p.box(16, 58, W - 32, 312, 30, CARD, 2, EDGE);
-	if (beats.empty()) { drawGiant(c, giantOf(play.number), [&] { Stand s = stand(); s.x = W / 2; s.y = 352; s.size = 240; return s; }()); }
+	if (beats.empty()) putDown(c, he, W / 2 * c.w / W, 440 * c.w / W, (int)(364 * c.w / W));	// (from near: the same picture once more)
 	else drawRings(c, true);
 	p.box(0, 380, W, 100, 0, 0);
 	art->text(c, art->bold, beats.empty() ? "" : slower() ? "The rings are easier now. Press when they meet!" : "Press A or tap when the rings meet", W / 2, 341, 17, SUB, 1);

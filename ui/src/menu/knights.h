@@ -5,6 +5,8 @@
 // If there are too few visitors, Starlight's own folk and the animals come. The fight is written down after each turn, and
 // nothing of it is ever sent to anybody.
 #pragma once
+#include <functional>
+#include <future>
 #include <memory>
 #include <string>
 #include <vector>
@@ -73,7 +75,13 @@ private:
 	int cued = 0, paints = 0, thumps = 0;
 	std::vector<int> deck;
 	aurora::Canvas place;				// where they fight, without them
-	std::string placeFor;
+	std::string placeFor, soonFor;
+	std::future<aurora::Canvas> soon;		// the next one, while it is built
+	glow::Picture he;				// the giant as he was painted last
+	struct Small { int happy = -1; float k = 0; glow::Picture picture; };
+	std::vector<Small> small = std::vector<Small>((size_t)knight::GIANTS);	// all of them, for their page
+	struct Head { int kind; float k; glow::Picture picture; };
+	std::vector<Head> heads;			// the animals', for the lower screen
 
 	std::string file() const { return sys.card() + "/aurora-knights.txt"; }
 	void load();
@@ -100,7 +108,7 @@ private:
 	const Member* member(int who) const { return who < 1 || who > (int)with.size() ? nullptr : &with[(size_t)who - 1]; }
 	void portrait(aurora::Canvas& c, int who, float x, float y, float size);
 	void arena(aurora::Canvas& c);
-	void team(aurora::Canvas& c);
+	void team(aurora::Canvas& c, const std::function<void()>& behind);	// behind: puts down what is behind them
 	Stand stand() const;
 	void drawRings(aurora::Canvas& c, bool large);
 	void drawLineup(aurora::Canvas& c);

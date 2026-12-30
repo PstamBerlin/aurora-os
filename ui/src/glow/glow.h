@@ -108,8 +108,11 @@ inline uint32_t blended(uint32_t a, uint32_t b, uint32_t t)	// t of 256
 	return ((((a & 0xff00ff) * (256 - t) + (b & 0xff00ff) * t) >> 8) & 0xff00ff) | (((a & 0xff00) * (256 - t) + (b & 0xff00) * t) >> 8 & 0xff00);
 }
 
-// how a thing stands in front of us: turned about middle and then moved
-struct Place { Turn turn; V middle, to; };
+// how a thing stands in front of us: turned about middle, made bigger or smaller and then moved
+struct Place { Turn turn; V middle, to; float size = 1; };
+
+// how much room it takes there, in units from the origin: b is left, top, right, bottom and gets as big as it has to be
+void room(const Mesh& m, const Place& p, float b[4]);
 
 // a finished picture: where its top left is from the origin, in pixels, and its colours (see-through ones not multiplied)
 struct Picture { int x = 0, y = 0, w = 0, h = 0; std::vector<uint32_t> px; };
@@ -127,7 +130,8 @@ class Scene
 {
 public:
 	// w x h pixels, k of them for one unit, the origin at ox, oy
-	Scene(int w, int h, float k, float ox, float oy);
+	// only: how much is done, whatever is set for all (-1: that); sharp: how fine the sun's picture may be
+	Scene(int w, int h, float k, float ox, float oy, int only = -1, int sharp = 256);
 	void add(const Mesh& m, const Place& p, const Sheet* other = nullptr);	// other: another drawing instead of its own
 	void paint(Picture& out);
 
@@ -142,6 +146,7 @@ private:
 	std::vector<float> z, sun;	// how near to us, and how near to the sun
 	int x0, y0, x1, y1;		// what was painted
 	bool shades;
+	int sharp;
 	int sees = 0;			// the sun's picture, each way
 	void lookFromSun();
 	float lit(float s, float t, float d) const;	// 0 in the shade of something else, 1 in the light

@@ -1,6 +1,7 @@
 // Starfolks: how a buddy looks. Every part is drawn here from curves, our own designs, so there are no pictures to
 // load; the same drawings make the face file 3DS games use (res.h), so a game shows what the maker showed.
 #pragma once
+#include <functional>
 #include <vector>
 #include "../aurora/home.h"
 #include "buddy.h"
@@ -111,7 +112,9 @@ struct Move
 };
 struct Dancer { const Buddy* who; float x, y, h; Move m; };	// the feet's middle, how high a figure is (640x480 units)
 // Several at once. make: how many may be made ready now if they aren't yet; returns whether all are there
-bool drawBuddies(aurora::Canvas& c, const std::vector<Dancer>& all, int make = 1, bool floor = true);	// (floor: their shadows on it)
+// floor: their shadows on it. behind: done when they are painted but not put down yet, for something that is behind them and
+// was painted meanwhile
+bool drawBuddies(aurora::Canvas& c, const std::vector<Dancer>& all, int make = 1, bool floor = true, const std::function<void()>& behind = {});
 // one in a box w x h whose top left is x,y
 void drawBuddy(aurora::Canvas& c, const Buddy& who, float x, float y, float w, float h, const Move& m = Move());
 // only the head, filling a square. paint false: only if it has been painted before; returns whether it is there
