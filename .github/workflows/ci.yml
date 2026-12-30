@@ -114,6 +114,8 @@ jobs:
         run: sh system/tests/aurora-session-test.sh
       - name: friends' messages while asleep (sleep-mail)
         run: sh system/tests/sleep-mail-test.sh
+      - name: Which player each controller is
+        run: sh system/tests/players-test.sh
       - name: Aurora's colours for the other emulators' menus
         run: sh system/tests/aurora-colours-test.sh
       - name: The universal card (every package both handhelds' defconfigs turn on is in banana_universal_defconfig)

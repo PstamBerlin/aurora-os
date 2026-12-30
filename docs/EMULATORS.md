@@ -505,6 +505,13 @@ as they are downloaded: nothing per game in BananaOS, no layouts of its own.
   RomM's covers aren't downloaded (`covers = own` in systems.conf): every game's cover is gw-meta's, synced or copied
   by hand alike. `covers =` in the card's `banana/systems.conf` brings RomM's (box art from its scraper) instead.
 
+## More than one player
+
+The handheld's own buttons are always player 1. A second controller (Bluetooth, or USB) is player 2, a third player 3 and
+so on up to 4, whether it was connected before the game started or during it. BananaFront (NES, SNES, Mega Drive) asks
+`ui/pause/players.h` who sits where (`system/tests/players-test.sh`); RetroArch gives out its own places the same way, by
+the order of the devices. The game has to be one for two players, and DS, 3DS and PSP games have no second controller.
+
 ## More systems (RetroArch)
 
 Nineteen consoles and handhelds run in RetroArch with cores built into the image (#303, by swouapiy), each in its own
