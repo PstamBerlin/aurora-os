@@ -104,6 +104,10 @@ struct Move
 	bool blink = false;
 	Mood mood = Mood::Own;
 	float time = 0;		// (seconds: what floats round their head moves with it)
+	// Wooden things in their hands: Sword in the right one, Shield on the left. blade: which way it points, 0 up, pi/2 ahead
+	enum { Sword = 1, Shield = 2 };
+	int holds = 0;
+	float blade = 0;
 };
 struct Dancer { const Buddy* who; float x, y, h; Move m; };	// the feet's middle, how high a figure is (640x480 units)
 // Several at once. make: how many may be made ready now if they aren't yet; returns whether all are there

@@ -1382,8 +1382,8 @@ int main(int argc, char** argv)
 			sh.key(Key::B); CHECK(sh.page() == Shell::Home);
 			sh.key(Key::A); sh.touchDown(540, 420, now); sh.touchUp(540, 420, now); CHECK(sh.page() == Shell::Games && sh.pace() == 40); shot(sh, "plaza-games"); sh.key(Key::A); CHECK(sh.page() == Shell::Lighting && sh.pace() == 40 && menu::songFor(sh, "home", "", 0) == "moonrise");
 			sh.key(Key::B); CHECK(sh.page() == Shell::Games);
-			sh.touchDown(320, 200, now); sh.touchUp(320, 200, now); CHECK(sh.page() == Shell::Games); sh.touchDown(320, 200, now); sh.touchUp(320, 200, now); CHECK(sh.page() == Shell::Growing && sh.pace() == 40 && menu::songFor(sh, "home", "", 0) == "bubbles");
-			sh.key(Key::B); CHECK(sh.page() == Shell::Games); sh.key(Key::Right); sh.key(Key::A); CHECK(sh.page() == Shell::Rolling && sh.pace() == 40 && menu::songFor(sh, "home", "", 0) == "weekend"); sh.key(Key::B); CHECK(sh.page() == Shell::Games); sh.key(Key::B); CHECK(sh.page() == Shell::Square); sh.key(Key::B);
+			sh.touchDown(460, 130, now); sh.touchUp(460, 130, now); CHECK(sh.page() == Shell::Games); sh.touchDown(460, 130, now); sh.touchUp(460, 130, now); CHECK(sh.page() == Shell::Growing && sh.pace() == 40 && menu::songFor(sh, "home", "", 0) == "bubbles");
+			sh.key(Key::B); CHECK(sh.page() == Shell::Games); sh.key(Key::Right); sh.key(Key::A); CHECK(sh.page() == Shell::Rolling && sh.pace() == 40 && menu::songFor(sh, "home", "", 0) == "weekend"); sh.key(Key::B); CHECK(sh.page() == Shell::Games); sh.key(Key::Right); sh.key(Key::A); CHECK(sh.page() == Shell::Fighting && sh.pace() == 40 && menu::songFor(sh, "home", "", 0) == "badges"); sh.key(Key::B); CHECK(sh.page() == Shell::Games); sh.key(Key::Up); sh.key(Key::A); CHECK(sh.page() == Shell::Growing); sh.key(Key::B); sh.key(Key::B); CHECK(sh.page() == Shell::Square); sh.key(Key::B);
 			// with some of it there is another button, by X and by touch
 			const std::string kept = own.card() + "/aurora-pieces.txt", wall = own.card() + "/aurora-wallpaper", low = wall + "-low";
 			auto pieces = [&](const char* line) { std::ofstream f(kept); f << line; };

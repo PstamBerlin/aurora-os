@@ -952,7 +952,7 @@ void render(const Solid& s, const Move& m, float k, Shot& out, bool headOnly)
 		air += std::max(0.f, reach + belly);
 	}
 	// room for a jump head over heels; for a head alone, round its middle
-	const bool far = m.roll || std::fabs(m.sway) > .2f;
+	const bool far = m.roll || std::fabs(m.sway) > .2f || m.holds;
 	const float left = far ? -380 : -260, up = headOnly ? -280 : -600 - air, all = headOnly ? 520 : 720 + air;
 	Scene scene((int)(-2 * left * k) + 1, (int)(all * k) + 1, k, -left * k, -up * k);
 	std::deque<Mesh> on;	// (what they wear and their arms and legs, there until it is painted)
@@ -1115,6 +1115,26 @@ void render(const Solid& s, const Move& m, float k, Shot& out, bool headOnly)
 				}
 				else tube(hands, hand + way * 8, hand + way * 12, hand + way * 16, 12, 11, 3, 11);
 				tube(hands, hand + way * 3 + up * 6, hand + way * 6 + up * 14, hand + way * 13 + up * 17.5f, 5.4f, 4.8f, 5, 9);
+			}
+			if (e > 0 && m.holds & Move::Sword)
+			{
+				// (all of wood, and round at the end)
+				const V to = unit({ .1f, -std::cos(m.blade), std::sin(m.blade) }), grip = hand + way * 11, across = unit(cross(to, V{ 1, 0, 0 }));
+				Mesh &wood = part(0xffe0ac6b, .25f), &hilt = part(shirt, .3f), &dark = part(0xff8a5a34, .2f);
+				tube(dark, grip - to * 20, grip, grip + to * 16, 6.5f, 6.5f, 3, 10);
+				ball(hilt, grip - to * 24, { 10, 10, 10 }, 7, 10);
+				tube(hilt, grip + to * 18 - across * 30, grip + to * 18, grip + to * 18 + across * 30, 7.5f, 7.5f, 6, 10);
+				for (float s : { -1.f, 1.f }) { const V side = across * (s * 6.5f); tube(wood, grip + to * 20 + side, grip + to * 90 + side, grip + to * 150 + side * .7f, 8.5f, 7.f, 6, 10); ball(wood, grip + to * 151 + side * .7f, { 7.5f, 7.5f, 7.5f }, 6, 10); }
+				tube(dark, grip + to * 34 + V{ 9, 0, 0 }, grip + to * 84 + V{ 9, 0, 0 }, grip + to * 134 + V{ 8, 0, 0 }, 1.6f, 1.2f, 4, 6);	// (the grain)
+			}
+			if (e < 0 && m.holds & Move::Shield)
+			{
+				const V at = hand + V{ 0, 0, 20 };
+				ball(part(0xff8a5a34, .2f), at, { 55, 62, 8 }, 9, 24);
+				ball(part(shirt, .35f), at + V{ 0, 0, 4 }, { 47, 54, 9 }, 9, 24);
+				ball(part(0xfffbf8ff, .3f), at + V{ 0, 0, 7 }, { 33, 38, 8.5f }, 8, 20);
+				ball(part(shirt, .35f), at + V{ 0, 0, 9.5f }, { 25, 29, 8.5f }, 8, 18);
+				ball(part(0xffffc637, .6f), at + V{ 0, 0, 14 }, { 12, 12, 9 }, 7, 14);
 			}
 			// a step: one foot forward and up, the other back
 			const float go = m.stride * e, lift = std::max(0.f, go) * 16;

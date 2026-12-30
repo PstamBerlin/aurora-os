@@ -53,7 +53,7 @@ static std::string opening(Shell::Page p)
 	case Shell::Chats: return "app-friends";
 	case Shell::Square: return "app-plaza";
 	case Shell::Find: return "app-find";
-	case Shell::Pieces: case Shell::Meeting: case Shell::Sticking: case Shell::Lighting: case Shell::Games: case Shell::Growing: case Shell::Rolling: return "pop";
+	case Shell::Pieces: case Shell::Meeting: case Shell::Sticking: case Shell::Lighting: case Shell::Games: case Shell::Growing: case Shell::Rolling: case Shell::Fighting: return "pop";
 	default: return "open";
 	}
 }
@@ -75,6 +75,7 @@ static std::string appSong(Shell::Page p)
 	case Shell::Lighting: return "moonrise";
 	case Shell::Growing: return "bubbles";
 	case Shell::Rolling: return "weekend";
+	case Shell::Fighting: return "badges";
 	default: return "";
 	}
 }
@@ -119,6 +120,8 @@ Ear::Heard Ear::listen(const Shell& s, Touch hand, bool launch)
 	treeCues = s.bigTreehouse().cues();
 	if (!first && s.page() == Shell::Rolling && s.marbleRace().cues() != raceCues) h.click = s.marbleRace().cue();
 	raceCues = s.marbleRace().cues();
+	if (!first && s.page() == Shell::Fighting && s.woodenKnights().cues() != knightCues) h.click = s.woodenKnights().cue();
+	knightCues = s.woodenKnights().cues();
 	h.soft = h.click == "tick" || h.click == "bump";
 	// a game's tune when it is chosen, not while tiles are moved about; leaving the home screen ends it
 	const bool still = home && !g.moving() && !g.choosing() && !launch;

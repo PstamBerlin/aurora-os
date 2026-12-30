@@ -11,7 +11,7 @@ namespace menu {
 class Arcade
 {
 public:
-	enum Game { Lamps, Treehouse, Marbles, GAMES };
+	enum Game { Lamps, Treehouse, Marbles, Knights, GAMES };
 	Arcade(System& sys, const std::string& assets);
 	~Arcade();
 	void open();					// (reads how far each of them is)
