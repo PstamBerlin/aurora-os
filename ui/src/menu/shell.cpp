@@ -621,7 +621,8 @@ void Shell::openFind(Finder::View v)
 Do Shell::select()
 {
 	notice.clear();
-	if (at == Find) at = Home;
+	if (at == Fighting) brave.pause();
+	else if (at == Find) at = Home;
 	else if (at == Home && !grid.sticking() && !grid.moving() && !grid.choosing() && !grid.picking()) openFind(Finder::Typing);
 	return Do::Nothing;
 }
@@ -687,6 +688,7 @@ Do Shell::touchDown(float x, float y, double now)
 	if (at == Playing) player.touchDown(x, y);
 	if (at == Sticking) album.touchDown(x, y);
 	if (at == Growing) grove.touchDown(x, y);
+	if (at == Fighting) brave.touchDown(x, y);
 	if (at == Chats) chats.touchDown(x, y);
 	if (at == Find) search.touchDown(x, y);
 	if (at == Power && rowAt(x, y) >= 0 && rowAt(x, y) != pick) { pick = rowAt(x, y); finger = false; }
@@ -701,6 +703,7 @@ Do Shell::touchMove(float x, float y, double now)
 	if (at == Playing) player.touchMove(x, y);
 	if (at == Sticking) album.touchMove(x, y);
 	if (at == Growing) grove.touchMove(x, y);
+	if (at == Fighting) brave.touchMove(x, y);
 	if (at == Chats) chats.touchMove(x, y);
 	if (at == Find) search.touchMove(x, y);
 	return Do::Nothing;
@@ -726,7 +729,7 @@ Do Shell::touchUp(float x, float y, double now)
 	case Lighting: if (!hills.tap(x, y)) toGames(); break;
 	case Growing: if (!grove.touchUp(x, y)) toGames(); break;
 	case Rolling: if (!downhill.tap(x, y)) toGames(); break;
-	case Fighting: if (!brave.tap(x, y)) toGames(); break;
+	case Fighting: if (!brave.touchUp(x, y)) toGames(); break;
 	case Games: if (!arcade.tap(x, y)) toSquare(); else if (arcade.wants()) play(); break;
 	case Meeting: if (!door.tap(x, y)) leaveGate(); break;
 	case Pieces: puzzle.tap(x, y); break;

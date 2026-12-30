@@ -255,7 +255,7 @@ int main()
 					hand = e.key == aurora::Key::B ? menu::Touch::Back : e.key == aurora::Key::A ? menu::Touch::Choose : menu::Touch::Key;
 					if (e.key <= aurora::Key::Right) { held = (int)e.key; repeatAt = now + .35; }
 				}
-				else if (e.type == menu::Event::Release) { if ((int)e.key == held) held = -1; }
+				else if (e.type == menu::Event::Release) { shell.release(e.key); if ((int)e.key == held) held = -1; }
 				else if (e.type == menu::Event::Start) { d = shell.start(); hand = menu::Touch::Key; }
 				else if (e.type == menu::Event::Select) { d = shell.select(); hand = shell.page() == menu::Shell::Home ? menu::Touch::Back : menu::Touch::Key; }
 				else if (e.type == menu::Event::TouchDown) { touching = true; d = shell.touchDown(x, y, now); hand = menu::Touch::Finger; }
@@ -292,7 +292,7 @@ int main()
 		// started, so the list of input devices is looked at every other second (not while a finger is down)
 		bool changed = false;
 		if (now >= rescanAt && !touching) { const std::string nodes = inputNodes(); changed = nodes != seen; seen = nodes; rescanAt = now + 2; }
-		if (gone || changed) { buttons.open(touch); held = -1; }
+		if (gone || changed) { buttons.open(touch); held = -1; shell.letGo(); }
 		if (what == menu::Do::Launch)
 		{
 			what = menu::Do::Nothing;

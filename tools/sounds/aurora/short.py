@@ -181,11 +181,10 @@ first = lambda n: Bit(n).play('marimba', 'F4 A4 C5 F5', 0, .08, .9).play('vibes'
 save('clicks/marble-win', first(2.4), -22, .3, 1.2)
 save('clicks/marble-cheer', first(3.2).play('kalimba', 'F5 A5 C6 F6 A6 C7', .8, .1, .8).play('chimes', 'F5 A5 C6 F6', 1.4, .012, .85, 0, 1.6, .8).play('glock', 'A6 C7 F7 C7 F7', 1.45, .09, .5, 0, 1., .5, 1.2), -20, .3, 1.3)
 save('clicks/marble-end', Bit(1.6).play('vibes', 'C5 F5 A5', 0, .1, .8, 0, 1., .4), -25, .15)
-# ---- the Wooden Knights (menu/knights.cpp): a fight begins, somebody runs off, a hit and a perfect one, the lid of a pot,
-# past him, all together, the giant gets ready, yawns or eats, one jumped in time, ouch, he is happy, champions, and he is not
+# ---- the Wooden Knights (menu/knights.cpp): a fight begins, a hit and a perfect one, the lid of a pot,
+# past him, all together, the giant gets ready, yawns or eats, a sword held up, ouch, he is happy, champions, and he is not
 wood = lambda n: Bit(n).hit(LOG, 0, .7).hit(WOOD, .01, .6, 300, .3)
 save('clicks/knight-start', Bit(1.8).hit(LOG2, 0, .6).hit(LOG2, .18, .6).hit(LOG, .36, .7).play('marimba', 'F4 C5 F5', .36, .09, .85).play('vibes', 'A5 C6', .62, .02, .6, 0, .9, .4), -24, .16)
-save('clicks/knight-go', Bit(.8).hit(RUB, 0, .5, 1200, .3).play('marimba', 'C5 D5 F5', .04, .07, .6, 0, .3), -28, .05)
 save('clicks/knight-hit', wood(.9).play('marimba', 'F4 C5', .02, .04, .7, 0, .4), -23, .08)
 save('clicks/knight-perfect', wood(1.4).play('marimba', 'F4 C5 F5', .02, .04, .7, 0, .4).play('glock', 'A6 C7 F7', .08, .06, .5, 0, .9), -22, .14)
 save('clicks/knight-clonk', Bit(1.1).hit(TRI, 0, .5, 700, .5).hit(CLAVE, 0, .6, 300, .2).play('chimes', 'F4', 0, .1, .5, 0, .4), -25, .1)
@@ -195,6 +194,14 @@ save('clicks/knight-wind', Bit(.9).hit(LOG2, 0, .5).hit(LOG2, .22, .6).play('mar
 save('clicks/knight-yawn', Bit(1.2).play('ocarina', 'A4 F4 D4', 0, .22, .4, 0, .3, .3), -29, .16)
 save('clicks/knight-snack', Bit(1.2).hit(SHAKE, .1, .5, 900, .15).hit(SHAKE, .35, .5, 900, .15).hit(SHAKE, .6, .5, 900, .15).play('balafon', 'F4 A4 F4', .1, .25, .4, 0, .3), -28, .05)
 save('clicks/knight-block', Bit(.8).hit(WOOD, 0, .7, 300, .25).play('marimba', 'A4 F5', .02, .05, .7, 0, .4), -25, .08)
+# (a sword through the air, a jump, a roll over the floor, a block just in time, something heavy comes down, a throw, the cheer is full)
+save('clicks/knight-swing', Bit(.35).hit(RUB, 0, .5, 1800, .12), -31, .03)
+save('clicks/knight-jump', Bit(.5).play('marimba', 'C5 G5', 0, .06, .5, 0, .2), -30, .05)
+save('clicks/knight-roll', Bit(.6).hit(RUB, 0, .5, 900, .2).hit(LOG, .08, .3).hit(LOG, .2, .2), -28, .05)
+save('clicks/knight-parry', Bit(1.6).hit(WOOD, 0, .7, 300, .25).hit(TRI, .01, .5, 700, .8).play('chimes', 'C6 F6', .02, .03, .7, 0, 1.).play('glock', 'C7 F7 A7', .06, .05, .5, 0, .9), -22, .15)
+save('clicks/knight-slam', Bit(1.1).hit(LOG2, 0, .9).hit('Cajon/Cajon_hit1_fff_rr1.wav', 0, .9, 40, .6).play('balafon', 'F3', 0, .1, .6, 0, .4), -22, .12)
+save('clicks/knight-throw', Bit(.6).play('balafon', 'C5 A4 F4', 0, .05, .5, 0, .2).hit(RUB, 0, .4, 1500, .1), -28, .05)
+save('clicks/knight-full', Bit(1.6).play('kalimba', 'F5 A5 C6 F6', 0, .07, .8).play('glock', 'F7', .3, .1, .5, 0, 1.), -25, .15)
 save('clicks/knight-ouch', Bit(1.).hit(LOG2, 0, .8).play('balafon', 'F4 D4 C4', .05, .09, .7, 0, .4), -24, .08)
 brave = lambda n: Bit(n).hit(LOG, 0, .5).hit(LOG, .16, .5).play('marimba', 'F4 C5 F5 A5 C6', 0, .08, .9).play('vibes', 'F5 A5 C6 F6', .42, .02, .7, 0, 1.3, .5).play('glock', 'C7 F7', .58, .1, .4, 0, 1., .5, 1.1)
 save('clicks/knight-win', brave(2.4), -22, .3, 1.2)

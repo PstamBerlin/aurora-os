@@ -38,6 +38,8 @@ public:
 	~Shell();
 
 	Do key(aurora::Key k);
+	void release(aurora::Key k) { brave.release(k); }	// (only the Wooden Knights ask how long a button is held)
+	void letGo() { brave.letGo(); }		// nobody knows any more which are
 	Do start();	// START: the power card, or the password typed
 	Do select();	// SELECT: a game by its name, from the home screen; there: back
 	Do touchDown(float x, float y, double now);	// bottom screen, in 640x480 units

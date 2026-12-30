@@ -75,7 +75,7 @@ static std::string appSong(Shell::Page p)
 	case Shell::Lighting: return "moonrise";
 	case Shell::Growing: return "bubbles";
 	case Shell::Rolling: return "weekend";
-	case Shell::Fighting: return "badges";
+	case Shell::Fighting: return "knights";
 	default: return "";
 	}
 }
@@ -120,6 +120,7 @@ Ear::Heard Ear::listen(const Shell& s, Touch hand, bool launch)
 	treeCues = s.bigTreehouse().cues();
 	if (!first && s.page() == Shell::Rolling && s.marbleRace().cues() != raceCues) h.click = s.marbleRace().cue();
 	raceCues = s.marbleRace().cues();
+	if (s.page() == Shell::Fighting && page == Shell::Fighting && s.woodenKnights().busy()) h.click = "";	// (there the buttons are swords)
 	if (!first && s.page() == Shell::Fighting && s.woodenKnights().cues() != knightCues) h.click = s.woodenKnights().cue();
 	knightCues = s.woodenKnights().cues();
 	h.soft = h.click == "tick" || h.click == "bump";

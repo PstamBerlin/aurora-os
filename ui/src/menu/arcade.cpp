@@ -17,7 +17,7 @@ namespace {
 
 const float TOP = 58, HIGH = 156, WIDE = 300, GAP = 8, ART = 178, SMALL = .7f;	// (the pictures are drawn on a smaller sheet)
 const char* const NAME[] = { "Lamp Lighters", "Big Treehouse", "Marble Race", "Wooden Knights" };
-const char* const ABOUT[][2] = { { "Mix coloured light", "with your visitors" }, { "Fit all their rooms", "into a giant tree" }, { "Build the track,", "then race them" }, { "Fight grumpy", "giants together" } };
+const char* const ABOUT[][2] = { { "Mix coloured light", "with your visitors" }, { "Fit all their rooms", "into a giant tree" }, { "Build the track,", "then race them" }, { "Dodge and strike", "grumpy giants" } };
 const Quarter TWO[] = { { 16, 300 }, { 324, 300 } };
 float left(int i) { return 16 + i % 2 * (WIDE + GAP); }
 float above(int i) { return TOP + i / 2 * (HIGH + GAP); }

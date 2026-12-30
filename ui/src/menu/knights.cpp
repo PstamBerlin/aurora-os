@@ -24,14 +24,23 @@ using knight::TEAM;
 
 namespace {
 
-const float PI = 3.14159265f, GROUND = 418, TALL = 158, CARD_Y = 122, CARD_H = 206;
-const uint32_t GOLD = 0xffffc53d, OUCH = 0xffe2455b, FINE = 0xff128a6d;
+const float PI = 3.14159265f, GROUND = 418, TALL = 132, HIGH = 240;	// (how high a Starfolk and a giant are)
+const float DEEP = .36f;						// the floor seen from the side: so much of its depth is left
+const double READY = 1.3;						// before it begins
+const uint32_t GOLD = 0xffffc53d, OUCH = 0xffe2455b, FINE = 0xff128a6d, SKY = 0xff3f7fe8;
 const char* const PARTS[] = { "The meadow", "The castle", "The clouds" };
-const char* const SWING[] = { "Strike", "Leap", "Spin", "Shield" };
-const char* const PLACE[] = { "head", "belly", "legs" };
-struct Told { const char *name, *how; };
-const Told ATTACK[] = { { "Next he yawns", "Nothing to be afraid of" }, { "Next he stomps", "One ring: jump!" }, { "Next he slams", "One quick ring, it costs 2 hearts" }, { "Next he drums", "Three rings, one after the other" },
-	{ "Next he plays a trick", "The ring stops, wait for it! 2 hearts" }, { "Next he eats cake", "Take 5 from him now and it falls down" } };
+struct Hint { const char *name, *how; };
+const Hint ATTACK[] = { { "He yawns", "Strike him now!" }, { "He lifts it up high!", "Roll out of the lane!" }, { "He is about to stomp!", "Jump when the ring gets to you" }, { "He swings all around!", "Jump, or run out of the circle" },
+	{ "He throws balls!", "Strike them back at him" }, { "He eats a cake", "Strike fast and it falls down!" }, { "He drums three times!", "Roll out of each lane" }, { "He is going to run!", "Roll out of his way" }, { "A trick! He waits..", "Not yet.. roll when it comes down" } };
+// the round buttons on the lower screen: where they are, and what they do
+enum Sign { Strike, Roll, Leap, Together, Cover, Rest, SIGNS };
+struct Round { float x, y, r; const char *letter, *what; uint32_t color; };
+const Round SIGN[] = { { 572, 226, 46, "A", "Strike", RED }, { 480, 308, 46, "B", "Roll", AMBER }, { 480, 144, 46, "X", "Jump", BLUE }, { 388, 226, 46, "Y", "All", GREEN } };
+const float PAD_X = 126, PAD_Y = 226, PAD_R = 92;
+const float RAISE_X = 250, RAISE_Y = 336, RAISE_W = 140, RAISE_H = 44, REST_X = 508, REST_W = 116;
+
+float low(float z) { return GROUND + z * DEEP; }
+float near(float z) { return 1 + z * .0011f; }
 
 Knights::Member guest(const std::string& body)
 {
@@ -55,11 +64,14 @@ void heart(Canvas& c, float x, float y, float size, uint32_t color)
 	b.place(x * k, y * k, size * k, size * k);
 	b.move(0, .42f).curve(-.7f, -.02f, -.42f, -.52f, 0, -.2f).curve(.42f, -.52f, .7f, -.02f, 0, .42f).fill(color);
 }
-// how far a ring has closed, 0 to 1
-double closed(const knight::Ring& r, double t)
+// a circle on the floor; wide: how thick its line is, 0: all of it
+void onFloor(Canvas& c, float x, float y, float r, float wide, uint32_t color)
 {
-	const double all = r.at - r.from - r.rest, e = t - r.from, half = all * .55;
-	return std::max(0., (e < half ? e : e < half + r.rest ? half : e - r.rest) / all);
+	const float k = c.w / W;
+	buddies::Brush b(c);
+	b.place(x * k, y * k, k, k);
+	b.oval(0, 0, r, r * DEEP);
+	if (wide > 0) b.stroke(wide, color); else b.fill(color);
 }
 
 }
@@ -94,41 +106,19 @@ void Knights::me(const std::vector<buddies::Buddy>& all)
 
 // ---- what is kept ---------------------------------------------------------------------------------------------------
 
-// stars <24 numbers>; fight <which> <his mood> <hearts> <cheer> <turn> <who rests, four numbers> as it stood before this
-// turn, and m <who> for each of the three others
+// stars <24 numbers>. (A fight lasts a minute: it isn't kept. The first version wrote more, which is passed over.)
 void Knights::load()
 {
 	stars.assign((size_t)GIANTS, 0);
-	with.clear(); play = knight::Fight();
 	std::istringstream all(slurp(file()));
 	std::string l;
-	knight::Fight f;
-	bool there = false;
-	std::vector<Member> crew;
 	while (std::getline(all, l))
 	{
 		std::istringstream line(l);
-		std::string what, a;
+		std::string what;
 		line >> what;
 		if (what == "stars") for (int i = 0, s; i < GIANTS && line >> s; i++) stars[(size_t)i] = s >= 0 && s <= 3 ? s : 0;
-		if (what == "fight")
-		{
-			crew.clear(); f = knight::Fight();
-			there = bool(line >> f.number >> f.mood >> f.hearts >> f.cheer >> f.turn >> f.rest[0] >> f.rest[1] >> f.rest[2] >> f.rest[3]);
-			there = there && f.number >= 0 && f.number < GIANTS && f.mood > 0 && f.mood <= knight::moodOf(f.number) && f.hearts > 0 && f.hearts <= knight::HEARTS && f.cheer >= 0 && f.cheer <= knight::CHEER && f.turn >= 0 && f.turn < 10000;
-			for (int i = 0; i < TEAM; i++) f.rest[i] = i && f.rest[i] == 1;		// (oneself never rests)
-		}
-		if (what == "m" && crew.size() < 9 && line >> a)
-		{
-			int i = -1;
-			if (a == "own" || a == "animal") line >> i;
-			if (a == "own" && i >= 0 && i < 3) crew.push_back(native(i));
-			else if (a == "animal" && i >= 0 && i < ANIMALS) crew.push_back(native(3 + i));
-			else if (const std::string b = bodyOf(a); !b.empty()) crew.push_back(guest(b));
-		}
 	}
-	if (!there || !openGiant(f.number) || (int)crew.size() != TEAM - 1) return;
-	play = f; with = crew;
 }
 
 void Knights::save()
@@ -136,13 +126,6 @@ void Knights::save()
 	std::string o = "stars";
 	for (int s : stars) o += " " + std::to_string(s);
 	o += "\n";
-	if (!with.empty() && !play.won() && !play.lost())
-	{
-		o += "fight";
-		for (int v : { play.number, play.mood, play.hearts, play.cheer, play.turn, play.rest[0], play.rest[1], play.rest[2], play.rest[3] }) o += " " + std::to_string(v);
-		o += "\n";
-		for (const Member& m : with) o += "m " + (m.own >= 0 ? "own " + std::to_string(m.own) : m.animal >= 0 ? "animal " + std::to_string(m.animal) : hexOf(m.body)) + "\n";
-	}
 	const std::string next = file() + ".new";
 	bool ok;
 	{ std::ofstream f(next, std::ios::binary); f << o; f.flush(); ok = f.good(); }
@@ -168,8 +151,10 @@ std::vector<Knights::Member> Knights::gather(int number) const
 void Knights::prepare(int number)
 {
 	with = gather(number);
-	play = knight::begin(number);
-	pick = 0; perfects = 0;
+	play = knight::begin(number, slower() && fellTo == number);
+	words.clear(); flashes.clear();
+	hitAt = ouchAt = shakeAt = landAt = -99; still = late = endAt = 0;
+	lid = 0; turn = play.yaw;
 }
 
 void Knights::open()
@@ -178,101 +163,90 @@ void Knights::open()
 	meet::Book b;
 	b.load(slurp(sys.card() + "/aurora-visitors.txt"));
 	for (const auto& g : b.guests()) if (!bodyOf(hexOf(g.body)).empty()) book.push_back(g);
-	message.clear(); word.clear();
+	message.clear();
 	load();
-	beats.clear(); falls = 0; fellTo = -1; perfects = 0; pick = 0;
-	turnAt = wordAt = -99;
-	if (begun()) { spot = play.number; go(Choosing); return; }	// (it goes on where it was)
+	falls = 0; fellTo = -1; paused = false; turnAt = -99;
+	letGo();
 	spot = std::min(GIANTS - 1, nextGiant());
 	prepare(spot);
 	go(Lineup);
 }
 
-void Knights::choose(int who)
+void Knights::start(int number)
 {
-	pick = who;
+	spot = number;
+	prepare(number);
+	paused = false;
+	letGo();
+	go(Fighting);
+	ring("knight-start");
+}
+
+void Knights::word(const std::string& text, float x, float y, float size, uint32_t color)
+{
+	if (words.size() > 7) words.erase(words.begin());
+	// (two numbers at the same place would be one that nobody can read)
+	const float aside = size < 45 && text.size() < 3 ? 40 * (chance(cued + (int)words.size(), 7) - .5f) : 0;
+	words.push_back({ x + aside, y, size, text, color, clock });
+}
+
+// What the rules tell. Several things may happen at once, and only the one that matters most is heard
+void Knights::hear()
+{
+	static const struct { const char* click; int much; } SOUND[] = { { "knight-swing", 1 }, { "knight-hit", 4 }, { "knight-perfect", 6 }, { "knight-clonk", 5 }, { "knight-jump", 2 }, { "knight-roll", 2 }, { "knight-ouch", 9 }, { "knight-block", 7 }, { "knight-parry", 8 }, { "knight-block", 7 },
+		{ "knight-wind", 5 }, { "knight-slam", 6 }, { "knight-slam", 6 }, { "knight-roll", 5 }, { "knight-throw", 4 }, { "knight-hit", 6 }, { "knight-wind", 5 }, { "knight-yawn", 5 }, { "knight-snack", 5 }, { "knight-miss", 5 }, { "knight-perfect", 7 }, { "knight-hit", 1 }, { "knight-miss", 3 }, { "knight-ouch", 7 },
+		{ "knight-full", 8 }, { "knight-all", 10 }, { "knight-all", 11 }, { "knight-miss", 11 } };
+	int best = 0;
+	for (const knight::Told& e : play.told)
+	{
+		const auto& s = SOUND[e.what];
+		if (s.much > best) { best = s.much; ring(s.click); }
+		const float x = e.x, y = low(e.z) - e.y;
+		const auto flash = [&](int kind) { if (flashes.size() > 11) flashes.erase(flashes.begin()); flashes.push_back({ kind, x, y, clock }); };
+		const auto quake = [&](float much) { shakeAt = clock; shake = much; };
+		switch (e.what)
+		{
+		case knight::Hit: hitAt = clock; still = .045; flash(0); word(std::to_string(e.much), x, y - 26, 30, 0xffffffff); break;
+		case knight::Big: hitAt = clock; still = .08; flash(1); quake(4); word(std::to_string(e.much), x, y - 30, 42, GOLD); break;
+		case knight::Helped: hitAt = std::max(hitAt, clock - .1); flash(0); word(std::to_string(e.much), x, y - 20, 20, 0xffe4dcff); break;
+		case knight::Clonk: still = .04; flash(2); word("CLONK!", x, y - 24, 25, 0xffd5dcea); break;
+		case knight::Returned: flash(1); word("Back to you!", x, y - 30, 22, 0xffffffff); break;
+		case knight::Ouch: ouchAt = clock; still = .09; quake(7); flash(3); word("Ouch!", x, y - 66, 27, 0xffff8d9c); break;
+		case knight::Shoved: quake(4); word("Hey!", play.x, low(play.z) - 250, 26, 0xffffffff); break;
+		case knight::Blocked: quake(3); flash(2); word("Blocked", x, y - 60, 22, 0xffbfe0ff); break;
+		case knight::Parry: still = .16; quake(5); flash(4); word("Perfect block!", x, y - 66, 29, GOLD); break;
+		case knight::Covered: quake(3); flash(4); word("A friend jumped in!", x, y - 66, 23, 0xffbfe0ff); break;
+		case knight::Winding: if (e.much != knight::Yawn) word("!", x, low(e.z) - 262, 46, e.much == knight::Snack ? GOLD : 0xffff8d9c); break;
+		case knight::Slammed: case knight::Stomped: landAt = clock; quake(9); flash(5); break;
+		case knight::Dropped: flash(1); word("His cake fell down!", x, y - 40, 25, GOLD); break;
+		case knight::Ate: word("Yum! +" + std::to_string(e.much), x, y - 40, 26, 0xffff8d9c); break;
+		case knight::Full: message = "The cheer is full: press Y, all together!"; break;
+		case knight::All: message.clear(); word("All together!", W / 2, 150, 38, GOLD); break;
+		default: break;
+		}
+	}
+	play.told.clear();
+}
+
+void Knights::act(int sign)
+{
+	switch (sign)
+	{
+	case Strike: next.strike = true; break;
+	case Roll: next.roll = true; break;
+	case Leap: next.jump = true; break;
+	case Together: next.all = true; if (play.cheer < knight::CHEER && play.together < 0) { message = "Fill the stars first: hit him, and dodge"; fresh = false; } break;
+	default: break;
+	}
+}
+
+bool Knights::pause()
+{
+	if (at != Fighting || play.over()) return false;
+	paused = !paused;
+	letGo();
 	fresh = false;
-}
-
-void Knights::forward()
-{
-	if (!play.can(pick)) { message = pick == knight::Together ? "Press at the right moment to fill the cheer" : "They went just now and have to rest"; ring("bump"); return; }
-	const double r = knight::ringTime(play.number);
-	beats.assign(1, {});
-	beats[0].ring = { .35, .35 + r, 0 };
-	dealt = hurt = thumps = 0; done = false; word.clear();
-	go(Striking);
-	ring("knight-go");
-}
-
-std::vector<double> Knights::closing() const
-{
-	std::vector<double> o;
-	if (at == Striking || at == Dodging) for (const Beat& b : beats) if (b.q < 0) o.push_back(b.ring.at - t());
-	return o;
-}
-
-void Knights::press()
-{
-	for (Beat& b : beats)
-	{
-		if (b.q >= 0) continue;
-		if (t() < b.ring.from) return;			// (it isn't there yet)
-		const double off = t() - b.ring.at;
-		b.early = off < 0;
-		judge(b, std::fabs(off) <= perfect() ? knight::Perfect : std::fabs(off) <= good() ? knight::Good : knight::Miss);
-		return;
-	}
-}
-
-void Knights::judge(Beat& b, int q)
-{
-	b.q = q; b.when = t();
-	fresh = false;
-	if (q == knight::Perfect) perfects++;
-	const bool full = play.cheer >= knight::CHEER;
-	if (at == Striking)
-	{
-		const int target = pick == knight::Together ? knight::None : play.target(pick);
-		const bool lid = pick != knight::Together && target == play.now().guard, itch = pick != knight::Together && target != knight::None && target == play.now().itch;
-		dealt = play.strike(pick, q);
-		if (lid) { say("CLONK! The lid", 0xff5f6a80); ring("knight-clonk"); }
-		else if (q == knight::Miss) { say(b.early ? "Too early" : "Too late", OUCH); ring("knight-miss"); }
-		else { say(itch ? "That tickles!" : q == knight::Perfect ? "Perfect!" : "Good!", q == knight::Perfect ? GOLD : FINE); ring(pick == knight::Together ? "knight-all" : q == knight::Perfect ? "knight-perfect" : "knight-hit"); }
-	}
-	else
-	{
-		const bool shielded = play.covered && q == knight::Miss;
-		const int h = play.guard(q);
-		hurt += h;
-		if (h) { say(b.early ? "Too early: ouch!" : "Ouch!", OUCH); ring("knight-ouch"); }
-		else if (shielded) { say("The shield holds!", 0xff3f7fe8); ring("knight-block"); }
-		else { say(q == knight::Perfect ? "Perfect!" : "Good!", q == knight::Perfect ? GOLD : FINE); ring(q == knight::Perfect ? "knight-perfect" : "knight-block"); }
-		// (who has no hearts left needn't jump any more)
-		if (play.lost()) for (Beat& o : beats) if (o.q < 0) { o.q = knight::Miss; o.when = 1e9; }
-	}
-	if (!full && play.cheer >= knight::CHEER) message = "The cheer is full: X, all together!";
-}
-
-void Knights::finish()
-{
-	if (at == Striking)
-	{
-		if (play.won()) { over(); return; }
-		beats.clear();
-		for (const knight::Ring& r : play.rings()) { Beat b; b.ring = r; beats.push_back(b); }
-		thumps = 0; done = false; word.clear();
-		go(Dodging);
-		if (play.now().attack == knight::Yawn) ring("knight-yawn"); else if (play.now().attack == knight::Snack) ring("knight-snack"); else ring("knight-wind");
-		return;
-	}
-	if (play.lost()) { over(); return; }
-	play.next();
-	beats.clear();
-	pick = play.can(pick) && pick != knight::Together ? pick : play.can(knight::Together) ? knight::Together : 0;
-	turnAt = clock;
-	go(Choosing);
-	save();
+	return true;
 }
 
 void Knights::over()
@@ -283,7 +257,9 @@ void Knights::over()
 	deck.clear();
 	for (int i = 0; i < buddies::DANCES; i++) deck.push_back(i);
 	std::shuffle(deck.begin(), deck.end(), std::mt19937(std::random_device()()));
-	word.clear(); message.clear(); beats.clear();
+	message.clear();
+	for (int i = 0; i <= TEAM; i++) last[i] = spotOf(i);
+	letGo();
 	go(Over);
 	save();
 	ring(won ? play.number % PART == PART - 1 ? "knight-cheer" : "knight-win" : "knight-end");
@@ -297,57 +273,75 @@ bool Knights::lineupKey(Key k)
 	if (k == Key::Right) to++;
 	if (k == Key::Up) to -= PART;
 	if (k == Key::Down) to += PART;
-	if (to != spot && to >= 0 && to < GIANTS) { spot = to; if (spot != play.number || !begun()) turnAt = clock; }
+	if (to != spot && to >= 0 && to < GIANTS) { spot = to; prepare(spot); turnAt = clock; }
 	if (k != Key::A) return true;
 	if (!openGiant(spot)) { message = "First cheer up the giant before"; ring("bump"); return true; }
-	if (!begun() || play.number != spot) prepare(spot);	// (else it goes on)
-	turnAt = clock;
-	go(Choosing);
-	save();
-	ring("knight-start");
+	start(spot);
 	return true;
-}
-
-void Knights::chooseKey(Key k)
-{
-	if (k == Key::B) { spot = play.number; go(Lineup); return; }
-	const int all = play.can(knight::Together) ? TEAM + 1 : TEAM;
-	if (k == Key::Left || k == Key::L) choose((pick + all - 1) % all);
-	if (k == Key::Right || k == Key::R) choose((pick + 1) % all);
-	if (k == Key::Down && play.can(knight::Together)) choose(knight::Together);
-	if (k == Key::Up && pick == knight::Together) choose(0);
-	if (k == Key::X) { choose(knight::Together); if (!play.can(pick)) { forward(); choose(0); return; } forward(); }
-	if (k == Key::A) forward();
 }
 
 void Knights::overKey(Key k)
 {
+	if (clock - since < .8) return;			// (still striking)
 	const bool on = play.won() && play.number + 1 < GIANTS;
-	if (k == Key::B) { spot = on ? play.number + 1 : play.number; prepare(spot); turnAt = clock; go(Lineup); save(); return; }
-	if (k != Key::A && k != Key::X) return;
-	if (clock - since < .5) return;			// (still pressing for the last ring)
-	spot = k == Key::A && on ? play.number + 1 : play.number;
-	prepare(spot); turnAt = clock;
-	go(Choosing); save(); ring("knight-start");
+	if (k == Key::B) { spot = on ? play.number + 1 : play.number; prepare(spot); turnAt = clock; go(Lineup); return; }
+	if (k == Key::A || k == Key::X) start(k == Key::A && on ? play.number + 1 : play.number);
 }
 
 bool Knights::key(Key k)
 {
-	if (at == Striking || at == Dodging) { if (k == Key::A || k == Key::B || k == Key::X || k == Key::Y) press(); return true; }
+	if (busy())
+	{
+		// (a direction that is held down comes again and again: that is one press)
+		const bool was = held[(int)k];
+		held[(int)k] = true;
+		if (was) return true;
+		if (k == Key::A) act(Strike);
+		if (k == Key::B) act(Roll);
+		if (k == Key::X) act(Leap);
+		if (k == Key::Y) act(Together);
+		return true;
+	}
 	message.clear();
 	fresh = false;
-	switch (at)
-	{
-	case Lineup: return lineupKey(k);
-	case Choosing: chooseKey(k); break;
-	default: overKey(k); break;
-	}
+	if (at == Lineup) return lineupKey(k);
+	if (at == Over) { overKey(k); return true; }
+	if (k == Key::A) pause();
+	if (k == Key::X) start(play.number);
+	if (k == Key::B) { paused = false; spot = play.number; prepare(spot); turnAt = clock; go(Lineup); }
 	return true;
 }
 
-bool Knights::tap(float x, float y)
+void Knights::release(Key k) { held[(int)k] = false; }
+void Knights::letGo() { std::fill(std::begin(held), std::end(held), false); next = knight::Input(); finger = Off; padX = padY = 0; lit = -1; }
+
+bool Knights::touchDown(float x, float y)
 {
-	if (at == Striking || at == Dodging) { press(); return true; }
+	if (!busy()) return false;
+	finger = Else; fresh = false;
+	for (int i = 0; i < 4; i++) if (std::hypot(x - SIGN[i].x, y - SIGN[i].y) < SIGN[i].r + 8) { lit = i; act(i); return true; }
+	if (x >= RAISE_X && x < RAISE_X + RAISE_W && y >= RAISE_Y - 6 && y < RAISE_Y + RAISE_H + 6) { finger = Raise; lit = Cover; return true; }
+	if (x >= REST_X && y >= BUTTON_Y) { lit = Rest; return true; }
+	if (x < 246 && y < BUTTON_Y - 8 && y > 90) { finger = Pad; touchMove(x, y); }
+	return true;
+}
+void Knights::touchMove(float x, float y)
+{
+	if (finger != Pad) return;
+	const float dx = (x - PAD_X) / 52, dy = (y - PAD_Y) / 52, far = std::hypot(dx, dy);
+	padX = far < .25f ? 0 : dx / std::max(1.f, far); padY = far < .25f ? 0 : dy / std::max(1.f, far);
+	fresh = false;
+}
+bool Knights::touchUp(float x, float y)
+{
+	if (finger != Off)
+	{
+		const bool rest = lit == Rest && x >= REST_X && y >= BUTTON_Y;
+		finger = Off; padX = padY = 0; lit = -1; fresh = false;
+		if (rest) pause();
+		return true;
+	}
+	if (at == Fighting) { if (!paused) return true; const int b = hit(THREE, 3, x, y); return b < 0 ? true : key(b == 0 ? Key::A : b == 1 ? Key::X : Key::B); }
 	message.clear();
 	fresh = false;
 	if (const int b = hit(THREE, 3, x, y); b >= 0)
@@ -360,12 +354,7 @@ bool Knights::tap(float x, float y)
 		const int c = (int)std::floor((x - 24) / 74), r = (int)std::floor((y - 56) / 106);
 		if (c < 0 || c >= PART || r < 0 || r > 2) return true;
 		if (r * PART + c == spot) return key(Key::A);
-		spot = r * PART + c;
-	}
-	if (at == Choosing)
-	{
-		if (y >= CARD_Y && y < CARD_Y + CARD_H) for (int i = 0; i < TEAM; i++) if (x >= FOUR[i].x && x < FOUR[i].x + FOUR[i].w) { if (i == pick) forward(); else choose(i); return true; }
-		if (y >= 332 && y < 386 && play.can(knight::Together)) { if (pick == knight::Together) forward(); else choose(knight::Together); }
+		spot = r * PART + c; prepare(spot); turnAt = clock;
 	}
 	return true;
 }
@@ -373,23 +362,31 @@ bool Knights::tap(float x, float y)
 bool Knights::tick(double now)
 {
 	if (clock == 0) since = now;
+	float dt = (float)std::max(0., std::min(.1, now - clock));	// (after a long wait it goes on where it was)
 	clock = now;
-	if (at != Striking && at != Dodging) return true;
-	fresh = false;
-	for (Beat& b : beats) if (b.q < 0 && t() > b.ring.at + good()) { b.early = false; judge(b, knight::Miss); }
-	double last = 0;
-	for (const Beat& b : beats) last = std::max(last, b.ring.at);
-	if (at == Striking) { if (t() > last + (play.won() ? 1.5 : 1.05)) finish(); return true; }
-	const int attack = play.now().attack;
-	if (attack == knight::Snack && !done && t() > 1.1)
+	if (at != Fighting) return true;
+	if (paused) { since += dt; return true; }
+	words.erase(std::remove_if(words.begin(), words.end(), [&](const Word& w) { return clock - w.at > 1; }), words.end());
+	flashes.erase(std::remove_if(flashes.begin(), flashes.end(), [&](const Flash& f) { return clock - f.at > 1; }), flashes.end());
+	// the lid goes to its place, and he turns, a little behind the rules
+	const int guard = play.guard();
+	lid += ((guard != knight::None ? 1.f : 0.f) - lid) * std::min(1.f, dt * 11);
+	if (guard != knight::None) { const float to = giantPlace(guard == knight::Head ? 0 : 1); lidY = lid < .2f ? to : lidY + (to - lidY) * std::min(1.f, dt * 12); }
+	const float to = play.phase == knight::Wind && play.doing == knight::Sweep ? play.aim + 1.5f * gentle(play.t / play.most * 1.4f) : std::max(-1.12f, std::min(1.12f, play.yaw));	// (his face can always be seen)
+	turn = play.phase == knight::Blow && play.doing == knight::Sweep ? play.yaw : turn + std::max(-9 * dt, std::min(9 * dt, to - turn));
+	if (t() < READY) { next = knight::Input(); return true; }
+	if (play.over()) { if (endAt <= 0) endAt = clock; if (clock - endAt > 1.3) over(); return true; }
+	if (still > 0) { still -= dt; if (still > 0) return true; dt = (float)-still; still = 0; }
+	next.x = (float)held[(int)Key::Right] - (float)held[(int)Key::Left] + padX;
+	next.z = (float)held[(int)Key::Down] - (float)held[(int)Key::Up] + padY;
+	if (const float push = std::hypot(next.x, next.z); push > 1) { next.x /= push; next.z /= push; }
+	next.shield = held[(int)Key::L] || held[(int)Key::R] || finger == Raise;
+	for (late += dt; late >= knight::STEP; late -= knight::STEP)
 	{
-		done = true;
-		const bool fell = play.dealt >= knight::Fight::HARD;
-		const int m = play.snack();
-		say(fell ? "His cake fell down!" : m ? "Yum! Grumpy again: +" + std::to_string(m) : "Yum!", fell ? FINE : OUCH);
-		if (fell) ring("knight-perfect");
+		play.step(knight::STEP, player ? player(play) : next);
+		next.strike = next.jump = next.roll = next.all = false;
 	}
-	if (t() > (beats.empty() ? attack == knight::Snack ? 2.5 : 1.7 : last + (play.lost() ? 1.6 : 1.05))) finish();
+	hear();
 	return true;
 }
 
@@ -423,8 +420,8 @@ void Knights::hearts(Canvas& c, float x, float y, float size)
 	for (int i = 0; i < knight::HEARTS; i++) heart(c, x + i * size * 1.12f, y, size, i < play.hearts ? OUCH : faded(0xff1b1350, .22f));
 }
 
-// The meadow, the castle's yard or the clouds, and who looks on. Made once for each giant
-void Knights::arena(Canvas& c)
+// The meadow, the castle's yard or the clouds, and who looks on. Made once for each giant. down: the ground shakes
+void Knights::arena(Canvas& c, float down)
 {
 	const int part = (at == Lineup ? spot : play.number) / PART;
 	std::vector<int> looksOn;
@@ -442,20 +439,42 @@ void Knights::arena(Canvas& c)
 		place = soon.get(); placeFor = soonFor;
 		if (key != placeFor && at != Lineup) { paintArena(place, part, looksOn, GROUND); placeFor = key; }
 	}
-	std::copy(place.px.begin(), place.px.end(), c.px.begin());
+	const int by = (int)std::lround(down * c.w / W);
+	for (int y = 0; y < c.h; y++) std::copy_n(&place.px[(size_t)std::max(0, std::min(c.h - 1, y - by)) * c.w], c.w, &c.px[(size_t)y * c.w]);
+}
+
+// Where somebody is: the four, and TEAM for the giant
+Knights::Spot Knights::spotOf(int who) const
+{
+	static const Spot HOME[TEAM + 1] = { { 250, 34, 0 }, { 186, -34, 0 }, { 118, 34, 0 }, { 56, -34, 0 }, { 490, 0, 0 } };
+	if (at == Lineup) return HOME[who];
+	if (at == Over)
+	{
+		const float u = gentle((float)t() / .7f);
+		return { last[who].x + (HOME[who].x - last[who].x) * u, last[who].z + (HOME[who].z - last[who].z) * u, last[who].lift * (1 - u) };
+	}
+	if (who == TEAM) return { play.x, play.z, play.hop };
+	Spot s = who ? Spot{ play.mate[who - 1].x, play.mate[who - 1].z, play.mate[who - 1].y } : Spot{ play.me.x, play.me.z, play.me.y };
+	if (play.together >= 0)		// (all four fly at him from where they stand, and back again)
+	{
+		const float u = play.together, there = gentle(u / .72f) * (1 - gentle((u - .95f) / .5f)), a = -1.2f + who * .75f;
+		s.x += (play.x + std::sin(a) * 92 - s.x) * there; s.z += (play.z + 30 + std::cos(a) * 40 - s.z) * there;
+		s.lift = 150 * std::sin(PI * clamp01(u / .8f)) + 40 * std::sin(PI * clamp01((u - .9f) / .5f));
+	}
+	return s;
 }
 
 // the giant as he stands now
 Stand Knights::stand() const
 {
 	Stand s;
-	s.x = 492; s.y = GROUND; s.size = 276;
-	const float breath = (float)std::sin(clock * 2.1), t = (float)this->t();
+	const Spot here = spotOf(TEAM);
+	const float breath = (float)std::sin(clock * 2.1), u = play.t / std::max(.01f, play.most), h = play.t;
+	s.x = here.x; s.y = low(here.z); s.size = HIGH * near(here.z);
 	s.squash = .025f * breath;
 	s.blink = std::fmod(clock + 1.3, 3.7) < .13;
-	const int number = at == Lineup ? spot : play.number;
 	if (at == Lineup) { s.lean = .02f * breath; return s; }
-	s.grumpy = clamp01(play.mood / (float)knight::moodOf(number));
+	s.grumpy = clamp01(play.mood / (float)knight::moodOf(play.number));
 	if (at == Over)
 	{
 		if (!play.won()) { s.tool = .5f + .5f * (float)std::sin(clock * 4); s.lean = .03f * (float)std::sin(clock * 4); return s; }
@@ -464,195 +483,289 @@ Stand Knights::stand() const
 		s.squash = .04f * (float)std::fabs(std::sin(clock * 6));
 		return s;
 	}
-	// the lid goes to its place
-	const knight::Turn now = play.now(), was = play.turn ? knight::turnOf(number, play.turn - 1) : knight::Turn{ knight::None, knight::None, 0 };
-	const float move = gentle((float)(clock - turnAt - .1) / .4f);
-	const float from = was.guard == knight::None ? 0 : 1, to = now.guard == knight::None ? 0 : 1;
-	s.lid = from + (to - from) * move;
-	const float toY = to > 0 ? giantPlace(now.guard) : giantPlace(was.guard), fromY = from > 0 ? giantPlace(was.guard) : toY;
-	s.lidY = fromY + (toY - fromY) * move;
-	if (at == Striking && !beats.empty() && beats[0].q >= 0)
+	s.yaw = turn; s.hop = here.lift; s.lid = lid; s.lidY = lidY;
+	const float side = turn < 0 ? -1.f : 1.f;
+	const auto down = [&](float held) { s.tool = -1 + gentle((h - held) / .45f); };
+	switch (play.phase)
 	{
-		const float h = t - (float)std::max(beats[0].when, beats[0].ring.at - .12);
-		if (dealt > 0 && h > 0)
+	case knight::Stroll: if (here.lift > 0) s.lean = .05f * (float)std::sin(play.time * 7); break;
+	case knight::Wind:
+		switch (play.doing)
 		{
-			s.ouch = h < .45f && !play.won(); s.laughs = h >= .45f || play.won();
-			s.squash = .26f * std::exp(-5 * h) * std::cos(h * 22); s.lean = .16f * std::exp(-4 * h) * (pick == knight::Shield ? 1.6f : 1);
+		case knight::Slam: case knight::Trick: case knight::Drum:
+		{
+			const float falls = clamp01((h - (play.most - .1f)) / .1f);
+			s.tool = play.doing == knight::Drum && play.left < 3 ? -1 + 2 * gentle(u / .5f) : gentle(u * (play.doing == knight::Trick ? 2.6f : 1.8f));
+			s.tool += (-1 - s.tool) * falls;
+			s.lean = -side * .1f * gentle(u);
+			if (play.doing == knight::Trick && u > .4f && u < .9f) s.lean += .025f * (float)std::sin(clock * 26);	// (he holds it up there and shakes)
+			break;
 		}
-		else if (h > 0) s.lean = .05f * std::exp(-4 * h) * std::sin(h * 30);
+		case knight::Stomp: s.squash = u < .55f ? .24f * gentle(u / .5f) : -.1f; break;
+		case knight::Sweep: s.tool = -.75f * gentle(u * 2); s.squash = .1f * gentle(u); break;
+		case knight::Throw: s.tool = gentle(u * 1.6f); break;
+		case knight::Charge: s.squash = .16f * gentle(u) + .02f * (float)std::sin(clock * 30); s.lean = -side * .12f * gentle(u); break;
+		default: break;
+		}
+		break;
+	case knight::Blow:
+		switch (play.doing)
+		{
+		case knight::Sweep: s.tool = -.9f; break;
+		case knight::Throw: s.tool = play.left ? 1 - 2 * std::exp(-9 * h) : -std::exp(-4 * h); break;
+		case knight::Charge: s.lean = side * .2f; break;
+		case knight::Yawn: s.yawns = h < 1.4f; s.lean = -.06f * std::sin(h * 2.4f); break;
+		default: s.eats = true; s.squash += .05f * (float)std::fabs(std::sin(clock * 9)); break;
+		}
+		break;
+	default:
+		if (play.doing == knight::Slam || play.doing == knight::Drum || play.doing == knight::Trick) down(.5f);
+		if (play.doing == knight::Stomp) s.squash += .34f * std::exp(-6 * h) * std::cos(h * 16);
+		s.squash += .035f * (float)std::sin(clock * 9);				// (out of breath)
+		if (play.phase == knight::Dizzy) { s.lean = .13f * (float)std::sin(clock * 5); s.ouch = h < .5f; }
+		break;
 	}
-	if (at == Dodging)
+	if (const float since = (float)(clock - hitAt); since < .5f)
 	{
-		const float free = gentle(t / .3f);
-		switch (now.attack)
-		{
-		case knight::Yawn: s.yawns = t < 1.3f; s.lean = -.06f * std::sin(t * 2.4f); break;
-		case knight::Snack: s.eats = play.dealt < knight::Fight::HARD || t < .9f; if (s.eats) s.squash += .05f * (float)std::fabs(std::sin(clock * 9)); else s.ouch = t < 1.7f; s.lid *= 1 - free; break;
-		case knight::Stomp:
-		{
-			const float u = (t - (float)beats[0].ring.at + .55f) / .55f, h = t - (float)beats[0].ring.at;
-			if (u < 0) s.squash = .22f * clamp01(1 + u * 1.6f);
-			else if (u < 1) { s.hop = 88 * std::sin(PI * u); s.squash = -.1f; }
-			else s.squash = .34f * std::exp(-6 * h) * std::cos(h * 16);
-			break;
-		}
-		case knight::Slam: case knight::Trick:
-		{
-			const knight::Ring& r = beats[0].ring;
-			const float u = (float)closed(r, t), h = t - (float)r.at;
-			if (h > 0) s.tool = -1 * (1 - gentle((h - .35f) / .4f)); else if (h > -.13f) s.tool = 1 + 2 * h / -.13f - 2; else s.tool = gentle(u * 1.7f);
-			if (h > -.13f && h <= 0) s.tool = 1 - 2 * (h + .13f) / .13f;
-			s.lean = h > 0 ? -.12f * std::exp(-5 * h) : .1f * gentle(u);
-			if (r.rest > 0 && u > .53f && u < .56f) s.lean += .03f * std::sin(t * 26);		// (he holds it up there and shakes)
-			break;
-		}
-		case knight::Drum:
-		{
-			float near = 9;
-			for (const Beat& b : beats) near = std::min(near, std::fabs(t - (float)b.ring.at));
-			s.tool = -1 + 1.5f * gentle(near / .3f) * (t < beats.back().ring.at ? 1 : 1 - gentle((t - (float)beats.back().ring.at) / .5f) * .33f);
-			break;
-		}
-		}
+		s.ouch = since < .3f || play.over();
+		s.squash += .2f * std::exp(-7 * since) * std::cos(since * 26); s.lean -= side * .13f * std::exp(-6 * since);
 	}
+	if (play.won()) { const float e = endAt > 0 ? (float)(clock - endAt) : 0; s.ouch = e < .6f; s.laughs = !s.ouch; s.grumpy = 0; s.lean = .14f * std::sin(e * 9) * (1 - gentle(e)); }
 	return s;
 }
 
-void Knights::team(Canvas& c, const std::function<void()>& behind)
+// how one of the four moves; lift: up from the floor
+buddies::Move Knights::pose(int who, float& lift) const
 {
-	static const float X[] = { 258, 186, 116, 48 }, Y[] = { GROUND + 8, GROUND - 6, GROUND + 10, GROUND - 4 };
-	static const float REACH[] = { 352, 366, 344, 338 };
-	Pen p(c);
-	std::vector<buddies::Dancer> all;
-	const float t = (float)this->t(), now = (float)std::fmod(clock, 600.);
-	const bool party = at == Over && play.won();
-	int first = -1;					// (drawn last: who is in front)
-	struct Animal { int who; float x, y; std::future<glow::Picture> picture; };
-	std::vector<Animal> animals;
-	const float k = c.w / W;
-	for (int i = 0; i < TEAM; i++)
+	using buddies::Hand;
+	const float now = (float)std::fmod(clock, 600.), run = (float)std::fmod(play.time, 600.f);
+	buddies::Move m;
+	m.time = now + who;
+	m.holds = buddies::Move::Sword | buddies::Move::Shield;
+	m.pose = { Hand::Chest, Hand::Ahead };
+	m.yaw = .95f; m.blade = .45f + .07f * std::sin(now * 2.2f + who * 1.3f); m.bob = 2 * std::sin(now * 2.2f + who);
+	m.blink = std::fmod(now + who * .9f, 4.1f) < .13f;
+	lift = spotOf(who).lift;
+	if (at != Fighting)
 	{
-		float x = X[i], y = Y[i], lift = 0;
-		buddies::Move m;
-		m.time = now + i;
-		m.holds = buddies::Move::Sword | buddies::Move::Shield;
-		m.pose = { buddies::Hand::Chest, buddies::Hand::Ahead };
-		m.yaw = .95f; m.blade = .45f + .07f * std::sin(now * 2.2f + i * 1.3f); m.bob = 2 * std::sin(now * 2.2f + i);
-		m.blink = std::fmod(now + i * .9f, 4.1f) < .13f;
-		const bool goes = at == Striking && (pick == i || pick == knight::Together);
-		if (at == Choosing && play.rest[i]) { m.pose = { buddies::Hand::Down, buddies::Hand::Down }; m.blade = 1.9f; m.squat = .35f; m.mood = buddies::Mood::Sleepy; }
-		if (at == Choosing && (pick == i || pick == knight::Together)) { m.pose.right = buddies::Hand::Top; m.blade = -.15f + .2f * std::sin(now * 5); lift = 5 * std::fabs(std::sin(now * 5)); m.yaw = .7f; }
-		if (goes && !beats.empty())
-		{
-			const Beat& b = beats[0];
-			const float u = (t - (float)b.ring.from) / (float)(b.ring.at - b.ring.from), way = gentle((u - .12f) / .62f), hitAt = b.q >= 0 ? (float)std::max(b.when, b.ring.at - .12) : 1e9f, h = t - hitAt;
-			const float back = gentle((t - (float)b.ring.at - .42f) / .5f), far = way * (1 - back);
-			x += (REACH[i] - x) * far; y += (GROUND + 14 + (i & 1 ? -8 : 0) - y) * far;
-			m.stride = way > .02f && way < .98f ? std::sin(t * 17) : back > .02f && back < .98f ? std::sin(t * 14) : 0;
-			if (back > .5f && back < .98f) m.yaw = -.9f;
-			const float swung = h < 0 ? 0 : clamp01(h / .11f);
-			const int target = pick == knight::Together ? (i == 1 ? knight::Head : i == 2 ? knight::Legs : knight::Belly) : play.target(i);
-			m.was = { m.pose.left, buddies::Hand::Top }; m.pose = m.was;
-			m.blade = -.8f;
-			if (h >= 0) { m.pose.right = buddies::Hand::Ahead; m.go = swung; m.blade = -.8f + 2.5f * swung; if (h > .5f) { m.blade = .5f; } }
-			const float rise = i == knight::Leap ? 1 : i == knight::Strike && target == knight::Head ? .7f : 0;
-			if (rise > 0) lift = 176 * rise * gentle((u - .5f) / .42f) * (h > .12f || b.q < 0 ? 1 - gentle((t - (float)b.ring.at - .12f) / .35f) : 1);
-			if (i == knight::Spin && far > .1f && (h < .35f)) { m.pose = m.was = { buddies::Hand::Out, buddies::Hand::Out }; m.go = 1; m.blade = PI / 2; m.yaw = .95f + std::fmod(t * 15.f, 2 * PI); m.squat = .35f; m.stride = 0; }
-			if (i == knight::Shield && far > .1f) { m.pose = m.was = { buddies::Hand::Ahead, buddies::Hand::Side }; m.go = 1; m.blade = .4f; m.yaw = 1.15f; if (h >= 0 && h < .3f) x += 14 * std::sin(PI * h / .3f); m.nod = .15f; }
-			m.mood = b.q == knight::Miss && h > .1f ? buddies::Mood::Wow : h > .2f ? buddies::Mood::Happy : buddies::Mood::Own;
-			first = pick == knight::Together ? 0 : i;
-		}
-		if (at == Dodging)
-		{
-			const bool jump = play.now().attack == knight::Stomp || play.now().attack == knight::Drum;
-			if (i == knight::Shield && play.covered) { x += (322 - x) * gentle(t / .35f); y = GROUND + 12; m.pose.left = buddies::Hand::Ahead; m.yaw = 1.1f; m.squat = .2f; first = i; }
-			for (const Beat& b : beats)
-			{
-				if (b.q < 0) continue;
-				const float h = t - (float)b.when - i * .02f;
-				if (h < 0) continue;
-				if (b.q == knight::Miss && !play.covered && h < (play.lost() ? 9 : .8f)) { m.mood = buddies::Mood::Dizzy; m.squat = .8f * (play.lost() ? 1 : 1 - gentle((h - .5f) / .3f)); m.pose = { buddies::Hand::Down, buddies::Hand::Down }; m.blade = 2.f; x -= 16 * std::exp(-4 * h); m.sway = -.12f * std::exp(-3 * h); continue; }
-				if (b.q == knight::Miss) continue;
-				if (jump && h < .5f) { lift = 46 * std::sin(PI * h / .5f); m.pose = { buddies::Hand::Out, buddies::Hand::Up }; m.blade = 0; m.mood = buddies::Mood::Happy; }
-				else if (!jump && h < .55f) { m.pose.left = buddies::Hand::High; m.squat = .5f * (1 - gentle((h - .35f) / .2f)); m.mood = buddies::Mood::Happy; }
-			}
-		}
-		if (party)
-		{
-			float dx = X[i];
-			const int holds = m.holds;
-			m = buddies::partyMove(deck, i, -1, "", std::max(0., t * 104. / 60), dx);
-			x = std::max(48.f, dx); m.mood = i & 1 ? buddies::Mood::Happy : buddies::Mood::Laugh; m.time = now + i; m.holds = holds & buddies::Move::Sword; m.blade = .1f;
-		}
-		else if (at == Over) { m.squat = .9f; m.pose = { buddies::Hand::Clap, buddies::Hand::Clap }; m.holds = 0; m.go = 1; m.mood = i & 1 ? buddies::Mood::Dizzy : buddies::Mood::Shy; m.yaw = .5f; }
-		const float small = 1 - std::min(.45f, lift / 260);
-		p.box(x - 30 * small, y - 6 * small, 60 * small, 12 * small, 6 * small, 0x40150f30);
-		const Member* w = member(i);
-		if ((w && w->animal >= 0) || (!w && !have)) 
-		{
-			BeastPose pose;
-			pose.yaw = m.yaw; pose.blade = m.blade; pose.blink = m.blink; pose.sword = true; pose.shield = !party;
-			pose.cheers = party; pose.color = FEAST[(i * 2 + 1) % 6] & 0xffffff;
-			// (each is painted beside the others, as Starfolks are)
-			animals.push_back({ i, x, y - lift, std::async(std::launch::async, [kind = w ? w->animal : STARLET, pose, k] { return beastPicture(kind, pose, .3f * k); }) });
-		}
-		else all.push_back({ w ? &w->who : &mine, x, y - lift, TALL, m });
+		if (at == Over && !play.won()) { m.squat = .9f; m.pose = { Hand::Clap, Hand::Clap }; m.holds = 0; m.mood = who & 1 ? buddies::Mood::Dizzy : buddies::Mood::Shy; m.yaw = .5f; }
+		return m;
 	}
-	// who goes is in front of the others
-	const buddies::Buddy* front = first < 0 ? nullptr : first ? &with[(size_t)first - 1].who : &mine;
-	std::stable_sort(all.begin(), all.end(), [&](const buddies::Dancer& a, const buddies::Dancer& b) { return (a.who == front) < (b.who == front); });
-	const auto back = [&]
+	const knight::Hero& h = play.me;
+	const knight::Mate* mate = who ? &play.mate[who - 1] : nullptr;
+	const float goX = mate ? mate->goX : h.goX, goZ = mate ? mate->goZ : h.goZ, fast = std::hypot(goX, goZ), swing = mate ? mate->swing : h.swing, down = mate ? mate->down : h.down;
+	m.yaw = mate ? mate->yaw : h.yaw;
+	if (play.together >= 0)
 	{
-		behind();
-		for (Animal& a : animals) if (a.who != first) putDown(c, a.picture.get(), a.x * k, a.y * k);
-	};
-	if (all.empty()) back(); else buddies::drawBuddies(c, all, 1, false, back);
-	for (Animal& a : animals) if (a.who == first) putDown(c, a.picture.get(), a.x * k, a.y * k);
-	// the shield that is up shines over all of them
-	if (at == Dodging && play.covered)
+		const float u = play.together, hit = clamp01((u - .66f) / .12f);
+		m.yaw = std::atan2(play.x - spotOf(who).x, play.z - spotOf(who).z + 1); m.was = m.pose = { Hand::Out, Hand::Top }; m.blade = -.8f + 2.5f * hit;
+		if (hit > 0) { m.pose.right = Hand::Ahead; m.go = hit; }
+		m.mood = buddies::Mood::Laugh;
+		return m;
+	}
+	if (down >= 0)
 	{
-		buddies::Brush b(c);
-		b.place(0, 0, k, k);
-		const float a = .5f + .2f * std::sin(now * 6);
-		b.move(352, GROUND + 14).curve(392, 300, 330, 214, 190, 206).stroke(9, faded(0xff6fb6ff, a * .5f));
-		b.move(352, GROUND + 14).curve(392, 300, 330, 214, 190, 206).stroke(3.5f, faded(0xffffffff, a));
+		m.squat = .85f * (1 - gentle((down - (mate ? 1.5f : .6f)) / .3f)); m.pose = { Hand::Down, Hand::Down }; m.blade = 2; m.mood = buddies::Mood::Dizzy; m.sway = -.14f * std::exp(-3 * down);
+		return m;
+	}
+	if (fast > 20 && lift < 4) { m.stride = std::sin(run * (fast > 150 ? 17 : 11) + who); m.bob = 3 * std::fabs(std::sin(run * 17 + who)); m.pose.right = Hand::Side; m.blade = .8f; }
+	if (lift > 4) { m.pose = { Hand::Out, Hand::Up }; m.blade = 0; m.stride = .5f; m.mood = buddies::Mood::Happy; }
+	if (!mate && h.roll >= 0)
+	{
+		const float u = clamp01(h.roll / .4f);
+		m.flip = u; m.squat = .8f * std::sin(PI * u); m.pose = { Hand::Chest, Hand::Chest }; m.blade = .3f; m.stride = 0; lift += 10 * std::sin(PI * u);
+		return m;
+	}
+	if (!mate && h.shield)
+	{
+		m.pose = { Hand::Ahead, Hand::Side }; m.blade = .3f; m.yaw += .3f; m.squat = .22f; m.nod = .12f;
+		if (h.tired > 1.6f) m.sway = .03f * std::sin(now * 34);		// (the arm gets heavy)
+		return m;
+	}
+	if (swing >= 0)
+	{
+		const int way = mate ? who == 2 ? 2 : who == 1 ? 0 : 1 : h.combo;
+		const float u = clamp01((swing - .03f) / .1f), all = clamp01(swing / (way == 2 ? .4f : .3f));
+		m.stride = .7f; m.mood = buddies::Mood::Own;
+		if (way == 0) { m.was = { m.pose.left, Hand::Top }; m.pose.right = Hand::Ahead; m.go = u; m.blade = -.8f + 2.6f * u; m.nod = .1f * u; }
+		if (way == 1) { m.was = m.pose = { Hand::Chest, Hand::Out }; m.blade = PI / 2; m.yaw += 1.1f - 2.2f * gentle(u); }
+		if (way == 2) { m.was = m.pose = { Hand::Out, Hand::Out }; m.blade = PI / 2; m.yaw += 2 * PI * gentle(all); m.squat = .2f; m.stride = 0; }
+	}
+	if (play.won()) m.mood = buddies::Mood::Laugh;
+	if (play.lost()) m.mood = buddies::Mood::Wow;
+	return m;
+}
+
+// Where something is about to come down is painted on the floor: it fills up, and when it is full it happens
+void Knights::floor(Canvas& c, float down)
+{
+	if (at != Fighting || play.over()) return;
+	const float k = c.w / W, u = clamp01(play.t / play.most), x = play.x, y = low(play.z) + down;
+	const bool close = u > .72f;
+	const uint32_t color = close ? OUCH : GOLD;
+	if (play.phase == knight::Wind)
+	{
+		const float seen = clamp01(play.t / .15f);
+		if (play.doing == knight::Slam || play.doing == knight::Trick || play.doing == knight::Drum || play.doing == knight::Charge)
+		{
+			const float a = std::sin(play.aim), b = std::cos(play.aim), from = 60, to = play.doing == knight::Charge ? 520 : play.REACH + 26, wide = play.doing == knight::Charge ? 62 : play.WIDE + 6;
+			const auto lane = [&](float far, uint32_t fill, float edge)
+			{
+				buddies::Brush q(c);
+				q.place(x * k, y * k, k, k);
+				const auto put = [&](float along, float side, bool first) { const float X = a * along + b * side, Y = (b * along - a * side) * DEEP; if (first) q.move(X, Y); else q.line(X, Y); };
+				put(from, -wide, true); put(far - 24, -wide, false); put(far, -wide + 24, false); put(far, wide - 24, false); put(far - 24, wide, false); put(from, wide, false); put(from, -wide, false);
+				if (edge > 0) q.stroke(edge, fill); else q.fill(fill);
+			};
+			lane(to, faded(color, .28f * seen), 0);
+			lane(from + (to - from) * std::max(.12f, u), faded(color, .45f * seen), 0);
+			lane(to, faded(0xffffffff, .8f * seen), 2.5f);
+		}
+		if (play.doing == knight::Sweep || play.doing == knight::Stomp)
+		{
+			const float r = play.doing == knight::Sweep ? play.ROUND : 96;
+			onFloor(c, x, y, r, 0, faded(color, .26f * seen));
+			onFloor(c, x, y, r * std::max(.1f, u), 0, faded(color, .36f * seen));
+			onFloor(c, x, y, r, 2.5f, faded(0xffffffff, .8f * seen));
+		}
+	}
+	if (play.wave >= 0)
+	{
+		const float r = play.wave, a = 1 - gentle((r - 330) / 100), wy = low(play.waveZ) + down;
+		onFloor(c, play.waveX, wy, r, 22, faded(OUCH, .4f * a)); onFloor(c, play.waveX, wy, r, 11, faded(GOLD, .9f * a)); onFloor(c, play.waveX, wy - 3, r, 4, faded(0xffffffff, .95f * a));
 	}
 }
 
-// The rings that close: small ones on the upper screen where it happens, large ones on the lower screen
-void Knights::drawRings(Canvas& c, bool large)
+// Everybody in the order of who stands behind whom
+void Knights::team(Canvas& c, float down)
 {
+	const float k = c.w / W, now = (float)std::fmod(clock, 600.);
+	const bool party = at == Over && play.won() && t() > .7;
 	Pen p(c);
-	const float t = (float)this->t(), r = large ? beats.size() > 1 ? 44 : 60 : 26, wide = large ? 1.25f : 2.1f;
-	for (size_t i = 0; i < beats.size(); i++)
+	Stand st = stand();
+	if (at == Lineup) { const float in = spring(clamp01((float)(clock - turnAt) / .7f)); st.x += 60 * (1 - in); }
+	const float floorOf = st.y;
+	st.y += down;
+	const Giant g = giantOf(at == Lineup ? spot : play.number);
+	std::future<glow::Picture> he = std::async(std::launch::async, [g, st, k] { return giantPicture(g, st, k); });
+
+	std::vector<buddies::Dancer> all;
+	struct Thing { float at; std::function<void()> put; };
+	std::vector<Thing> things;		// all that isn't a Starfolk
+	things.push_back({ floorOf, [&] { putGiant(c, he.get(), st); } });
+	struct Order { float at; buddies::Dancer d; };
+	std::vector<Order> order;
+	std::vector<std::shared_future<glow::Picture>> kept;
+	const bool blinks = at == Fighting && play.me.down < 0 && play.me.safe > 0 && clock - ouchAt < 2.2 && std::fmod(clock, .2) < .08;
+	for (int i = 0; i < TEAM; i++)
 	{
-		const Beat& b = beats[i];
-		if (t < b.ring.from) continue;
-		float x, y;
-		if (large) { x = W / 2 + ((float)i - (beats.size() - 1) / 2.f) * 190; y = 200; }
-		else if (at == Striking)
+		if (!i && blinks) continue;		// (nothing can happen to them just now)
+		const Spot s = spotOf(i);
+		float lift, x = s.x;
+		buddies::Move m = pose(i, lift);
+		if (party)
 		{
-			const int target = pick == knight::Together ? knight::Belly : play.target(pick);
-			// (after the hit the ticklish place may be another: it stays where it was)
-			x = 470; y = GROUND + giantPlace(target) * 276;
+			float dx = x;
+			m = buddies::partyMove(deck, i, -1, "", (t() - .7) * 104. / 60, dx);
+			x = std::max(48.f, dx); m.mood = i & 1 ? buddies::Mood::Happy : buddies::Mood::Laugh; m.time = now + i; m.holds = buddies::Move::Sword; m.blade = .1f;
 		}
-		else { x = 156 + ((float)i - (beats.size() - 1) / 2.f) * 84; y = 214; }
-		if (b.q >= 0)
+		const float y = low(s.z), size = near(s.z), small = size * (1 - std::min(.45f, lift / 260));
+		p.box(x - 27 * small, y + down - 6 * small, 54 * small, 12 * small, 6 * small, 0x48150f30);
+		if (!i && at == Fighting) onFloor(c, x, y + down, 32 * size, 3, faded(0xffffffff, .85f));	// (this is you)
+		if (animal(i))
 		{
-			const float h = t - (float)b.when, a = 1 - gentle((h - .25f) / .4f);
-			const uint32_t color = b.q == knight::Perfect ? GOLD : b.q == knight::Good ? 0xff3ecf8e : OUCH;
-			if (h < 0 || a <= 0) continue;
-			ringOf(p, x, y, r * (1 + .5f * gentle(h / .4f)), faded(color, .35f * a), large ? 7 : 4, faded(color, a));
-			if (b.q != knight::Miss) burst(c, x, y, h * 1.4f, b.q == knight::Perfect ? 14 : 8, r * 2.1f, b.q == knight::Perfect ? 0 : color);
-			continue;
+			const Member* w = member(i);
+			BeastPose b;
+			b.yaw = m.yaw + 2 * PI * m.flip; b.blade = m.blade; b.blink = m.blink; b.sword = true; b.shield = !party;
+			b.cheers = party; b.color = FEAST[(i * 2 + 1) % 6] & 0xffffff;
+			// (each is painted beside the others, as Starfolks are)
+			std::shared_future<glow::Picture> f = std::async(std::launch::async, [kind = w ? w->animal : STARLET, b, k = .3f * k * TALL / 158 * size] { return beastPicture(kind, b, k); }).share();
+			things.push_back({ y, [&c, f, x, Y = y - lift + down, k] { putDown(c, f.get(), x * k, Y * k); } });
 		}
-		const float u = (float)closed(b.ring, t), off = std::fabs(t - (float)b.ring.at);
-		const bool now = off < good();
-		const float seen = clamp01((t - (float)b.ring.from) / .12f), big = r * (1 + wide * std::max(0.f, 1 - u));
-		ringOf(p, x, y, r + (large ? 7 : 4), faded(0xffffffff, .55f * seen), 0, 0);
-		ringOf(p, x, y, r, now ? RED : faded(0xffd4506a, seen), large ? 6 : 3.5f, faded(0xffffffff, seen));
-		art->text(c, art->heavy, "A", x, y - r * .62f, r * .95f, 0xffffffff, 1);
-		ringOf(p, x, y, big, 0, large ? 8 : 4.5f, faded(now ? GOLD : large ? ACCENT : 0xffffffff, seen));
+		else { const Member* w = member(i); order.push_back({ y, { w ? &w->who : &mine, x, y - lift + down, TALL * size, m } }); }
+	}
+	for (const knight::Ball& b : play.balls) if (at == Fighting)
+	{
+		const float y = low(b.z), size = near(b.z);
+		p.box(b.x - 15 * size, y + down - 4, 30 * size, 8, 4, 0x48150f30);
+		things.push_back({ y, [&, b, y] { putDown(c, toy, b.x * k, (y - b.y + down) * k); } });
+		if (toyFor != k)
+		{
+			Parts on;
+			ball(buddies::piece(on, 0xff5f86, .5f), { 0, 0, 0 }, { 23, 23, 23 }, 12, 18);
+			hoop(buddies::piece(on, 0xffffff, .5f), { 0, 0, 0 }, { .8f, .6f, 0 }, { 0, 0, 1 }, 21, 5, 26);
+			ball(buddies::piece(on, 0xffd23f, .6f), { 0, 0, 14 }, { 11, 11, 11 }, 8, 12);
+			toy = picture(on, glow::Place(), k); toyFor = k;
+		}
+	}
+	std::stable_sort(order.begin(), order.end(), [](const Order& a, const Order& b) { return a.at < b.at; });
+	std::stable_sort(things.begin(), things.end(), [](const Thing& a, const Thing& b) { return a.at < b.at; });
+	for (const Order& o : order) all.push_back(o.d);
+	size_t done = 0;
+	const auto upTo = [&](float y) { while (done < things.size() && things[done].at <= y) things[done++].put(); };
+	buddies::drawBuddies(c, all, 1, false, {}, [&](size_t i) { upTo(order[i].at); });
+	upTo(1e9f);
+}
+
+// what flies about in front of them
+void Knights::over(Canvas& c, float down)
+{
+	const float k = c.w / W;
+	if (at != Fighting) return;
+	Pen p(c);
+	const knight::Hero& h = play.me;
+	const float hx = h.x, hy = low(h.z) - h.y + down;
+	if (h.swing > .02f && h.swing < .24f && play.together < 0)	// the way the sword went
+	{
+		const float u = (h.swing - .02f) / .22f, a = .85f * (1 - u) * (1 - u), sx = std::sin(h.yaw), side = sx < 0 ? -1.f : 1.f;
+		buddies::Brush b(c);
+		if (h.combo == 0) { b.place((hx + side * 14) * k, (hy - 58) * k, side * k, k); b.move(-6, -72).curve(66, -66, 82, 0, 52, 46).curve(62, 0, 44, -44, -6, -72).fill(faded(0xffffffff, a)); }
+		else if (h.combo == 1) { b.place((hx + side * 10) * k, (hy - 46) * k, side * k, k); b.move(-20, -22).curve(70, -44, 104, 0, 10, 30).curve(72, 2, 48, -22, -20, -22).fill(faded(0xffffffff, a)); }
+		else { b.place(hx * k, (hy - 46) * k, k, k); b.oval(0, 0, 74 + 22 * u, 26 + 8 * u).stroke(15 * (1 - u) + 1, faded(GOLD, a)); b.oval(0, 0, 74 + 22 * u, 26 + 8 * u).stroke(6 * (1 - u) + 1, faded(0xffffffff, a)); }
+	}
+	if (play.together < 0 && !play.over())		// (in the crowd: this is you)
+	{
+		const float y = hy - TALL * near(h.z) - 14 + 3 * (float)std::sin(clock * 5);
+		buddies::Brush b(c);
+		b.place(hx * k, y * k, k, k);
+		b.move(-11, -9).line(11, -9).line(0, 8).line(-11, -9).stroke(5, 0xffffffff); b.move(-11, -9).line(11, -9).line(0, 8).fill(ACCENT);
+	}
+	if (h.shield)
+	{
+		const float side = std::sin(h.yaw) < 0 ? -1.f : 1.f, a = h.raised < .24f ? 1 : .5f, y = hy - 52;
+		buddies::Brush b(c);
+		b.place((hx + side * 22) * k, y * k, side * k, k);
+		b.move(0, -56).curve(44, -40, 44, 40, 0, 56).stroke(8, faded(h.raised < .24f ? GOLD : 0xff6fb6ff, a * .6f)); b.move(0, -56).curve(44, -40, 44, 40, 0, 56).stroke(3, faded(0xffffffff, a));
+	}
+	const Stand st = stand();
+	const float gx = st.x, gy = st.y - st.hop + down;
+	if (play.phase == knight::Dizzy && !play.over()) for (int i = 0; i < 5; i++) { const float a = (float)clock * 4 + i * 2 * PI / 5; star(c, gx + 62 * std::cos(a), gy - HIGH * 1.02f + 15 * std::sin(a), 11 + 3 * std::sin(a), a, GOLD); }
+	// the ticklish place
+	const knight::Plan plan = play.plan();
+	if (plan.itch != knight::None && !play.over() && play.phase != knight::Dizzy && t() > READY)
+	{
+		const float y = gy + giantPlace(plan.itch == knight::Head ? 0 : 1) * st.size, x = gx + std::sin(turn) * 34, f = (float)std::fmod(clock, 1.2) / 1.2f;
+		ringOf(p, x, y, 12 + 14 * f, 0, 3, faded(GOLD, 1 - f));
+		star(c, x, y, 16 + 2.5f * (float)std::sin(clock * 7), .25f * (float)std::sin(clock * 5), 0xffffffff);
+		star(c, x, y, 12 + 2 * (float)std::sin(clock * 7), .25f * (float)std::sin(clock * 5), GOLD);
+	}
+	for (const Flash& f : flashes)
+	{
+		const float e = (float)(clock - f.at), y = f.y + down;
+		if (f.kind == 0) burst(c, f.x, y, e * 2.2f, 7, 62, 0xffffffff);
+		if (f.kind == 1) burst(c, f.x, y, e * 1.6f, 14, 118);
+		if (f.kind == 2) burst(c, f.x, y, e * 2.4f, 7, 58, 0xffc9d3e2);
+		if (f.kind == 3) burst(c, f.x, y, e * 1.8f, 9, 84, 0xffff8d9c);
+		if (f.kind == 4 && e < .45f) { const float r = 26 + 170 * gentle(e / .45f); ringOf(p, f.x, y, r, 0, 9 * (1 - e / .45f) + 1, faded(GOLD, 1 - e / .45f)); burst(c, f.x, y, e * 1.6f, 14, 120); }
+		if (f.kind == 5 && e < .7f) for (int i = 0; i < 10; i++) { const float a = (i / 9.f - .5f) * 2, g = 1 - std::exp(-5 * e); ringOf(p, f.x + a * 130 * g, y + 2 - 24 * g * (1 - std::fabs(a)) * chance(i, 114), 8 + 12 * g, faded(0xfffff6e0, .5f * (1 - e / .7f)), 0, 0); }
+	}
+	for (const Word& w : words)
+	{
+		const float e = (float)(clock - w.at), size = w.size * spring(clamp01(e / .3f)), a = 1 - gentle((e - .6f) / .4f);
+		if (size < 8 || a <= .02f) continue;
+		const float wide = art->width(art->heavy, w.text, (int)(size * k + .5f)) / k / 2 + 8, x = std::max(wide, std::min(W - wide, w.x)), y = std::max(104.f, w.y - 34 * gentle(e)) + down;
+		for (int i = 0; i < 4; i++) art->text(c, art->heavy, w.text, x + (i & 1 ? 2.f : -2.f), y + (i & 2 ? 2.f : -2.f), size, faded(0xff1b1350, .75f * a), 1);
+		art->text(c, art->heavy, w.text, x, y, size, faded(w.color, a), 1);
 	}
 }
 
@@ -660,64 +773,43 @@ void Knights::drawTop(Canvas& c, const Status& s)
 {
 	paints = 2;
 	if (with.empty()) prepare(spot);
-	arena(c);
+	const float k = c.w / W, t = (float)this->t(), shook = (float)(clock - shakeAt), down = at == Fighting && shook < .5f ? shake * std::exp(-8 * shook) * std::cos(shook * 44) : 0;
+	arena(c, down);
 	Pen p(c);
-	const float t = (float)this->t();
 	const int number = at == Lineup ? spot : play.number;
 	const Giant g = giantOf(number);
-	Stand st = stand();
-	const bool known = at != Lineup || openGiant(spot);
-	if (at == Lineup) { const float in = spring(clamp01((float)(clock - turnAt) / .7f)); st.x += 60 * (1 - in); }
-	const float k = c.w / W;
-	// He is painted while the team is, and put down before them
-	std::future<glow::Picture> soonHe = std::async(std::launch::async, [g, st, k] { return giantPicture(g, st, k); });
-	team(c, [&]
-	{
-		he = soonHe.get();
-		putGiant(c, he, st);
-		// the ticklish place
-		if ((at == Choosing || (at == Striking && !beats.empty() && beats[0].q < 0)) && play.now().itch != knight::None)
-		{
-			const float y = GROUND + giantPlace(play.now().itch) * 276, x = 512, f = (float)std::fmod(clock, 1.2) / 1.2f;
-			ringOf(p, x, y, 13 + 15 * f, 0, 3, faded(GOLD, 1 - f));
-			star(c, x, y, 17 + 2.5f * (float)std::sin(clock * 7), .25f * (float)std::sin(clock * 5), 0xffffffff);
-			star(c, x, y, 13 + 2 * (float)std::sin(clock * 7), .25f * (float)std::sin(clock * 5), GOLD);
-		}
-		// dust when something big comes down
-		if (at == Dodging) for (const Beat& b : beats)
-		{
-			const float h = t - (float)b.ring.at, x = play.now().attack == knight::Stomp ? 492 : 360;
-			if (h > 0 && h < .7f) for (int i = 0; i < 10; i++) { const float a = (i / 9.f - .5f) * 2, f = 1 - std::exp(-5 * h); ringOf(p, x + a * 150 * f, GROUND + 4 - 26 * f * (1 - std::fabs(a)) * chance(i, 114), 9 + 13 * f, faded(0xfffff6e0, .5f * (1 - h / .7f)), 0, 0); }
-		}
-	});
-	if (at == Striking && !beats.empty() && beats[0].q >= 0 && dealt > 0)
-	{
-		const float h = t - (float)std::max(beats[0].when, beats[0].ring.at - .12), y = 176 - 40 * gentle(h / .8f), size = 46 * spring(clamp01(h / .3f));
-		burst(c, 452, 260, h * 1.3f, 12, 120);
-		if (h > 0 && size > 4) { art->text(c, art->heavy, "-" + std::to_string(dealt), 596 + 3, y + 3, size, faded(0xff1b1350, .5f), 1); art->text(c, art->heavy, "-" + std::to_string(dealt), 596, y, size, 0xffffffff, 1); }
-	}
-	if (at == Striking || at == Dodging) drawRings(c, false);
+	floor(c, down);
+	team(c, down);
+	over(c, down);
 
 	const bool dark = number >= 2 * PART;
 	if (dark) { const Pale night; art->status(c, s); } else art->status(c, s);
 	if (at == Lineup)
 	{
 		p.box(W / 2 - 140, 46, 280, 38, 19, CARD, 2, EDGE);
-		art->text(c, art->heavy, known ? "Wooden Knights" : "Not yet!", W / 2, 51, 22, INK, 1);
+		art->text(c, art->heavy, openGiant(spot) ? "Wooden Knights" : "Not yet!", W / 2, 51, 22, INK, 1);
 	}
-	else if (at != Over)
+	else if (at == Fighting)
 	{
-		// the team's hearts, his name and how grumpy he is
+		// one's hearts, his name and how grumpy he is
 		p.box(16, 46, 190, 40, 20, CARD, 2, EDGE);
 		hearts(c, 40, 67, 30);
-		p.box(372, 46, 252, 52, 22, CARD, 2, EDGE);
-		art->text(c, art->heavy, g.name, 388, 49, 18, INK);
+		p.box(340, 46, 284, 52, 22, CARD, 2, EDGE);
+		art->text(c, art->heavy, g.name, 356, 49, 18, INK);
 		art->text(c, art->heavy, std::to_string(play.mood), 610, 49, 18, INK, 2);
-		const float w = 222 * clamp01(play.mood / (float)knight::moodOf(number));
-		p.box(388, 75, 222, 13, 6.5f, TRACK);
-		if (w > 1) p.box(388, 75, std::max(13.f, w), 13, 6.5f, play.mood * 3 < knight::moodOf(number) ? GOLD : OUCH);
+		const float w = 254 * clamp01(play.mood / (float)knight::moodOf(number));
+		p.box(356, 75, 254, 13, 6.5f, TRACK);
+		if (w > 1) p.box(356, 75, std::max(13.f, w), 13, 6.5f, play.mood * 3 < knight::moodOf(number) ? GOLD : OUCH);
+		// it begins
+		const std::string what = t < READY ? "Ready.." : t < READY + .7 ? "Fight!" : "";
+		if (!what.empty())
+		{
+			const float e = t < READY ? t : t - (float)READY, size = 62 * spring(clamp01(e / .4f)), a = 1 - gentle((e - (float)(t < READY ? READY - .2 : .45)) / .2f);
+			if (size > 10) { for (int i = 0; i < 4; i++) art->text(c, art->heavy, what, W / 2 + (i & 1 ? 3.f : -3.f), 176 + (i & 2 ? 3.f : -3.f), size, faded(0xff1b1350, .8f * a), 1); art->text(c, art->heavy, what, W / 2, 176, size, faded(t < READY ? 0xffffffff : GOLD, a), 1); }
+		}
+		if (paused) { p.box(0, 0, W, H, 0, 0x701b1350); p.box(W / 2 - 110, 190, 220, 62, 31, CARD, 3, ACCENT); art->text(c, art->heavy, "Pause", W / 2, 199, 32, INK, 1); }
 	}
-	if (at == Over)
+	else
 	{
 		const bool won = play.won(), land = play.number % PART == PART - 1;
 		if (won) { confetti(c, t, land ? 4 : 2.5f, land ? 90 : 50); for (int i = 0; i < 4; i++) burst(c, 80 + 480 * chance(i, 40), 120 + 110 * chance(i, 41), t - .3f - i * .4f, 14, 110); }
@@ -725,12 +817,6 @@ void Knights::drawTop(Canvas& c, const Status& s)
 		const float wide = art->width(art->heavy, line, (int)(27 * k + .5f)) / k + 60, y = -60 + 106 * spring(t / 1.1f);
 		p.box((W - wide) / 2, y, wide, 54, 27, CARD, 4, won ? GOLD : ACCENT);
 		art->text(c, art->heavy, line, W / 2, y + 9, 27, INK, 1);
-	}
-	if (!word.empty() && clock - wordAt < 1.1)
-	{
-		const float h = (float)(clock - wordAt), size = 26 * spring(clamp01(h / .35f));
-		const float wide = art->width(art->heavy, word, (int)(26 * k + .5f)) / k + 44, x = at == Striking ? 236 : 190, left = std::max(12.f, std::min(W - 12 - wide, x - wide / 2)), y = 112;
-		if (size > 10) { p.box(left, y, wide, 48, 24, 0xffffffff, 4, wordColor); art->text(c, art->heavy, word, left + wide / 2, y + 8, std::min(26.f, size), wordColor == GOLD ? 0xffc27f00 : wordColor, 1); }
 	}
 	if (const std::string line = s.notice.empty() ? message : s.notice; !line.empty()) art->news(c, line);
 }
@@ -762,68 +848,97 @@ void Knights::drawLineup(Canvas& c)
 		else { ringOf(p, mid, y + 44, 23, SLOT, 3, TRACK); art->text(c, art->heavy, std::to_string(i + 1), mid, y + 30, 21, SUB, 1); }
 		if (stars[(size_t)i]) for (int s = 0; s < 3; s++) star(c, mid + (s - 1) * 18, y + 87, 8, 0, s < stars[(size_t)i] ? GOLD : TRACK);
 	}
-	const bool on = begun() && play.number == spot;
-	button(*art, c, THREE[0].x, THREE[0].w, "A", openGiant(spot) ? RED : TRACK, on ? "Go on" : "Fight");
+	button(*art, c, THREE[0].x, THREE[0].w, "A", openGiant(spot) ? RED : TRACK, "Fight");
 	int all = 0;
 	for (int s : stars) all += s;
 	art->text(c, art->bold, std::to_string(all) + " of " + std::to_string(3 * GIANTS) + " stars", W / 2, BUTTON_Y + 24, 19, SUB, 1);
 	button(*art, c, THREE[2].x, THREE[2].w, "B", AMBER, "Back");
 }
 
-void Knights::drawChoice(Canvas& c)
+// what the card on the lower screen says: only when that changes is it painted again
+std::string Knights::says() const
 {
-	Pen p(c);
-	const knight::Turn now = play.now();
-	art->text(c, art->heavy, "Who goes?", 24, 10, 23, INK);
-	art->text(c, art->bold, std::string(PARTS[play.number / PART]) + ", giant " + std::to_string(play.number + 1), W - 24, 14, 18, SUB, 2);
-	// what he will do, what he covers, where he is ticklish
-	const bool bad = knight::hurtOf(now.attack) > 1 || now.attack == knight::Drum;
-	p.box(16, 44, W - 32, 70, 22, CARD, 2, bad ? OUCH : EDGE);
-	art->text(c, art->heavy, ATTACK[now.attack].name, 34, 51, 20, bad ? OUCH : INK);
-	art->text(c, art->bold, play.turn >= knight::LATE && !beats.size() && knight::hurtOf(now.attack) ? "He is really cross: one heart more!" : ATTACK[now.attack].how, 34, 80, 16, SUB);
-	if (now.guard != knight::None) { ringOf(p, 444, 63, 10, 0xffaab6c8, 3, 0xff5f6a80); art->text(c, art->bold, std::string("Lid: ") + PLACE[now.guard], 462, 52, 17, INK); }
-	if (now.itch != knight::None) { star(c, 444, 92, 11, 0, GOLD); art->text(c, art->bold, std::string("Tickles: ") + PLACE[now.itch], 462, 80, 17, INK); }
-
-	for (int i = 0; i < TEAM; i++)
-	{
-		const float x = FOUR[i].x, mid = x + FOUR[i].w / 2, y = CARD_Y;
-		const bool here = pick == i || pick == knight::Together, can = play.can(i);
-		p.box(x, y, FOUR[i].w, CARD_H, 24, here ? PICK : CARD, here ? 4 : 2, here ? ACCENT : EDGE);
-		portrait(c, i, mid, y + 44, 70);
-		art->text(c, art->heavy, SWING[i], mid, y + 90, 21, INK, 1);
-		const int where = play.target(i), power = play.power(i, knight::Good);
-		if (!can) { art->text(c, art->bold, "rests", mid, y + 118, 17, SUB, 1); p.box(x, y, FOUR[i].w, CARD_H, 24, faded(CARD, .55f)); continue; }
-		art->text(c, art->bold, std::string("the ") + PLACE[where], mid, y + 117, 17, SUB, 1);
-		const bool lid = where == now.guard, itch = where == now.itch;
-		art->text(c, art->heavy, std::to_string(power), mid - (itch || lid ? 16 : 0), y + 138, 38, lid ? SUB : itch ? 0xffd98a00 : INK, 1);
-		if (itch) star(c, mid + 20, y + 164, 13, 0, GOLD);
-		if (lid) ringOf(p, mid + 20, y + 164, 11, 0xffaab6c8, 3, 0xff5f6a80);
-		if (i == knight::Shield) art->text(c, art->bold, "guards all", mid, y + 180, 15, SUB, 1);
-	}
-	// the cheer
-	const bool full = play.can(knight::Together);
-	p.box(16, 334, W - 32, 50, 20, full ? pick == knight::Together ? PICK : 0xfffff0c8 : CARD, full ? 4 : 2, full ? pick == knight::Together ? ACCENT : GOLD : EDGE);
-	art->text(c, art->heavy, full ? "All together!" : "Cheer", 34, 345, 20, full && pick != knight::Together ? 0xff5a3d00 : INK);
-	for (int i = 0; i < knight::CHEER; i++) star(c, 236 + i * 50.f, 360, 14, 0, i < play.cheer ? GOLD : TRACK);
-	button(*art, c, THREE[0].x, THREE[0].w, "A", play.can(pick) ? RED : TRACK, "Go!");
-	button(*art, c, THREE[1].x, THREE[1].w, "X", full ? BLUE : TRACK, "All together");
-	button(*art, c, THREE[2].x, THREE[2].w, "B", AMBER, "Back");
+	std::string s = std::to_string(play.hearts) + " " + std::to_string(play.cheer) + (paused ? "p" : "") + (play.mate[knight::Guard].ready > 0 ? "r" : "") + (play.me.spent ? "s" : "") + " " + std::to_string(t() < READY ? 1 : 0) + " ";
+	s += std::to_string((int)play.phase) + " " + std::to_string(play.phase == knight::Stroll ? play.guard() * 4 + play.plan().itch : play.doing);
+	for (int i = 0; i < 10; i++) s += held[i] ? '1' : '0';
+	return s;
 }
 
-void Knights::drawPress(Canvas& c)
+void Knights::drawFight(Canvas& c)
 {
 	Pen p(c);
-	const int attack = play.now().attack;
-	const std::string head = at == Striking ? pick == knight::Together ? "All together!" : pick ? std::string(SWING[pick]) + "!" : "Your turn!" : attack == knight::Yawn ? "He yawns.." : attack == knight::Snack ? "He eats a cake" : attack == knight::Stomp ? "He stomps: jump!" : attack == knight::Drum ? "He drums: jump three times!" : attack == knight::Trick ? "A trick: wait for it!" : "He slams: shields up!";
-	art->text(c, art->heavy, head, W / 2, 14, 28, INK, 1);
-	p.box(16, 58, W - 32, 312, 30, CARD, 2, EDGE);
-	if (beats.empty()) putDown(c, he, W / 2 * c.w / W, 440 * c.w / W, (int)(364 * c.w / W));	// (from near: the same picture once more)
-	else drawRings(c, true);
-	p.box(0, 380, W, 100, 0, 0);
-	art->text(c, art->bold, beats.empty() ? "" : slower() ? "The rings are easier now. Press when they meet!" : "Press A or tap when the rings meet", W / 2, 341, 17, SUB, 1);
-	p.box(16, BUTTON_Y, W - 32, BUTTON_H, 24, CARD, 2, EDGE);
-	hearts(c, 50, BUTTON_Y + 38, 36);
-	for (int i = 0; i < knight::CHEER; i++) star(c, 314 + i * 40.f, BUTTON_Y + 38, 14, 0, i < play.cheer ? GOLD : TRACK);
+	const float k = c.w / W;
+	if (paused)
+	{
+		art->text(c, art->heavy, "Pause", W / 2, 14, 28, INK, 1);
+		p.box(16, 58, W - 32, 312, 30, CARD, 2, EDGE);
+		static const char* const HELP[][2] = { { "A", "Strike, three in a row is strongest" }, { "B", "Roll: nothing can get you" }, { "X", "Jump. In the air you hit his head" }, { "Y", "All together, when the stars are full" }, { "L R", "Hold the shield up. Just in time: he is dizzy" } };
+		static const uint32_t COLOR[] = { RED, AMBER, BLUE, GREEN, 0xff6a5fa0 };
+		for (int i = 0; i < 5; i++)
+		{
+			const float y = 92 + i * 58.f;
+			p.box(36, y - 20, i == 4 ? 62 : 42, 42, 21, COLOR[i]);
+			art->text(c, art->heavy, HELP[i][0], 36 + (i == 4 ? 31 : 21), y - 14, 22, 0xffffffff, 1);
+			art->text(c, art->bold, HELP[i][1], 112, y - 12, 19, INK);
+		}
+		button(*art, c, THREE[0].x, THREE[0].w, "A", RED, "Go on");
+		button(*art, c, THREE[1].x, THREE[1].w, "X", BLUE, "Again");
+		button(*art, c, THREE[2].x, THREE[2].w, "B", AMBER, "Stop");
+		return;
+	}
+	// what he is up to, and what helps
+	const knight::Plan plan = play.plan();
+	Hint h = { "Get ready!", "Watch what he does, then strike" };
+	uint32_t edge = EDGE;
+	if (t() >= READY) switch (play.phase)
+	{
+	case knight::Stroll:
+		h = { "Watch him..", "He shows you what he will do" };
+		if (plan.guard == knight::Head) h.how = "The lid is at his head"; else if (plan.guard == knight::Body) h.how = "The lid is at his belly: jump and strike";
+		if (plan.itch == knight::Head) h = { "His head is ticklish!", "Jump and strike there" }; else if (plan.itch == knight::Body) h = { "His belly is ticklish!", "Strike there" };
+		break;
+	case knight::Wind: case knight::Blow: h = ATTACK[play.doing]; edge = play.doing == knight::Yawn || play.doing == knight::Snack ? GOLD : OUCH; break;
+	case knight::Open: h = { "Now! He is out of breath", "Strike, strike, strike!" }; edge = FINE; break;
+	case knight::Dizzy: h = { "He is dizzy!", "Strike as fast as you can!" }; edge = FINE; break;
+	}
+	p.box(16, 10, W - 32, 72, 24, CARD, edge == EDGE ? 2 : 4, edge);
+	art->text(c, art->heavy, h.name, 38, 17, 25, edge == EDGE ? INK : edge == GOLD ? 0xffc27f00 : edge);
+	art->text(c, art->bold, h.how, 38, 49, 18, SUB);
+
+	// running: the cross, or a finger on this pad
+	ringOf(p, PAD_X, PAD_Y, PAD_R, CARD, 3, EDGE);
+	const float dx = (float)held[(int)Key::Right] - (float)held[(int)Key::Left] + padX, dy = (float)held[(int)Key::Down] - (float)held[(int)Key::Up] + padY;
+	for (int i = 0; i < 4; i++)
+	{
+		const float a = i * PI / 2, x = std::cos(a), y = std::sin(a);
+		buddies::Brush b(c);
+		b.place((PAD_X + x * 70) * k, (PAD_Y + y * 70) * k, k, k, a);
+		b.move(-8, -13).line(11, 0).line(-8, 13).fill(x * dx + y * dy > .3f ? ACCENT : SUB);
+	}
+	ringOf(p, PAD_X + dx * 30, PAD_Y + dy * 30, 38, ACCENT, 4, 0xffffffff);
+	art->text(c, art->heavy, "Run", PAD_X + dx * 30, PAD_Y + dy * 30 - 13, 20, 0xffffffff, 1);
+
+	static const Key OF[] = { Key::A, Key::B, Key::X, Key::Y };
+	const bool full = play.cheer >= knight::CHEER;
+	for (int i = 0; i < 4; i++)
+	{
+		const Round& r = SIGN[i];
+		const bool on = lit == i || held[(int)OF[i]], can = i != Together || full;
+		ringOf(p, r.x, r.y, r.r + (on ? 5 : 0), can ? r.color : TRACK, on ? 6 : i == Together && full ? 5 : 3, i == Together && full ? GOLD : 0xffffffff);
+		art->text(c, art->heavy, r.letter, r.x, r.y - 30, 32, 0xffffffff, 1);
+		art->text(c, art->heavy, r.what, r.x, r.y + 6, 16, 0xffffffff, 1);
+	}
+	const bool up = lit == Cover || held[(int)Key::L] || held[(int)Key::R];
+	p.box(RAISE_X, RAISE_Y, RAISE_W, RAISE_H, 22, play.me.spent ? TRACK : up ? SKY : 0xff6a5fa0, 3, 0xffffffff);
+	art->text(c, art->heavy, play.me.spent ? "Too tired" : "L R  Shield", RAISE_X + RAISE_W / 2, RAISE_Y + 9, 18, 0xffffffff, 1);
+
+	// who is with you, and the cheer
+	p.box(16, BUTTON_Y, 480, BUTTON_H, 24, full ? 0xfffff0c8 : CARD, full ? 4 : 2, full ? GOLD : EDGE);
+	for (int i = 1; i < TEAM; i++) portrait(c, i, 50 + (i - 1) * 54, BUTTON_Y + 38, 50);
+	for (int i = 0; i < knight::CHEER; i++) star(c, 214 + i * 36.f, BUTTON_Y + 38, 14, 0, i < play.cheer ? GOLD : TRACK);
+	p.box(REST_X, BUTTON_Y, REST_W, BUTTON_H, 24, lit == Rest ? PICK : CARD, 2, EDGE);
+	for (int i : { -1, 1 }) p.box(REST_X + REST_W / 2 + i * 9 - 4.5f, BUTTON_Y + 13, 9, 26, 4, INK);
+	art->text(c, art->bold, "SELECT", REST_X + REST_W / 2, BUTTON_Y + 45, 14, SUB, 1);
 }
 
 void Knights::drawOver(Canvas& c)
@@ -838,9 +953,9 @@ void Knights::drawOver(Canvas& c)
 		star(c, W / 2 + (s - 1) * 100.f, 82 - (s == 1 ? 10 : 0), 42, 0, TRACK);
 		if (s < got) star(c, W / 2 + (s - 1) * 100.f, 82 - (s == 1 ? 10 : 0), 42 * spring(clamp01((t - .3f - s * .3f) / .7f)), 0, GOLD);
 	}
-	art->text(c, art->heavy, won ? got == 3 ? "What a team!" : "Well done!" : "You sat down. He bows to you!", W / 2, 142, 25, INK, 1);
-	art->text(c, art->bold, won ? got == 3 ? "Hardly a scratch on your shields" : "Keep four hearts for three stars" : slower() ? "The rings will be easier now: try again!" : "He always does the same: learn his moves!", W / 2, 178, 18, SUB, 1);
-	const struct { const char* what; int n; } LINE[] = { { "Turns", play.turn + 1 }, { "Hearts left", play.hearts }, { "Perfect!", perfects } };
+	art->text(c, art->heavy, won ? got == 3 ? "What a fight!" : "Well done!" : "You sat down. He bows to you!", W / 2, 142, 25, INK, 1);
+	art->text(c, art->bold, won ? got == 3 ? "Hardly a scratch on your shield" : "Keep four hearts for three stars" : slower() ? "He takes more time now: try again!" : "He always does the same: learn his moves!", W / 2, 178, 18, SUB, 1);
+	const struct { const char* what; int n; } LINE[] = { { "Seconds", (int)play.time }, { "Hearts left", play.hearts }, { "Perfect blocks", play.perfects } };
 	for (int i = 0; i < 3; i++)
 	{
 		p.box(44 + i * 188.f, 220, 176, 72, 18, SLOT);
@@ -857,6 +972,7 @@ void Knights::drawOver(Canvas& c)
 void Knights::draw(Canvas& top, Canvas& bottom, const Status& s)
 {
 	drawTop(top, s);
+	if (at == Fighting) if (const std::string now = says(); now != shown) { shown = now; fresh = false; }
 	if (fresh && !(at == Over && clock - since < 2)) return;
 	art->background(bottom, art->bottomBg);
 	paints = 1;
@@ -864,8 +980,7 @@ void Knights::draw(Canvas& top, Canvas& bottom, const Status& s)
 	switch (at)
 	{
 	case Lineup: drawLineup(bottom); break;
-	case Choosing: drawChoice(bottom); break;
-	case Striking: case Dodging: drawPress(bottom); break;
+	case Fighting: drawFight(bottom); break;
 	case Over: drawOver(bottom); break;
 	}
 	fresh = paints == could;		// (a face was painted just now: maybe there are more to paint)

@@ -36,6 +36,8 @@ if 'apps' in what:
     songs += [(a, a) for a in APPS]
 if 'others' in what:
     run += [start('plaza.py', work), *[start('menus.py', work, s) for s in ('bubbles', 'moonrise', 'weekend')]]
+    if os.path.isdir('/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/French Horns'):    # (else the one that is there stays)
+        run.append(start('knights.py', work)); songs.append(('knights', 'knights'))
     songs += [('Aurora menu', 'plaza'), ('bubbles', 'bubbles'), ('moonrise', 'moonrise'), ('weekend', 'weekend')]
 if any([p.result().returncode for p in run]): sys.exit('something could not be made')
 if songs: pack([(f'{work}/{src}.wav', f'{OUT}/{name}.wav') for src, name in songs])
