@@ -169,13 +169,13 @@ static aurora::Picture readRaw(const std::string& file)
 
 Shell::Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders)
 	: sys(sys), folders(folders), grid(assets), prefs(assets, true), net(sys, assets), card(sys, assets), blue(sys, assets), post(sys, assets),
-	  people(sys, assets), machines(assets), won(assets), player(sys, assets), chats(sys, assets), square(sys, assets), search(sys, assets), bar(sys, assets), live(assets),
+	  people(sys, assets), machines(assets), won(assets), player(sys, assets), chats(sys, assets), square(sys, assets), puzzle(assets), search(sys, assets), bar(sys, assets), live(assets),
 	  art(new aurora::Art(assets)), order(sys.card() + "/aurora-home.txt")
 {
 	search.card = [this](const aurora::Item& it, int size) { return grid.card(it, size); };
 	useZone();
 	lookAgain();
-	grid.setWallpaper(readRaw(wallpaperFile()));
+	grid.setWallpaper(readRaw(wallpaperFile()), readRaw(lowerFile()));
 	grid.load(order);
 	reload();
 }
@@ -398,11 +398,37 @@ Do Shell::act(const aurora::Action& a)
 	if (a.key == "@mail") { post.open(); at = Post; return Do::Nothing; }
 	if (a.key == "@friends") { chats.open(); at = Chats; return Do::Nothing; }
 	if (a.key == "@buddies") { people.open(); at = People; return Do::Nothing; }
-	if (a.key == "@plaza") { square.open(ownBuddies(), Talk::here(sys) ? chats.friends() : std::vector<Talk::Pal>()); at = Square; return Do::Nothing; }
+	if (a.key == "@plaza") { square.open(ownBuddies(), Talk::here(sys) ? chats.friends() : std::vector<Talk::Pal>()); square.setPieces(pieces().count()); at = Square; return Do::Nothing; }
 	if (a.key == "@find") { openFind(Finder::Recent); return Do::Nothing; }
 	if (a.key == "@media") { player.open(ownBuddies()); at = Playing; return Do::Nothing; }
 	chosen = a.key;
 	return Do::Launch;
+}
+
+meet::Pieces Shell::pieces() const
+{
+	std::ifstream f(sys.card() + "/aurora-pieces.txt");
+	meet::Pieces p;
+	p.load(std::string(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>()));
+	return p;
+}
+
+void Shell::openPicture(int fresh)
+{
+	puzzle.open(pieces(), fresh);
+	at = Pieces;
+}
+
+// The visitors' picture as the wallpaper, its lower half on the lower screen. The lower one is written beside the old
+// one and takes its place last: when the card is full, the wallpaper from before is still there, both halves of it.
+bool Shell::keepPicture()
+{
+	const std::string next = lowerFile() + ".next";
+	const aurora::Picture &up = puzzle.half(false), &low = puzzle.half(true);
+	const bool kept = !up.empty() && !low.empty() && writeRaw(next, low) && writeRaw(wallpaperFile(), up) && !std::rename(next.c_str(), lowerFile().c_str());
+	if (kept) grid.setWallpaper(up, low);
+	else { std::remove(next.c_str()); say("The card is full or can't be written"); }
+	return kept;
 }
 
 Do Shell::change(const Change& c)
@@ -429,6 +455,7 @@ Do Shell::change(const Change& c)
 	case Change::Colour: sys.setSetting("colour", aurora::TINTS[c.value].value); lookAgain(); break;
 	case Change::NoWallpaper:	// (only our own copy of it)
 		std::remove(wallpaperFile().c_str());
+		std::remove(lowerFile().c_str());
 		grid.setWallpaper(aurora::Picture());
 		break;
 	case Change::Wifi:
@@ -557,7 +584,8 @@ Do Shell::key(Key k)
 	case People: if (!people.key(k)) { reload(); at = Home; } break;
 	case Playing: if (!player.key(k)) at = Home; break;
 	case Chats: if (!chats.key(k)) at = Home; break;
-	case Square: if (!square.key(k)) at = Home; break;
+	case Square: if (!square.key(k)) at = Home; else if (square.wantsPicture()) openPicture(); break;
+	case Pieces: if (!puzzle.key(k)) at = Square; break;
 	case Find: if (!search.key(k)) at = Home; return found();
 	case TopBar: if (!bar.key(k)) leaveBar(); break;
 	case Power:
@@ -611,7 +639,8 @@ Do Shell::touchUp(float x, float y, double now)
 	case Post: post.tap(x, y); break;
 	case Badges: if (!won.tap(x, y)) at = Home; break;
 	case People: people.tap(x, y); break;
-	case Square: square.tap(x, y); break;
+	case Square: square.tap(x, y); if (square.wantsPicture()) openPicture(); break;
+	case Pieces: puzzle.tap(x, y); break;
 	case Find: if (!search.touchUp(x, y)) at = Home; return found();
 	case TopBar: bar.tap(x, y); break;
 	case Playing: player.touchUp(x, y); break;
@@ -636,11 +665,16 @@ bool Shell::tick(double now)
 	if (at == Post && post.tick()) changed = true;
 	if (at == People && people.tick(now)) changed = true;
 	if (at == Square && square.tick(now)) changed = true;
+	if (at == Pieces)
+	{
+		if (puzzle.wish() == Gallery::Wish::Wallpaper) puzzle.made(keepPicture());
+		if (puzzle.tick(now)) changed = true;
+	}
 	if (at == Find && search.tick(now)) changed = true;
 	if (const auto wall = player.newWallpaper())
 	{
 		const bool kept = writeRaw(wallpaperFile(), *wall);
-		if (kept) grid.setWallpaper(*wall);
+		if (kept) { std::remove(lowerFile().c_str()); grid.setWallpaper(*wall); }
 		player.say(kept ? "It is your wallpaper now" : "The card is full or can't be written");
 		changed = true;
 	}
@@ -719,6 +753,8 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 	if (shown == People) people.draw(top, bottom, s);
 	if (at != Square) square.stale();
 	if (shown == Square) square.draw(top, bottom, s);
+	if (at != Pieces) puzzle.stale();
+	if (shown == Pieces) puzzle.draw(top, bottom, s);
 	if (shown == Find) search.draw(top, bottom, s);
 	if (shown == TopBar) bar.draw(top, bottom, s);
 	if (at != Playing) player.stale();
@@ -729,6 +765,9 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 	if (shown == Card) card.draw(top, bottom, s);
 	if (shown == Devices) blue.draw(top, bottom, s);
 	if (at != Power) return;
+	// the card is drawn over a page that leaves its lower screen as it is while nothing on it changes: it has to be
+	// drawn again when the card goes, or the card stays there under it
+	people.stale(); square.stale(); puzzle.stale(); player.stale(); chats.stale();
 	aurora::Pen p(bottom);
 	art->background(bottom, art->bottomBg);
 	for (int i = 0; i < ROWS; i++)

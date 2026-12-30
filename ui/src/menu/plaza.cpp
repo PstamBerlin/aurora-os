@@ -17,10 +17,12 @@ const double BPM = 112;		// the song's (tools/sounds/aurora/plaza.py), which sta
 // the cards on the lower screen, three in a row, and the two buttons under them
 const float CARD_X = 14, CARD_Y = 14, CARD_W = 198, CARD_H = 168, GAP = 9;
 struct Box { float x, y, w, h; };
-const Box HELLO = { 14, 376, 301, 88 }, DANCE = { 325, 376, 301, 88 };
+const float LOW = 376, HIGH = 88;
 
 Box cardOf(int i) { return { CARD_X + i % 3 * (CARD_W + GAP), CARD_Y + i / 3 * (CARD_H + GAP), CARD_W, CARD_H }; }
 bool inside(const Box& b, float x, float y) { return x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h; }
+// "Say hello", "Dance" and, once there is a piece of it, the visitors' picture: as wide as they can be side by side
+Box buttonOf(int i, int n) { const float w = (3 * CARD_W + 2 * GAP - (n - 1) * GAP) / n; return { CARD_X + i * (w + GAP), LOW, w, HIGH }; }
 float tall(float y) { return 150 + (y - BACK) / (FRONT - BACK) * 40; }	// (nearer is bigger)
 float towards(float a, float b, float most) { return a + std::max(-most, std::min(most, b - a)); }
 
@@ -72,7 +74,7 @@ void Plaza::open(std::vector<buddies::Buddy> own, const std::vector<Talk::Pal>& 
 	for (size_t i = deck.size(); i-- > 1;) std::swap(deck[i], deck[(size_t)dice((int)i + 1)]);
 	proud.clear();
 	star = -1; sel = 0;
-	party = all_there = fresh = false;
+	party = all_there = fresh = picture = false;
 	before = opened = -1;
 	hello();	// (the first thing: yours comes and waves)
 }
@@ -116,6 +118,7 @@ bool Plaza::key(Key k)
 	if (k == Key::Down && sel < 3 && n > 3) sel = std::min(n - 1, sel + 3);
 	if (k == Key::A) hello();
 	if (k == Key::Y) dance();
+	if (k == Key::X && pieces) picture = true;
 	if (sel != was || k == Key::Y || k == Key::A) fresh = false;
 	return true;
 }
@@ -123,8 +126,10 @@ bool Plaza::key(Key k)
 void Plaza::tap(float x, float y)
 {
 	fresh = false;
-	if (inside(DANCE, x, y)) dance();
-	else if (inside(HELLO, x, y)) hello();
+	const int n = pieces ? 3 : 2;
+	if (inside(buttonOf(1, n), x, y)) dance();
+	else if (inside(buttonOf(0, n), x, y)) hello();
+	else if (n > 2 && inside(buttonOf(2, n), x, y)) picture = true;
 	else for (int i = 0; i < (int)all.size(); i++) if (inside(cardOf(i), x, y)) { sel = i; if (!party) hello(); }
 }
 
@@ -357,8 +362,10 @@ void Plaza::drawBottom(Canvas& c)
 		art->text(c, art->heavy, sign, x + 17, b.y + b.h / 2 - 14, 20, 0xffffffff, 1);
 		art->text(c, art->heavy, what, x + 44, b.y + b.h / 2 - 16, 23, INK);
 	};
-	button(HELLO, "A", 0xffe2455b, "Say hello");
-	button(DANCE, "Y", 0xff128a6d, party ? "Stop" : "Dance");
+	const int n = pieces ? 3 : 2;
+	button(buttonOf(0, n), "A", 0xffe2455b, "Say hello");
+	button(buttonOf(1, n), "Y", 0xff128a6d, party ? "Stop" : "Dance");
+	if (n > 2) button(buttonOf(2, n), "X", 0xff3f7fe8, "Picture");
 }
 
 void Plaza::draw(Canvas& top, Canvas& bottom, const Status& s)

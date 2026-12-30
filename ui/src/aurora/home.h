@@ -87,7 +87,7 @@ public:
 	bool inLine() const { return line; }
 	int button() const { return onTool; }		// the round button the pad is on, -1: on the covers
 	// your own picture behind everything on the home screen, empty for none
-	void setWallpaper(Picture p);
+	void setWallpaper(Picture p, Picture lower = Picture());	// lower: the lower screen's own; empty: the same one
 
 	Action key(Key k);
 	Action touchDown(float x, float y, double now);	// bottom screen, in 640x480 units
@@ -162,7 +162,7 @@ private:
 	int ask = -1, hover = -1;		// the card's chosen row; the folder a dragged game is over
 	bool line = false;
 	int gridRows = 3, onTool = -1;
-	Picture wall;
+	Picture wall, wallLow;
 	int wallNo = 0;
 	int sel = 0, nrows = 3, from = -1, rootSel = 0;
 	int cell = -1;				// the place in a bigger tile the pad came in by: it goes on from there

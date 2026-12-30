@@ -223,10 +223,13 @@ int main(int argc, char** argv)
 	shell.key(Key::Right); run(1.2); look();
 	CHECK(green(at(top, 320, 100)) > 240 && blue(at(top, 40, 100)) < 40);
 	// X: this one is the wallpaper, as big as the screen, kept on the card and there after a new start
+	// (and the lower screen has none of its own any more, which a picture over both screens left there)
+	{ std::ofstream f(sys.card() + "/aurora-wallpaper-low"); f << "the lower half"; }
 	shell.key(Key::X);
 	{
 		const std::string file = sys.card() + "/aurora-wallpaper";
 		CHECK(until([&] { return !access(file.c_str(), R_OK); }));
+		CHECK(access((file + "-low").c_str(), F_OK) != 0);
 		std::ifstream f(file, std::ios::binary);
 		uint32_t head[3] = {}, q = 0;
 		f.read((char*)head, sizeof head); f.read((char*)&q, 4);

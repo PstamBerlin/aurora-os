@@ -4,6 +4,7 @@
 #pragma once
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 #include "../aurora/draw.h"
 #include "../buddies/dances.h"
@@ -38,6 +39,8 @@ public:
 	bool tick(double now);			// true: draw again
 	void draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Status& s);
 	void stale() { fresh = false; }
+	void setPieces(int n) { if (n != pieces) fresh = false; pieces = n; }	// of the visitors' picture; 0: nothing to show yet
+	bool wantsPicture() { return std::exchange(picture, false); }	// X was pressed, or its button; once
 
 	const std::vector<Walker>& walkers() const { return all; }
 	int selected() const { return sel; }
@@ -50,7 +53,8 @@ private:
 	std::vector<Walker> all;
 	std::vector<int> deck;			// the dances, shuffled
 	std::string proud;			// "Rare! ..."
-	int sel = 0, star = -1;
+	int sel = 0, star = -1, pieces = 0;
+	bool picture = false;
 	bool party = false, all_there = false, fresh = false;
 	double clock = 0, before = -1, opened = -1, starAt = -99;
 	buddies::Dice dice;

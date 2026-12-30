@@ -9,6 +9,7 @@
 #include "bar.h"
 #include "buddies.h"
 #include "finder.h"
+#include "gallery.h"
 #include "media.h"
 #include "pages.h"
 #include "plaza.h"
@@ -25,7 +26,7 @@ std::vector<aurora::Item> games(const std::vector<std::string>& folders, const S
 class Shell
 {
 public:
-	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People, Systems, Badges, Playing, Chats, Square, TopBar, Find };
+	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People, Systems, Badges, Playing, Chats, Square, TopBar, Find, Pieces };
 	Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders);
 	~Shell();
 
@@ -52,6 +53,7 @@ public:
 	Talk& talk() { return chats; }
 	const Talk& talk() const { return chats; }
 	Plaza& plaza() { return square; }
+	Gallery& gallery() { return puzzle; }
 	Finder& finder() { return search; }
 	const Finder& finder() const { return search; }
 	void lookAgain();		// look, colour and layout as the settings have them
@@ -66,6 +68,7 @@ public:
 	{
 		if (at == Home) return std::min(live.lively() ? 40 : 500, grid.pace());
 		if ((at == Playing && player.lively()) || (at == Find && search.rolling())) return 10;
+		if (at == Pieces && puzzle.moving()) return 40;
 		return at == People || at == Square ? 40 : at == Chats ? 150 : 500;
 	}
 	void animate(bool on) { grid.animate(on); }	// the home screen hops and glides (off: all in its place at once)
@@ -89,6 +92,7 @@ private:
 	Media player;
 	Talk chats;
 	Plaza square;
+	Gallery puzzle;
 	Finder search;
 	Bar bar;
 	Widgets live;
@@ -118,10 +122,14 @@ private:
 	std::vector<Badge> lookForBadges(int people);	// a new one is written down and told
 	std::vector<buddies::Buddy> ownBuddies();
 	void useZone();
+	void openPicture(int fresh = -1);
+	bool keepPicture();
 	std::vector<std::string> apps() const;	// what can be opened here, as the tiles' keys
 	void openBar(const std::string& app = "");
 	void leaveBar();
 	std::string wallpaperFile() const { return sys.card() + "/aurora-wallpaper"; }
+	std::string lowerFile() const { return wallpaperFile() + "-low"; }	// only for a picture that goes over both screens
+	meet::Pieces pieces() const;	// what visitors brought of theirs, from aurora-pieces.txt
 };
 
 }

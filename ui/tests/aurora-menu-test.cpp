@@ -707,7 +707,8 @@ int main(int argc, char** argv)
 				anew.key(Key::A); CHECK(anew.page() == Shell::Settings);
 				for (int i = 0; i < 9 && anew.settings().selected() != 3; i++) anew.key(i < 4 ? Key::Down : i == 4 ? Key::Up : Key::Right);
 				anew.key(Key::A); anew.key(Key::Down); anew.key(Key::A); CHECK(anew.settings().page() == Prefs::Yours && anew.settings().values.wallpaper && anew.settings().values.layout == 1);
-				anew.key(Key::Down); anew.key(Key::Down); anew.key(Key::A); CHECK(!anew.settings().values.wallpaper && access((sys.card() + "/aurora-wallpaper").c_str(), F_OK) != 0);
+				anew.key(Key::Down); anew.key(Key::Down); { std::ofstream f(sys.card() + "/aurora-wallpaper-low"); f << "the lower screen's"; }
+				anew.key(Key::A); CHECK(!anew.settings().values.wallpaper && access((sys.card() + "/aurora-wallpaper").c_str(), F_OK) != 0 && access((sys.card() + "/aurora-wallpaper-low").c_str(), F_OK) != 0);
 				CHECK(sys.setting("colour", "") == "blue");
 				sys.setSetting("colour", ""); sys.setSetting("home_layout", "grid");
 				// a broken file is none
@@ -1208,7 +1209,53 @@ int main(int argc, char** argv)
 			sh.touchDown(480, 420, now); sh.touchUp(480, 420, now); CHECK(p.dancing());
 			pass(5); shot(sh, "plaza-dance");
 			sh.key(Key::Y); CHECK(!p.dancing());
+			// no piece of the visitors' picture yet: X does nothing, and the dance button is as wide as half the screen
+			sh.key(Key::X); CHECK(sh.page() == Shell::Square);
 			sh.key(Key::B); CHECK(sh.page() == Shell::Home);
+			// with some of it there is a third button, by X and by touch
+			const std::string kept = own.card() + "/aurora-pieces.txt", wall = own.card() + "/aurora-wallpaper", low = wall + "-low";
+			auto pieces = [&](const char* line) { std::ofstream f(kept); f << line; };
+			pieces("pieces 2665 1\n");
+			sh.key(Key::A); pass(.2); shot(sh, "plaza-picture");
+			// (the power card over the Plaza goes away again too)
+			const uint32_t under = bottom.px[620 * 1024 + 300];
+			sh.start(); shot(sh, "plaza-power"); sh.key(Key::B); shot(sh, "plaza-after-power");
+			CHECK(sh.page() == Shell::Square && bottom.px[620 * 1024 + 300] == under && bottom.px[200 * 1024 + 512] != aurora::PICK);
+			{
+				const std::vector<uint32_t> now_ = bottom.px;
+				p.stale(); shot(sh, "plaza-after-power");
+				CHECK(bottom.px == now_);
+			}
+			sh.touchDown(330, 420, now); sh.touchUp(330, 420, now); CHECK(p.dancing());
+			sh.touchDown(540, 420, now); sh.touchUp(540, 420, now);
+			CHECK(sh.page() == Shell::Pieces && sh.pace() == 500 && menu::songFor(sh, "home", "", 0) == "plaza" && sh.tick(now += .1) && !sh.tick(now += .1));
+			shot(sh, "picture-some");
+			sh.key(Key::Y); sh.tick(now += .1); CHECK(access(wall.c_str(), F_OK) != 0);
+			// the power card lies over the lower half, which is there again after it
+			const uint32_t was = bottom.px[100 * 1024 + 300];
+			sh.start(); shot(sh, "picture-power"); CHECK(sh.page() == Shell::Power && bottom.px[100 * 1024 + 300] != was);
+			sh.key(Key::B); shot(sh, "picture-again"); CHECK(sh.page() == Shell::Pieces && bottom.px[100 * 1024 + 300] == was);
+			sh.key(Key::B); CHECK(sh.page() == Shell::Square);
+			// whole: Y makes it the wallpaper, a half on each screen, and it is there after a new start
+			pieces("pieces ffff 0\n");
+			sh.key(Key::X); CHECK(sh.page() == Shell::Pieces);
+			// (first with a card that takes no new file: the page says so, and nothing is half kept)
+			mkdir((wall + ".new").c_str(), 0755);
+			sh.key(Key::Y); sh.tick(now += .1); shot(sh, "picture-full");
+			CHECK(access(wall.c_str(), F_OK) != 0 && access(low.c_str(), F_OK) != 0 && access((low + ".next").c_str(), F_OK) != 0);
+			rmdir((wall + ".new").c_str());
+			sh.key(Key::Y); CHECK(sh.tick(now += .1)); shot(sh, "picture-kept");
+			CHECK(!access(wall.c_str(), F_OK) && !access(low.c_str(), F_OK) && access((low + ".next").c_str(), F_OK) != 0);
+			sh.key(Key::B); sh.key(Key::B); CHECK(sh.page() == Shell::Home);
+			shot(sh, "picture-home");
+			const std::vector<uint32_t> up = top.px, down = bottom.px;
+			{
+				Shell anew(own, assets, { root + "/data/roms/nds" });
+				CHECK(find(anew, [](const aurora::Item& i) { return i.key == "@plaza"; }));
+				shot(anew, "picture-start");
+				CHECK(top.px == up && bottom.px == down);
+			}
+			for (const std::string& f : { kept, wall, low }) unlink(f.c_str());
 		}
 		{
 			// many of yours: the main one is always there, never more than six; a first dance here is their one chance

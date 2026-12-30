@@ -333,9 +333,10 @@ void Home::setLine(bool on)
 	scroll = goal;
 }
 
-void Home::setWallpaper(Picture p)
+void Home::setWallpaper(Picture p, Picture lower)
 {
 	wall = std::move(p);
+	wallLow = std::move(lower);
 	wallNo++;
 	skyFor.clear(); lowFor.clear(); topFor.clear();
 }
@@ -1707,7 +1708,7 @@ void Home::drawBottom(Canvas& c)
 		if (!wall.empty())
 		{
 			// (soft, in the look's own paper: tiles and names are read on it)
-			Scenery::stretch(*low, wall);
+			Scenery::stretch(*low, wallLow.empty() ? wall : wallLow);
 			for (uint32_t& q : low->px) q = mix(q, PAPER, .5f);
 		}
 		Pen q(*low);
