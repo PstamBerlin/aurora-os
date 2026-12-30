@@ -430,10 +430,10 @@ void Shell::leaveGate()
 	else { at = doorFrom; nextInfo = 0; }
 }
 
-void Shell::openPicture(int fresh)
+void Shell::openPicture(int picture, int fresh)
 {
 	picFrom = at;
-	puzzle.open(Gate::pieces(sys), fresh);
+	puzzle.open(Gate::pieces(sys), picture, fresh);
 	at = Pieces;
 }
 
@@ -694,7 +694,7 @@ bool Shell::tick(double now)
 	if (Gate::here(sys) && door.tick(now, at == Meeting)) changed = true;
 	if (grid.setNews("@plaza", door.news() && sys.visitorLight())) changed = true;
 	// (a new piece of the picture is shown as it arrives, and the gate is there again after it)
-	if (at == Meeting) if (const int came = door.brings(); came >= 0) { openPicture(came); changed = true; }
+	if (at == Meeting) if (const int came = door.brings(); came >= 0) { openPicture(door.picture(), came); changed = true; }
 	if (at == Find && search.tick(now)) changed = true;
 	if (const auto wall = player.newWallpaper())
 	{

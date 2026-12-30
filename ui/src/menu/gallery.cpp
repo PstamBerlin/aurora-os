@@ -19,7 +19,9 @@ const float RING_AT = .35f, RING_FADE = 1.8f, RING_END = 2.6f;	// the gold ring 
 const float STEP = 10, SIGN = 23, LOW = 433;		// room between two things in a pill; the round sign's size; where the lower ones are
 const uint32_t GOLD = 0xffffd54d, GREEN = 0xff128a6d;
 
-const char* const TITLE = "Lantern Night";
+const struct { const char *name, *file; } PICTURES[] = { { "Lantern Night", "lantern-night" }, { "Underwater City", "underwater-city" },
+	{ "Space Station", "space-station" }, { "Snowy Village", "snowy-village" }, { "Jungle Treehouse", "jungle-treehouse" } };
+static_assert(sizeof PICTURES / sizeof *PICTURES == meet::Album::ALL, "each picture of the album has a name and a file");
 const char* const ARRIVING = "A new piece from a visitor!";
 const char* const DONE = "You have the whole picture!";
 const char* const WALLPAPER = "It is your wallpaper now!";
@@ -39,14 +41,18 @@ void Gallery::loadPictures()
 {
 	if (loaded) return;
 	loaded = true;
-	picTop = image(assets + "/home/meetwork/lantern-night-top.jpg");
-	picBottom = image(assets + "/home/meetwork/lantern-night-bottom.jpg");
+	picTop = image(assets + "/home/meetwork/" + PICTURES[shown].file + "-top.jpg");
+	picBottom = image(assets + "/home/meetwork/" + PICTURES[shown].file + "-bottom.jpg");
 }
 
-void Gallery::open(const meet::Pieces& p, int fresh)
+void Gallery::open(const meet::Album& all, int picture, int fresh)
 {
+	album = all;
+	const int want = picture >= 0 && picture < meet::Album::ALL ? picture : album.first();
+	if (want != shown) loaded = false;
+	shown = want;
 	loadPictures();
-	pieces = p;
+	pieces = album.of[shown];
 	this->fresh = fresh;
 	said = asked = false;
 	pills = true;
@@ -56,8 +62,17 @@ void Gallery::open(const meet::Pieces& p, int fresh)
 	stampTop = stampBottom = "?";	// neither screen was drawn from this page yet
 }
 
+void Gallery::turn(int by)
+{
+	const bool seen = pills;
+	picTop = picBottom = Picture();		// (never two of them in memory)
+	open(album, (shown + by + meet::Album::ALL) % meet::Album::ALL);
+	pills = seen;
+}
+
 bool Gallery::key(Key k)
 {
+	if (k == Key::Left || k == Key::Right) { turn(k == Key::Left ? -1 : 1); return true; }
 	if (k == Key::B) { picTop = picBottom = Picture(); loaded = false; return false; }
 	if (k == Key::A)
 	{
@@ -73,6 +88,7 @@ bool Gallery::tap(float x, float y)
 {
 	// the pill only answers while it is there to be seen
 	if (pieces.whole() && pills && x >= askX && x < askX + askW && y >= askY && y < askY + askH) return key(Key::Y);
+	if (pills && x >= nameX && x < nameX + nameW && y >= LOW - 6 && y < LOW + PILL + 6) return key(x < nameX + nameW / 4 ? Key::Left : Key::Right);
 	return key(Key::A);
 }
 
@@ -136,7 +152,7 @@ void Gallery::screen(Canvas& c, const Picture& pic, int from, std::string& stamp
 	const bool here = fresh >= from && fresh < from + 8;	// the arriving piece is on this screen
 	// (the clock and the notice may change without anything on our side doing so)
 	const std::string words_ = s ? s->clock + "|" + s->notice + "|" + line(*s) : "";
-	const std::string want = pieces.save() + "|" + (here ? arrival() : "") + (pills ? "|p|" : "|-|") + (said ? "said|" : "") + lookStamp() + "|" + words_
+	const std::string want = std::to_string(shown) + pieces.save() + "|" + (here ? arrival() : "") + (pills ? "|p|" : "|-|") + (said ? "said|" : "") + lookStamp() + "|" + words_
 		+ "|" + std::to_string(c.w) + "x" + std::to_string(c.h);
 	if (want == stamp) return;
 	stamp = want;
@@ -168,10 +184,15 @@ void Gallery::screen(Canvas& c, const Picture& pic, int from, std::string& stamp
 		return;
 	}
 	const std::string count = std::to_string(pieces.count()) + " of " + std::to_string(meet::Pieces::ALL);
-	const float tw = wide(c, TITLE);
-	pill(c, ROOM, LOW, 2 * ROOM + tw + STEP + wide(c, count));
-	words(c, TITLE, 2 * ROOM, mid, WORD, INK, 0);
-	words(c, count, 2 * ROOM + tw + STEP, mid, WORD, SUB, 0);
+	// (the arrows: Left and Right show the other pictures)
+	const std::string title = PICTURES[shown].name;
+	const float tw = wide(c, title), aw = wide(c, "\u2039") + 8;
+	nameX = ROOM; nameW = 2 * ROOM + tw + STEP + wide(c, count) + 2 * aw;
+	pill(c, nameX, LOW, nameW);
+	words(c, "\u2039", 2 * ROOM - 2, mid, WORD, ACCENT, 0);
+	words(c, title, 2 * ROOM + aw, mid, WORD, INK, 0);
+	words(c, count, 2 * ROOM + aw + tw + STEP, mid, WORD, SUB, 0);
+	words(c, "\u203a", nameX + nameW - ROOM + 2, mid, WORD, ACCENT, 2);
 	askX = askY = askW = askH = 0;
 	if (pieces.whole())
 	{

@@ -1403,6 +1403,7 @@ int main(int argc, char** argv)
 			const uint32_t was = bottom.px[100 * 1024 + 300];
 			sh.start(); shot(sh, "picture-power"); CHECK(sh.page() == Shell::Power && bottom.px[100 * 1024 + 300] != was);
 			sh.key(Key::B); shot(sh, "picture-again"); CHECK(sh.page() == Shell::Pieces && bottom.px[100 * 1024 + 300] == was);
+			sh.key(Key::Right); CHECK(sh.gallery().picture() == 1 && sh.page() == Shell::Pieces); sh.tick(now += .1); shot(sh, "picture-next"); sh.key(Key::Left);
 			sh.key(Key::B); CHECK(sh.page() == Shell::Square);
 			// whole: Y makes it the wallpaper, a half on each screen, and it is there after a new start
 			pieces("pieces ffff 0\n");

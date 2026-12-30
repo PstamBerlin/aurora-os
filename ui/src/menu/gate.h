@@ -56,7 +56,8 @@ public:
 	const std::string& notice() const { return message; }
 	const std::string& shared() const { return both; }	// the visitor's favourite game, if you have it too
 	int brings() { return std::exchange(piece, -1); }	// a piece that is new, to be shown on the picture's page; once
-	static meet::Pieces pieces(const System& sys);	// what visitors brought until now, from aurora-pieces.txt
+	static meet::Album pieces(const System& sys);	// what visitors brought until now, from aurora-pieces.txt
+	int picture() const { return page; }		// the one brings() is a piece of
 	static int systemNumber(const std::string& system);	// 1 to 255, the same on every Starlight
 
 private:
@@ -71,7 +72,7 @@ private:
 	meet::Visitor guest;
 	meet::Got got = meet::Got::Nothing;
 	std::string message, both, last, state;		// last: who was let in last
-	int sel = 0, came = -1, piece = -1, doubles = 0;	// came: the piece this visitor brought, if it is a new one
+	int sel = 0, page = 0, came = -1, piece = -1, doubles = 0;	// came: the piece this visitor brought, if it is a new one
 	double clock = 0, song = -1, since = 0, nextLook = 0, lastAt = -99, seenAt = -99;
 	bool wantSong = false;
 	aurora::Picture square;				// all that stands still

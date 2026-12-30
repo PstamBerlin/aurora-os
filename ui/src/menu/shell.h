@@ -126,7 +126,7 @@ private:
 	std::vector<Badge> lookForBadges(int people);	// a new one is written down and told
 	std::vector<buddies::Buddy> ownBuddies();
 	void useZone();
-	void openPicture(int fresh = -1);
+	void openPicture(int picture = -1, int fresh = -1);
 	bool keepPicture();
 	void openGate();
 	void toSquare();

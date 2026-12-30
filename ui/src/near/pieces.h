@@ -1,6 +1,7 @@
 // The pieces of a picture that visitors bring, one at a time. Kept on its own (no meet.h), so that the menu can show
 // the page without the rest of the meeting code.
 #pragma once
+#include <algorithm>
 #include <cstdio>
 #include <string>
 
@@ -101,6 +102,57 @@ private:
 		dbl = l[12] - '0';
 		if (dbl > SWAP - 1 || whole()) dbl = 0;
 		return true;
+	}
+};
+
+// All the pictures there are, each with its own pieces and doubles. In the file the first one keeps its line from when
+// it was the only one, each of the others has "picture 2 1a2b 0" once there is a piece of it (counted from 0).
+struct Album
+{
+	static const int ALL = 5;
+	Pieces of[ALL];
+
+	int count() const
+	{
+		int n = 0;
+		for (const Pieces& p : of) n += p.count();
+		return n;
+	}
+
+	// at: the picture it went to. One that is whole already, or that only a later Starlight knows, gives its piece to the
+	// next one that still misses some: nobody comes for nothing before all are whole.
+	Got give(int picture, int piece, unsigned luck, int& at, int& which)
+	{
+		at = picture >= 0 && picture < ALL ? picture : 0;
+		for (int i = 0; i < ALL - 1 && of[at].whole(); i++) at = (at + 1) % ALL;
+		return of[at].give(piece, luck, which);
+	}
+
+	// the one to look at first: begun and not whole yet, else the first
+	int first() const
+	{
+		for (int i = 0; i < ALL; i++) if (of[i].count() && !of[i].whole()) return i;
+		return 0;
+	}
+
+	std::string save() const
+	{
+		std::string out = of[0].save();
+		for (int i = 1; i < ALL; i++) if (of[i].count()) out += "picture " + std::to_string(i) + of[i].save().substr(6);
+		return out;
+	}
+
+	void load(const std::string& all)
+	{
+		for (Pieces& p : of) p = Pieces();
+		of[0].load(all);
+		for (size_t at = 0; at < all.size();)
+		{
+			const size_t end = std::min(all.find('\n', at), all.size());
+			const std::string l = all.substr(at, end - at);
+			if (l.size() > 10 && l.compare(0, 8, "picture ") == 0 && l[8] > '0' && l[8] < '0' + ALL && l[9] == ' ') of[l[8] - '0'].load("pieces" + l.substr(9));
+			at = end + 1;
+		}
 	}
 };
 

@@ -15,7 +15,9 @@ public:
 
 	Gallery(const std::string& assets);
 	~Gallery();
-	void open(const meet::Pieces& p, int fresh = -1);	// fresh: the piece that just came, it is shown arriving
+	// picture: which one, -1 for the one still being collected; fresh: its piece that just came, shown arriving
+	void open(const meet::Album& all, int picture = -1, int fresh = -1);
+	int picture() const { return shown; }
 	bool key(aurora::Key k);		// false: B, the page is left
 	bool tap(float x, float y);		// 640x480 units on the lower screen; false: never (kept like the other pages)
 	bool tick(double now);			// true: draw again
@@ -29,7 +31,10 @@ public:
 private:
 	std::string assets;
 	std::unique_ptr<aurora::Art> art;
-	meet::Pieces pieces;
+	meet::Album album;
+	meet::Pieces pieces;		// of the one that is shown
+	int shown = 0;
+	float nameX = 0, nameW = 0;	// the pill with its name: a tap there shows the next one
 	int fresh = -1;			// the piece shown arriving, -1 for none
 	bool pills = true;		// the pills are on (A hides them, so that the picture is seen alone)
 	bool said = false;		// the wallpaper line stands in the upper pill
@@ -46,6 +51,7 @@ private:
 	std::string arrival() const;	// how far the arriving piece is, in steps small enough for the eye; "": none, or over
 	std::string line(const aurora::Status& s) const;	// the one line of the upper screen, "" for none
 	void loadPictures();
+	void turn(int by);
 	// one screen, the pieces from..from+7: drawn again only when something on it changed, else it is left as it is
 	void screen(aurora::Canvas& c, const aurora::Picture& pic, int from, std::string& stamp, const aurora::Status* s);
 	void cover(aurora::Canvas& c, int at, float size, float seen);	// over the place of a missing piece; size, seen: 0 to 1

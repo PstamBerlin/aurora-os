@@ -73,9 +73,9 @@ Gate::~Gate() = default;
 
 bool Gate::here(const System& sys) { return access((sys.root + "/usr/bin/aurora-meet").c_str(), X_OK) == 0; }
 
-meet::Pieces Gate::pieces(const System& sys)
+meet::Album Gate::pieces(const System& sys)
 {
-	meet::Pieces p;
+	meet::Album p;
 	p.load(slurp(sys.card() + "/aurora-pieces.txt"));
 	return p;
 }
@@ -133,7 +133,9 @@ std::string Gate::body() const
 	const auto rares = sys.rares();
 	const auto it = rares.find(buddies::rareKey(mine));
 	v.rare = it == rares.end() ? -1 : buddies::rareOf(it->second);
-	v.piece = (int)(mixed(face + std::to_string(dayOf((long)time(nullptr)))) % meet::PIECES);
+	const unsigned today = mixed(face + std::to_string(dayOf((long)time(nullptr))));
+	v.piece = (int)(today % meet::PIECES);
+	v.picture = (int)(today / meet::PIECES % meet::Album::ALL);
 	if (sys.setting("meet_game", "off") == "on") favourite(v.system, v.game);
 	return meet::body(v);
 }
@@ -210,10 +212,9 @@ void Gate::welcome()
 	std::string gone;
 	if (!meet::read(who, v, buddies::DANCES, buddies::NRARES)) { tell("welcome " + hexOf(who)); queue.welcome(gone); lineUp(); return; }
 	const std::string file = sys.card() + "/aurora-pieces.txt", before = slurp(file);
-	meet::Pieces p = pieces(sys);
-	int which = -1;
-	// (only one picture is there yet; a piece of a later one counts for this one)
-	const meet::Got g = p.give(v.piece, std::random_device()(), which);
+	meet::Album p = pieces(sys);
+	int which = -1, whose = 0;
+	const meet::Got g = p.give(v.picture, v.piece, std::random_device()(), whose, which);
 	if (g != meet::Got::Nothing && !spit(file, p.save())) { message = "The card is full or can't be written"; return; }
 	if (!tell("welcome " + hexOf(who)))
 	{
@@ -224,7 +225,7 @@ void Gate::welcome()
 	last = who; lastAt = clock;
 	queue.welcome(gone);
 	lineUp();
-	guest = v; got = g; came = which; doubles = p.doubles();
+	guest = v; got = g; came = which; page = whose; doubles = p.of[whose].doubles();
 	both.clear();
 	if (games && v.system)
 		for (const Item* i : games())
@@ -392,7 +393,7 @@ std::string Gate::said() const
 	case Answer: return ANSWERS[mixed(last) % (unsigned)NANSWERS];
 	case Rare: return std::string("My rare move: ") + buddies::RARES[guest.rare].name + "!";
 	case Giving: return "I brought you a piece of a picture!";
-	case Staying: return got == meet::Got::Double ? "Oh, you have this one already!" : "Your picture is whole already!";
+	case Staying: return got == meet::Got::Double ? "Oh, you have this one already!" : "All your pictures are whole already!";
 	default: return "";
 	}
 }

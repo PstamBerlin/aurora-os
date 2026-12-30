@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <random>
+#include <set>
 #include <string>
 #include <vector>
 #include "../src/aurora/draw.h"
@@ -39,6 +40,13 @@ static Pieces with(unsigned mask, int doubles = 0)
 		if (mask >> i & 1) p.give(i, 0, which);
 	if (mask) for (int i = 0; i < doubles; i++) p.give(__builtin_ctz(mask), 0, which);
 	return p;
+}
+
+static meet::Album album(const Pieces& p, int picture = 0)
+{
+	meet::Album a;
+	a.of[picture] = p;
+	return a;
 }
 
 static unsigned bits(const Pieces& p)
@@ -167,6 +175,54 @@ static void testPieces()
 	}
 }
 
+static void testAlbum(const std::string& theme)
+{
+	meet::Album a;
+	int at = -1, which = -1;
+	CHECK(a.count() == 0 && a.first() == 0 && a.save() == "pieces 0000 0\n");
+	CHECK(a.give(2, 5, 0, at, which) == Got::New && at == 2 && which == 5 && a.first() == 2 && a.count() == 1);
+	CHECK(a.give(2, 5, 0, at, which) == Got::Double && at == 2 && which == -1 && a.of[2].doubles() == 1 && !a.of[0].doubles());
+	CHECK(a.save() == "pieces 0000 0\npicture 2 0020 1\n");
+	CHECK(a.give(9, 1, 0, at, which) == Got::New && at == 0);	// (a later Starlight's picture)
+	CHECK(a.give(-1, 1, 0, at, which) == Got::Double && at == 0);
+	// a whole one gives its piece to the next that misses some, and from the last one round to the first
+	a.of[2] = with(65535); a.of[3] = with(65535);
+	CHECK(a.give(2, 7, 0, at, which) == Got::New && at == 4 && which == 7);
+	a.of[4] = with(65535);
+	CHECK(a.give(2, 7, 0, at, which) == Got::New && at == 0 && which == 7);
+	meet::Album b;
+	b.load(a.save());
+	CHECK(b.save() == a.save() && b.count() == a.count() && b.of[3].whole());
+	for (meet::Pieces& p : a.of) p = with(65535);
+	CHECK(a.give(1, 3, 0, at, which) == Got::Nothing && which == -1 && a.first() == 0 && a.count() == 80);
+	// the file of the first gate, broken lines, and pictures there are not
+	b.load("pieces 2665 1\n"); CHECK(bits(b.of[0]) == SEVEN && b.count() == 7);
+	b.load("pieces 0001 0\npicture 0 ffff 0\npicture 5 ffff 0\npicture 1 xyz\npicture 1\npicture  \npicture 4 00f0 2");
+	CHECK(b.count() == 5 && bits(b.of[0]) == 1 && bits(b.of[4]) == 0xf0 && b.of[4].doubles() == 2);
+	b.load(""); CHECK(b.count() == 0);
+
+	// Left and Right go round all of them, the pills stay as they are, and the name's pill takes a tap
+	menu::Gallery g(theme);
+	aurora::Status s;
+	Canvas top(640, 480), bottom(640, 480);
+	meet::Album some = album(with(SEVEN), 3);
+	g.open(some); CHECK(g.picture() == 3);
+	g.open(some, 1); CHECK(g.picture() == 1);
+	std::set<std::vector<uint32_t>> seen;
+	for (int i = 0; i < meet::Album::ALL; i++)
+	{
+		for (meet::Pieces& p : some.of) p = with(65535);
+		g.open(some, i); g.key(aurora::Key::A); g.tick(0); g.draw(top, bottom, s);
+		seen.insert(top.px); seen.insert(bottom.px);
+		CHECK(g.key(aurora::Key::Right) && g.picture() == (i + 1) % meet::Album::ALL && g.tick(1));
+		CHECK(g.key(aurora::Key::Left) && g.picture() == i && !g.half(false).empty() && !g.half(true).empty());
+	}
+	CHECK((int)seen.size() == 2 * meet::Album::ALL);	// (every picture is there, and none of them twice)
+	g.open(some, 0); g.tick(0); g.draw(top, bottom, s);
+	CHECK(g.tap(100, 449) && g.picture() == 1 && g.wish() == menu::Gallery::Wish::None);
+	g.draw(top, bottom, s); CHECK(g.tap(25, 449) && g.picture() == 0);
+}
+
 static void testPage(const std::string& theme, const std::string& out)
 {
 	menu::Gallery g(theme);
@@ -176,16 +232,16 @@ static void testPage(const std::string& theme, const std::string& out)
 	Canvas top(640, 480), bottom(640, 480);
 
 	// B leaves
-	g.open(with(SEVEN));
+	g.open(album(with(SEVEN)));
 	CHECK(!g.key(aurora::Key::B));
 	// Y only wishes when whole, and only once
-	g.open(with(SEVEN));
+	g.open(album(with(SEVEN)));
 	CHECK(g.key(aurora::Key::Y) && g.wish() == menu::Gallery::Wish::None);
-	g.open(with(65535));
+	g.open(album(with(65535)));
 	CHECK(g.key(aurora::Key::Y) && g.wish() == menu::Gallery::Wish::Wallpaper && g.wish() == menu::Gallery::Wish::None);
 
 	// A hides the pills: the pixels under the clock pill change, and come back with A again
-	g.open(with(SEVEN));
+	g.open(album(with(SEVEN)));
 	CHECK(g.tick(0) && !g.tick(1));
 	g.draw(top, bottom, s);
 	const Canvas before = top;
@@ -197,11 +253,11 @@ static void testPage(const std::string& theme, const std::string& out)
 	CHECK(same(before, top));
 
 	// a tap on the pill is a Y; a tap anywhere else hides the pills
-	g.open(with(65535));
+	g.open(album(with(65535)));
 	g.tick(0);
 	g.draw(top, bottom, s);
 	CHECK(g.tap(560, 449) && g.wish() == menu::Gallery::Wish::Wallpaper);
-	g.open(with(65535));
+	g.open(album(with(65535)));
 	g.tick(0);
 	g.draw(top, bottom, s);
 	CHECK(g.tap(100, 100) && g.wish() == menu::Gallery::Wish::None);
@@ -210,13 +266,13 @@ static void testPage(const std::string& theme, const std::string& out)
 	CHECK(clockAreaDiffers(before, top));	// (before had the pills, now they are off)
 
 	// arriving: tick is true at the start and false after 3 s
-	g.open(with(SEVEN), 8);
+	g.open(album(with(SEVEN)), 0, 8);
 	CHECK(g.tick(0) && g.tick(1) && g.tick(2.6));
 	CHECK(g.tick(3) && !g.tick(3.5));
 	CHECK(!g.tick(10));
 
 	// nothing changed: a canvas filled with one colour is left untouched
-	g.open(with(65535));
+	g.open(album(with(65535)));
 	CHECK(g.tick(0) && !g.tick(3));
 	g.draw(top, bottom, s);
 	const uint32_t paint = 0xff336699;
@@ -239,7 +295,7 @@ static void testPage(const std::string& theme, const std::string& out)
 	{
 		aurora::useLook(look);
 		Canvas big[2] = { Canvas(1024, 768), Canvas(1024, 768) };
-		g.open(with(SEVEN));
+		g.open(album(with(SEVEN)));
 		g.draw(big[0], big[1], s);
 		for (int i = 0; i < 16; i++)
 		{
@@ -255,7 +311,7 @@ static void testPage(const std::string& theme, const std::string& out)
 
 	// a missing theme folder does not crash
 	menu::Gallery bare(out + "/no-theme-folder");
-	bare.open(with(SEVEN), 3);
+	bare.open(album(with(SEVEN)), 0, 3);
 	CHECK(bare.tick(0) && bare.tick(1) && bare.tick(3) && !bare.tick(4));
 	Canvas small(320, 240), smallLow(320, 240);
 	bare.draw(small, smallLow, s);
@@ -269,9 +325,9 @@ static void pictures(const std::string& theme, const std::string& out)
 	s.date = "30 Dec 2026";
 	s.clock = "21:05";
 	const int W = 1024, H = 768;
-	auto shot = [&](const char* name, const Pieces& p, int fresh, double at)
+	auto shot = [&](const char* name, const Pieces& p, int fresh, double at, int which = 0)
 	{
-		g.open(p, fresh);
+		g.open(album(p, which), which, fresh);
 		g.tick(0);
 		if (at > 0) g.tick(at);
 		Canvas top(W, H), bottom(W, H);
@@ -285,7 +341,8 @@ static void pictures(const std::string& theme, const std::string& out)
 	aurora::useLook("");
 	shot("ring", with(SEVEN | 256, 1), 8, 1.4);
 	shot("whole", with(65535), -1, 0);
-	g.open(with(65535));
+	for (int i = 1; i < meet::Album::ALL; i++) shot(("picture" + std::to_string(i)).c_str(), with(i % 2 ? 65535 : SEVEN, i % 2 ? 0 : 2), -1, 0, i);
+	g.open(album(with(65535)));
 	g.key(aurora::Key::A);
 	g.tick(0);
 	Canvas top(W, H), bottom(W, H);
@@ -304,6 +361,7 @@ int main(int argc, char** argv)
 	if (argc < 3) { std::printf("gallery-test THEME OUTDIR\n"); return 2; }
 	const std::string theme = argv[1], out = argv[2];
 	testPieces();
+	testAlbum(theme);
 	testPage(theme, out);
 	pictures(theme, out);
 	std::printf("%d check%s failed\n", fails, fails == 1 ? "" : "s");
