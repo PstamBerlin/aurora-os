@@ -1,6 +1,7 @@
 // Starfolks: the page where you make little people with your own faces. Saved to the card, and to the file 3DS
 // games look for them in. The faces are drawn by src/buddies; this is the list, the editor and the saving.
 #pragma once
+#include <functional>
 #include <memory>
 #include <string>
 #include <thread>
@@ -35,6 +36,7 @@ public:
 	int chosen() const { return sel; }
 	std::string gamesFile() const;		// where 3DS games look; "" without the 3DS core
 	void giveFaces();
+	std::function<void(aurora::Canvas&, const buddies::Buddy&)> stickers;	// what is stuck on their card
 	std::thread faces;			// (makes the games' face file)
 	std::string ownFile() const { return sys.card() + "/buddies/CFL_DB.dat"; }
 	void seed(uint32_t s) { dice.s = s ? s : 1; }

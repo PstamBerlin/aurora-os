@@ -17,7 +17,7 @@ public:
 	Heard listen(const Shell& s, Touch hand, bool launch);
 
 private:
-	bool first = true, carry = false, ask = false, pick = false;
+	bool first = true, carry = false, stick = false, ask = false, pick = false;
 	Shell::Page page = Shell::Home;
 	std::string folder, look, tuned;
 	int sel = 0, rows = 0, choice = 0, button = -1, flips = 0;

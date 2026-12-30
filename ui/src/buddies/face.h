@@ -107,7 +107,7 @@ struct Move
 };
 struct Dancer { const Buddy* who; float x, y, h; Move m; };	// the feet's middle, how high a figure is (640x480 units)
 // Several at once. make: how many may be made ready now if they aren't yet; returns whether all are there
-bool drawBuddies(aurora::Canvas& c, const std::vector<Dancer>& all, int make = 1);
+bool drawBuddies(aurora::Canvas& c, const std::vector<Dancer>& all, int make = 1, bool floor = true);	// (floor: their shadows on it)
 // one in a box w x h whose top left is x,y
 void drawBuddy(aurora::Canvas& c, const Buddy& who, float x, float y, float w, float h, const Move& m = Move());
 // only the head, filling a square. paint false: only if it has been painted before; returns whether it is there

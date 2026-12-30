@@ -617,7 +617,7 @@ int main(int argc, char** argv)
 		CHECK(g.problem.empty() && g.system == "gba" && g.command.find("run-gba gpsp ") != std::string::npos);
 		CHECK(sys.launch("/data/roms/nds/a.nds").system == "nds");
 		Shell sh(sys, assets, { root + "/data/roms/nds" });
-		CHECK(sh.home().items().size() == 10);	// two games, Files, Settings, Buddies, Plaza, Media player, Consoles, Achievements, Find a game
+		CHECK(sh.home().items().size() == 11);	// two games, Files, Settings, Buddies, Plaza, Media player, Consoles, Achievements, Find a game
 		CHECK(sh.home().count("Game Boy Advance") == 1);
 		// the page of consoles, from its small button: DS, 3DS and this one; its games open, B comes back to the page
 		CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@consoles"; })); sh.key(Key::A);
@@ -652,11 +652,11 @@ int main(int argc, char** argv)
 		sh.key(Key::B); CHECK(sh.page() == Shell::Systems);
 		// a game taken out to the home screen, and put back in its console
 		sh.key(Key::A); sh.key(Key::X); sh.key(Key::A);
-		CHECK(sh.home().folder().empty() && sh.home().items().size() == 11 && sh.home().count("Game Boy Advance") == 0);
-		sh.reload(); CHECK(sh.home().items().size() == 11);
+		CHECK(sh.home().folder().empty() && sh.home().items().size() == 12 && sh.home().count("Game Boy Advance") == 0);
+		sh.reload(); CHECK(sh.home().items().size() == 12);
 		CHECK(find(sh, [](const aurora::Item& i) { return i.system == "Game Boy Advance"; }));
 		sh.key(Key::X); sh.key(Key::A);
-		CHECK(sh.home().items().size() == 10 && sh.home().count("Game Boy Advance") == 1);
+		CHECK(sh.home().items().size() == 11 && sh.home().count("Game Boy Advance") == 1);
 		// an order saved when consoles had a tile of their own still loads
 		CHECK(read("/data/banana/aurora-home.txt").find("dir:Game Boy Advance") != std::string::npos);
 		CHECK(find(sh, [](const aurora::Item& i) { return i.key == "@consoles"; })); sh.key(Key::A);
@@ -674,14 +674,14 @@ int main(int argc, char** argv)
 		CHECK(!art.icon.empty());
 		unlink((root + "/data/roms/gba/My own.gba").c_str());
 		sh.reload();
-		CHECK(sh.home().items().size() == 10 && sh.home().count("Game Boy Advance") == 0);
+		CHECK(sh.home().items().size() == 11 && sh.home().count("Game Boy Advance") == 0);
 		// a port or an app unpacked in roms/ports (BananaBrowser.sh): a tile in the folder "Apps", started as a port
 		put("/data/roms/ports/BananaBrowser.sh", "#!/bin/sh\n");
 		put("/data/roms/ports/notes.txt", "x");
 		sh.reload();
 		bool apps = false;
 		for (auto& i : sh.home().items()) if (i.key == "dir:Apps") apps = true;
-		CHECK(apps && sh.home().items().size() == 11);
+		CHECK(apps && sh.home().items().size() == 12);
 		CHECK(sys.launch(root + "/data/roms/ports/BananaBrowser.sh").system == "ports");
 	}
 	put("/etc/banana/systems.conf", "[nds]\nrun = /usr/libexec/banana/run-nds %ROM%\nperf = superdrastic\n[3ds]\nrun = /usr/libexec/banana/run-3ds %ROM%\n[gba]\nrun = no\n");
@@ -748,7 +748,7 @@ int main(int argc, char** argv)
 
 	{
 		Shell sh(sys, assets, { root + "/data/roms/nds" });
-		CHECK(sh.home().items().size() == 10);	// two games, Files, Settings, Buddies, Media player, Consoles, Achievements, Find a game
+		CHECK(sh.home().items().size() == 11);	// two games, Files, Settings, Buddies, Media player, Consoles, Achievements, Find a game
 		CHECK(sh.key(Key::A) == Do::Launch && sh.game() == root + "/data/roms/nds/Apple.3dsx");
 		shot(sh, "home");
 		// the power card

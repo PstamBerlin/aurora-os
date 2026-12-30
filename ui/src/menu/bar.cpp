@@ -12,7 +12,7 @@ struct App { const char *key, *picture, *name; };
 const App APPS[] = {
 	{ "@consoles", "consoles", "Consoles" }, { "@buddies", "buddies", "Starfolks" }, { "@friends", "friends", "Friends" }, { "@settings", "settings", "Settings" },
 	{ "@plaza", "plaza", "Plaza" }, { "@files", "files", "Files" }, { "@mail", "mail", "Mail" }, { "@media", "media", "Media player" },
-	{ "@badges", "badges", "Achievements" }, { "@find", "find", "Find a game" }, { "@widgets", "widgets", "Widgets" }, { "@power", "power", "Power" }, { "", "", "Nothing" } };
+	{ "@badges", "badges", "Achievements" }, { "@find", "find", "Find a game" }, { "@stickers", "stickers", "Stickers" }, { "@widgets", "widgets", "Widgets" }, { "@power", "power", "Power" }, { "", "", "Nothing" } };
 const int NAPPS = (int)(sizeof APPS / sizeof *APPS), COLS = 5;
 // (the Plaza is where Meetwork will bring the people you pass by)
 const char USUAL[] = "consoles,buddies,friends,settings,plaza";

@@ -9,8 +9,9 @@ namespace menu {
 std::string tuneFor(const std::string& key)
 {
 	if (key.empty()) return "";
+	if (key == "@stickers") return "badges";	// (earned the same way: they share a tune and a song)
 	for (const char* own : { "files", "settings", "mail", "buddies", "consoles", "badges", "media", "friends", "plaza", "find", "power", "widgets" }) if (key.compare(0, 1, "@") == 0 && key.substr(1) == own) return own;
-	if (key[0] == '@' || !key.compare(0, 4, "dir:")) return "";
+	if (key[0] == '@' || !key.compare(0, 2, "s:") || !key.compare(0, 4, "dir:")) return "";
 	const size_t slash = key.rfind('/');
 	std::string name = slash == std::string::npos ? key : key.substr(slash + 1);
 	const size_t dot = name.rfind('.');
@@ -52,7 +53,7 @@ static std::string opening(Shell::Page p)
 	case Shell::Chats: return "app-friends";
 	case Shell::Square: return "app-plaza";
 	case Shell::Find: return "app-find";
-	case Shell::Pieces: case Shell::Meeting: return "pop";
+	case Shell::Pieces: case Shell::Meeting: case Shell::Sticking: return "pop";
 	default: return "open";
 	}
 }
@@ -67,7 +68,7 @@ static std::string appSong(Shell::Page p)
 	case Shell::Post: return "mail";
 	case Shell::People: return "buddies";
 	case Shell::Systems: case Shell::Find: return "consoles";
-	case Shell::Badges: return "badges";
+	case Shell::Badges: case Shell::Sticking: return "badges";
 	case Shell::Playing: return "media";
 	case Shell::Chats: return "friends";
 	case Shell::Square: case Shell::Pieces: case Shell::Meeting: return "plaza";
@@ -96,6 +97,7 @@ Ear::Heard Ear::listen(const Shell& s, Touch hand, bool launch)
 	else if (home && g.folder() != folder) h.click = g.folder().empty() ? "back" : "open";
 	else if (aurora::lookStamp() != look || (home && g.rows() != rows)) h.click = "spin";
 	else if (home && (g.moving() != carry || g.choosing() != ask)) h.click = hand == Touch::Back ? "back" : "pop";
+	else if (home && g.sticking() != stick) h.click = hand == Touch::Back ? "back" : "pop";
 	else if (home && g.picking() != pick) h.click = g.picking() ? "app-widgets" : "back";
 	else if (home && g.button() != button) h.click = hand == Touch::None ? "" : "tick";	// (the round buttons under the one row)
 	else if (home && g.selected() != sel) h.click = hand == Touch::None ? "" : "tick";	// (a pad held down runs through them without a sound)
@@ -112,7 +114,7 @@ Ear::Heard Ear::listen(const Shell& s, Touch hand, bool launch)
 	else if (!first && (launch || (page == Shell::Home && !home) || (g.moving() && !carry))) h.newTune = true;
 	first = false;
 	page = s.page(); folder = g.folder(); look = aurora::lookStamp(); button = g.button();
-	carry = g.moving(); ask = g.choosing(); pick = g.picking(); sel = g.selected(); rows = g.rows(); choice = s.choice(); flips = s.finder().flips();
+	carry = g.moving(); stick = g.sticking(); ask = g.choosing(); pick = g.picking(); sel = g.selected(); rows = g.rows(); choice = s.choice(); flips = s.finder().flips();
 	return h;
 }
 

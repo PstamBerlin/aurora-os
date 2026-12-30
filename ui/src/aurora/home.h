@@ -1,6 +1,7 @@
 // Starlight's home screen: every DS and 3DS game a tile of its own, the rest behind one folder. The top screen shows
 // the chosen game, the bottom one the grid. It draws into plain pixel buffers, so it runs and is tested on any PC.
 #pragma once
+#include <functional>
 #include <map>
 #include <memory>
 #include <set>
@@ -62,6 +63,10 @@ void boxArt(const std::string& game, Item& item);
 struct Art;	// (draw.h)
 struct Sprite;	// (sprite.h)
 struct Fetch;	// (home.cpp)
+struct Stuck;	// (sticker.h)
+struct Dressed;
+struct Layers;
+class Hand;
 
 // The grid scrolls sideways, its columns filled downwards, one to four tiles in each. The game played last has a wide
 // tile of its own in front (selected() is -1 there). A tile can be put anywhere, also with empty places before it.
@@ -123,6 +128,18 @@ public:
 	Sprite card(const Item& it, int size);			// what stands on the top screen for it
 	bool reveal(const std::string& key);				// chooses it, its folder opened first
 	bool banner() const { return !scene.empty(); }		// the top screen shows the game's own little scene
+	// Stickers. One dropped on a free place is a tile like the others; anywhere else it belongs to the tile it is
+	// nearest to and goes wherever that one goes. dressed: how each of them looks
+	std::function<Dressed(const Stuck&)> dressed;
+	void setStuck(std::vector<Stuck> all);		// before the first setItems
+	const std::vector<Stuck>& stuck() const { return stickers; }
+	static const int STICKERS = 60;			// so many at once: each is drawn again whenever something moves
+	bool stick(const std::string& what, int look);	// a new one in the hand; false: it is full
+	bool aim();					// choose one of those that are on (false: there is none here)
+	bool sticking() const;				// one is in the hand, or being chosen
+	const Hand& inHand() const { return *hand; }
+	int aimedAt() const { return aimed; }		// the chosen one's id, 0 for none
+	Action peel(const std::string& what);		// all of this kind come off (it is no more)
 	void stale() { topFor.clear(); }		// another page drew on the top canvas: it is drawn whole again
 
 	const std::vector<Item>& items() const { return list; }	// (an empty place has no key)
@@ -199,6 +216,34 @@ private:
 	int sceneW = 0, sceneH = 0;		// how large it is on this screen
 	bool sceneStep = false, sceneWaits = false, still = false;	// a new picture of it is there; another is to come
 	bool sceneTick(double now);
+
+	std::vector<Stuck> stickers;
+	std::unique_ptr<Hand> hand;
+	int aimed = 0;				// the one being chosen, by its id
+	int cameFrom = -1;			// the place the one in hand had, -1: it was on a tile
+	struct Lying { std::weak_ptr<const Layers> pic; float wide = 0, turn = 0; std::shared_ptr<const Sprite> sprite; };
+	std::map<int, Lying> lying;		// each as it lies there, turned and resized once (sticker.h: turned())
+	std::map<int, float> settling;		// seconds since each was let go
+	struct Spot { float x, y, sx, sy; };	// (pixels: a tile's middle as it was just drawn, and how it was squashed)
+	std::map<std::string, Spot> spots;
+	Stuck* stuckOf(int id);
+	const Stuck* stuckOf(int id) const { return const_cast<Home*>(this)->stuckOf(id); }
+	Item stickerTile(const Stuck& s) const;
+	bool where(const Stuck& s, float& x, float& y) const;	// its middle on the lower screen; false: not on this one
+	std::vector<int> here() const;		// those on this screen, from left to right
+	int stickerAt(float x, float y) const;	// its id, 0 for none
+	bool freeAt(int slot) const;
+	int landing(bool& big) const;		// the free place the one in hand would go to, -1 for none
+	void grab(int id);
+	Action letGo();
+	Action takeOff();
+	void putBack();
+	void toPlace(int slot, bool big, const Stuck& s);
+	void fromPlace(int i);
+	Action hands(int did);
+	Action aimKey(Key k);
+	void drawStuck(Canvas& c, const std::string& on);	// what is on this tile, or with "" on all but the one in hand
+	void drawHand(Canvas& c);
 
 	int shape() const { return line ? 0 : nrows; }	// (its place in GRID)
 	bool wide() const { return !line && !last.key.empty() && inside.empty(); }

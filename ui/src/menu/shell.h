@@ -14,6 +14,7 @@
 #include "media.h"
 #include "pages.h"
 #include "plaza.h"
+#include "stickers.h"
 #include "talk.h"
 #include "widgets.h"
 
@@ -27,7 +28,7 @@ std::vector<aurora::Item> games(const std::vector<std::string>& folders, const S
 class Shell
 {
 public:
-	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People, Systems, Badges, Playing, Chats, Square, TopBar, Find, Pieces, Meeting };
+	enum Page { Home, Settings, Network, Card, Power, Devices, Post, People, Systems, Badges, Playing, Chats, Square, TopBar, Find, Pieces, Meeting, Sticking };
 	Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders);
 	~Shell();
 
@@ -71,11 +72,13 @@ public:
 		if (at == Home) return std::min(live.lively() ? 40 : 500, grid.pace());
 		if ((at == Playing && player.lively()) || (at == Find && search.rolling())) return 10;
 		if (at == Pieces && puzzle.moving()) return 40;
+		if (at == Sticking) return 40;
 		return at == People || at == Square || at == Meeting ? 40 : at == Chats ? 150 : 500;
 	}
 	void animate(bool on) { grid.animate(on); }	// the home screen hops and glides (off: all in its place at once)
 	Consoles& consoles() { return machines; }
 	Medals& medals() { return won; }
+	Stickers& stickers() { return album; }
 	int days() const { return streak; }	// played in a row; 0: not shown
 	aurora::Prefs& settings() { return prefs; }
 
@@ -91,6 +94,7 @@ private:
 	Buddies people;
 	Consoles machines;
 	Medals won;
+	Stickers album;
 	Media player;
 	Talk chats;
 	Plaza square;
@@ -125,6 +129,8 @@ private:
 	void showLast();
 	std::vector<Badge> lookForBadges(int people);	// a new one is written down and told
 	std::vector<buddies::Buddy> ownBuddies();
+	void openStickers();
+	void stickerWish();	// what their page asks of the home screen
 	void useZone();
 	void openPicture(int picture = -1, int fresh = -1);
 	bool keepPicture();

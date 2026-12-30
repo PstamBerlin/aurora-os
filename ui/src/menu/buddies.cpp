@@ -687,6 +687,7 @@ void Buddies::drawTop(aurora::Canvas& c, const aurora::Status& s)
 			art->text(c, art->bold, "Rare move", 551, 203, 14, ON_ACCENT, 1);
 			art->text(c, art->heavy, RARES[rare].name, 551, 223, 20, ON_ACCENT, 1, 134);
 		}
+		if (at == List && stickers) stickers(c, *who);
 	}
 	else
 	{

@@ -169,11 +169,16 @@ static aurora::Picture readRaw(const std::string& file)
 
 Shell::Shell(System& sys, const std::string& assets, const std::vector<std::string>& folders)
 	: sys(sys), folders(folders), grid(assets), prefs(assets, true), net(sys, assets), card(sys, assets), blue(sys, assets), post(sys, assets),
-	  people(sys, assets), machines(assets), won(assets), player(sys, assets), chats(sys, assets), square(sys, assets), puzzle(assets), door(sys, assets), search(sys, assets), bar(sys, assets), live(assets),
+	  people(sys, assets), machines(assets), won(assets), album(sys, assets), player(sys, assets), chats(sys, assets), square(sys, assets), puzzle(assets), door(sys, assets), search(sys, assets), bar(sys, assets), live(assets),
 	  art(new aurora::Art(assets)), order(sys.card() + "/aurora-home.txt")
 {
 	search.card = [this](const aurora::Item& it, int size) { return grid.card(it, size); };
 	door.games = [this] { return grid.every(); };
+	album.photos = [this] { return player.photos(); };
+	album.photo = [this](int i, int w, int h) { return player.photoOf(i, w, h); };
+	people.stickers = [this](aurora::Canvas& c, const buddies::Buddy& who) { album.drawCard(c, who); };
+	grid.dressed = [this](const aurora::Stuck& s) { return album.dressed(s); };
+	grid.setStuck(album.stuck());
 	useZone();
 	lookAgain();
 	grid.setWallpaper(readRaw(wallpaperFile()), readRaw(lowerFile()));
@@ -238,6 +243,11 @@ void Shell::reload()
 	list.push_back(std::move(consoles));
 	medals.key = "@badges"; medals.title = "Achievements";
 	list.push_back(std::move(medals));
+	{
+		aurora::Item it;
+		it.key = "@stickers"; it.title = "Stickers";
+		list.push_back(std::move(it));
+	}
 	for (aurora::Item& w : Widgets::all()) list.push_back(std::move(w));
 	grid.setItems(std::move(list));
 	search.games(grid.every());
@@ -280,11 +290,13 @@ std::vector<Badge> Shell::lookForBadges(int people)
 		if (!have.count(b.id) && b.have >= b.need) { have[b.id] = dateOf(today); fresh.push_back(b.name); }
 		if (have.count(b.id)) b.date = have[b.id];
 	}
+	const std::vector<std::string> stuck = album.earn(all, days, today);
 	if (!fresh.empty())
 	{
 		sys.setEarned(have);
-		say(fresh.size() == 1 ? "New achievement: " + fresh[0] : std::to_string(fresh.size()) + " new achievements");
+		say((fresh.size() == 1 ? "New achievement: " + fresh[0] : std::to_string(fresh.size()) + " new achievements") + (stuck.empty() ? "" : stuck.size() == 1 ? ", and a sticker" : ", and stickers"));
 	}
+	else if (!stuck.empty()) say(stuck.size() == 1 ? "New sticker: " + stuck[0] : std::to_string(stuck.size()) + " new stickers");
 	countStreak();
 	return all;
 }
@@ -298,7 +310,7 @@ void Shell::countStreak()
 std::vector<std::string> Shell::apps() const
 {
 	std::vector<std::string> out = { "@widgets", "@power" };
-	for (const char* k : { "@consoles", "@buddies", "@friends", "@settings", "@plaza", "@files", "@mail", "@media", "@badges", "@find" }) if (grid.has(k)) out.push_back(k);
+	for (const char* k : { "@consoles", "@buddies", "@friends", "@settings", "@plaza", "@files", "@mail", "@media", "@badges", "@find", "@stickers" }) if (grid.has(k)) out.push_back(k);
 	return out;
 }
 
@@ -381,7 +393,7 @@ void Shell::openPower()
 // (a folder item is the home screen's "open folder": here that is Files)
 Do Shell::act(const aurora::Action& a)
 {
-	if (a.type == aurora::Action::Changed) grid.save(order);
+	if (a.type == aurora::Action::Changed) { album.keep(grid.stuck()); grid.save(order); }
 	if (a.type == aurora::Action::OpenFolder) { card.open(); at = Card; }
 	if (a.type != aurora::Action::Launch) return Do::Nothing;
 	if (a.key == "@widgets") { grid.pickWidgets(); player.photos(); return Do::Nothing; }
@@ -395,6 +407,7 @@ Do Shell::act(const aurora::Action& a)
 	if (a.key == "@settings") { openSettings(); return Do::Nothing; }
 	if (a.key == "@consoles") { openConsoles(); return Do::Nothing; }
 	if (a.key == "@badges") { won.open(lookForBadges((int)ownBuddies().size())); at = Badges; return Do::Nothing; }
+	if (a.key == "@stickers") { openStickers(); return Do::Nothing; }
 	if (a.key == "@files") { card.open(); at = Card; return Do::Nothing; }
 	if (a.key == "@power") { openPower(); return Do::Nothing; }
 	if (a.key == "@mail") { post.open(); at = Post; return Do::Nothing; }
@@ -405,6 +418,26 @@ Do Shell::act(const aurora::Action& a)
 	if (a.key == "@media") { player.open(ownBuddies()); at = Playing; return Do::Nothing; }
 	chosen = a.key;
 	return Do::Launch;
+}
+
+void Shell::openStickers()
+{
+	const std::vector<buddies::Buddy> own = ownBuddies();
+	lookForBadges((int)own.size());
+	notice.clear();	// (the page shows the new ones itself)
+	player.photos();
+	album.open(own);
+	at = Sticking;
+}
+
+void Shell::stickerWish()
+{
+	if (const std::string id = album.gone(); !id.empty()) act(grid.peel(id));
+	const Stickers::Wish w = album.wish();
+	if (!w.any) return;
+	at = Home;
+	if (w.what.empty()) { if (!grid.aim()) say("Nothing is stuck on here yet"); }
+	else if (!grid.stick(w.what, w.look)) say("The home screen is full of stickers: take one off first");
 }
 
 // the Plaza as it goes on, with the buttons there are now
@@ -570,7 +603,7 @@ Do Shell::select()
 {
 	notice.clear();
 	if (at == Find) at = Home;
-	else if (at == Home && !grid.moving() && !grid.choosing() && !grid.picking()) openFind(Finder::Typing);
+	else if (at == Home && !grid.sticking() && !grid.moving() && !grid.choosing() && !grid.picking()) openFind(Finder::Typing);
 	return Do::Nothing;
 }
 
@@ -600,6 +633,7 @@ Do Shell::key(Key k)
 	case Card: if (!card.key(k)) { reload(); at = Home; } break;
 	case Post: if (!post.key(k)) at = Home; break;
 	case Badges: if (!won.key(k)) at = Home; break;
+	case Sticking: if (!album.key(k)) at = Home; stickerWish(); break;
 	case People: if (!people.key(k)) { reload(); at = Home; } break;
 	case Playing: if (!player.key(k)) at = Home; break;
 	case Chats: if (!chats.key(k)) at = Home; break;
@@ -627,6 +661,7 @@ Do Shell::touchDown(float x, float y, double now)
 	if (at == Home) return act(grid.touchDown(x, y, now));
 	if (at == Settings) return change(prefs.touchDown(x, y));
 	if (at == Playing) player.touchDown(x, y);
+	if (at == Sticking) album.touchDown(x, y);
 	if (at == Chats) chats.touchDown(x, y);
 	if (at == Find) search.touchDown(x, y);
 	if (at == Power && rowAt(x, y) >= 0 && rowAt(x, y) != pick) { pick = rowAt(x, y); finger = false; }
@@ -639,6 +674,7 @@ Do Shell::touchMove(float x, float y, double now)
 	if (at == Home) return act(grid.touchMove(x, y, now));
 	if (at == Settings) return change(prefs.touchMove(x, y));
 	if (at == Playing) player.touchMove(x, y);
+	if (at == Sticking) album.touchMove(x, y);
 	if (at == Chats) chats.touchMove(x, y);
 	if (at == Find) search.touchMove(x, y);
 	return Do::Nothing;
@@ -658,6 +694,7 @@ Do Shell::touchUp(float x, float y, double now)
 	case Card: card.tap(x, y); break;
 	case Post: post.tap(x, y); break;
 	case Badges: if (!won.tap(x, y)) at = Home; break;
+	case Sticking: if (!album.touchUp(x, y)) at = Home; stickerWish(); break;
 	case People: people.tap(x, y); break;
 	case Square: square.tap(x, y); if (square.wantsPicture()) openPicture(); else if (square.wantsGate()) openGate(); break;
 	case Meeting: if (!door.tap(x, y)) leaveGate(); break;
@@ -693,6 +730,8 @@ bool Shell::tick(double now)
 	}
 	if (Gate::here(sys) && door.tick(now, at == Meeting)) changed = true;
 	if (grid.setNews("@plaza", door.news() && sys.visitorLight())) changed = true;
+	if (grid.setNews("@stickers", album.news())) changed = true;
+	if (at == Sticking && album.tick(now)) changed = true;
 	// (a new piece of the picture is shown as it arrives, and the gate is there again after it)
 	if (at == Meeting) if (const int came = door.brings(); came >= 0) { openPicture(door.picture(), came); changed = true; }
 	if (at == Find && search.tick(now)) changed = true;
@@ -773,6 +812,7 @@ void Shell::draw(aurora::Canvas& top, aurora::Canvas& bottom, const aurora::Stat
 	if (shown == Home) { showLast(); live.paint(grid, player, s, top.w, bottom.w); grid.drawTop(top, s); grid.drawBottom(bottom); }
 	if (shown == Systems) machines.draw(top, bottom, s);
 	if (shown == Badges) won.draw(top, bottom, s);
+	if (shown == Sticking) album.draw(top, bottom, s);
 	if (shown == Settings) { prefs.drawTop(top, s); prefs.drawBottom(bottom); }
 	if (shown == Network) net.draw(top, bottom, s);
 	if (at != People) people.stale();

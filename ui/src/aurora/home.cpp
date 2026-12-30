@@ -1,15 +1,18 @@
 #include "home.h"
+#include <algorithm>
 #include <atomic>
 #include <cctype>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <mutex>
 #include <thread>
 #include "banner.h"
 #include "draw.h"
+#include "sticker.h"
 
 namespace aurora {
 namespace {
@@ -156,7 +159,7 @@ private:
 	}
 };
 
-Home::Home(const std::string& assets) : art(new Art(assets)), fetch(new Fetch) {}
+Home::Home(const std::string& assets) : art(new Art(assets)), fetch(new Fetch), hand(new Hand) {}
 
 Home::~Home() = default;
 
@@ -168,6 +171,8 @@ const int ROWS_SHOWN = 6;	// what fits on the card; more folders scroll
 int firstRow(int chosen) { return std::max(0, chosen - ROWS_SHOWN + 1); }
 
 bool isFolder(const std::string& key) { return key.rfind("dir:", 0) == 0; }
+
+bool isSticker(const std::string& key) { return key.compare(0, 2, "s:") == 0; }
 
 const char* const GAP = "-";	// an empty place, in the saved layout
 
@@ -228,6 +233,8 @@ void Home::trim() { while (!list.empty() && list.back().key.empty()) list.pop_ba
 
 void Home::setItems(std::vector<Item> items)
 {
+	if (hand->on) putBack();
+	aimed = 0;
 	const Item* now = chosen();
 	const bool wasWide = sel < 0;
 	const std::string was = now ? now->key : "", open = inside;
@@ -237,6 +244,7 @@ void Home::setItems(std::vector<Item> items)
 	kinds.clear();
 	for (auto& i : items) if (i.widget) kinds.push_back(i);
 	pick = -1;
+	for (const Stuck& s : stickers) if (s.on.empty()) items.push_back(stickerTile(s));
 	std::vector<Item> root;
 	std::map<std::string, std::vector<Item>> in;
 	std::string dir;
@@ -710,7 +718,8 @@ int Home::columns() const
 	if (lay()) used = ((int)owners.size() + nrows - 1) / nrows;
 	else if (!list.empty()) used = slotOf((int)list.size() - 1) / nrows + 1;
 	if (wide()) used = std::max(used, 2);
-	return std::max(used + (carry ? 1 : 0), GRID[shape()].whole);
+	return std::max(used + (carry ? 1 : hand->on ? 2 : 0),	// (room to put it behind all the others)
+		 GRID[shape()].whole);
 }
 float Home::maxScroll() const { return (columns() - GRID[shape()].whole) * across(); }
 void Home::place(int slot, float& x, float& y) const
@@ -793,6 +802,7 @@ Action Home::open()
 {
 	const Item* it = chosen();
 	if (!it) return {};
+	if (isSticker(it->key)) { grab(atoi(it->key.c_str() + 2)); return {}; }
 	if (isFolder(it->key))
 	{
 		enter(it->title);
@@ -825,6 +835,16 @@ Action Home::size(int by)
 
 Action Home::key(Key k)
 {
+	if (hand->on)
+	{
+		const int did = hand->key(k);
+		// (at the edge the grid goes on under it)
+		if (k == Key::Left && hand->x < 40) goal = std::max(0.f, goal - across() / 3);
+		if (k == Key::Right && hand->x > W - 40) goal = std::min(maxScroll(), goal + across() / 3);
+		if (!live) scroll = goal;
+		return hands(did);
+	}
+	if (aimed) return aimKey(k);
 	if (list.empty() && !wide() && pick < 0 && k != Key::X) return {};
 	if (k == Key::X) onTool = -1;
 	if (ask >= 0)
@@ -917,12 +937,13 @@ Action Home::key(Key k)
 
 Action Home::touchDown(float x, float y, double now)
 {
+	if (hand->on) { down = true; hand->touchDown(x, y); return {}; }
 	down = true; dragged = false; hover = -1;
 	downX = lastX = fingerX = x; downY = fingerY = y; downAt = lastAt = now;
 	speed = 0;
 	{
 		float cx, cy;
-		sizing = !carry && corner(cx, cy) && std::fabs(x - cx) < 24 && std::fabs(y - cy) < 24;
+		sizing = !carry && !aimed && corner(cx, cy) && std::fabs(x - cx) < 24 && std::fabs(y - cy) < 24;
 		onTool = -1;
 		if (sizing) { place(slotOf(sel), pullX, pullY); downSlot = downTool = -1; goal = scroll; return {}; }
 	}
@@ -937,7 +958,16 @@ bool Home::tick(double now)
 	const float dt = clock < 0 ? 0 : (float)std::min(.05, std::max(0., now - clock));
 	clock = now;
 	bool more = false;
-	if (down && !dragged && !carry && ask < 0 && downSlot >= 0 && now - downAt >= .45)
+	if (down && !dragged && !carry && !hand->on && ask < 0 && pick < 0 && !sizing && !aimed && now - downAt >= .45)
+		if (const int id = stickerAt(downX, downY)) { grab(id); hand->follow(fingerX, fingerY); more = true; }
+	if (hand->on && live && hand->tick(dt)) more = true;
+	for (auto s = settling.begin(); s != settling.end();)
+	{
+		more = true;
+		s->second += dt;
+		if (s->second >= 1 || !live) s = settling.erase(s); else ++s;
+	}
+	if (down && !dragged && !carry && !hand->on && !aimed && ask < 0 && downSlot >= 0 && now - downAt >= .45)
 	{
 		const int i = indexAt(downSlot);
 		if (i >= 0 && i < (int)list.size() && !list[i].key.empty()) { select(i); from = sel; carry = true; hopFor = 0; more = true; }
@@ -1013,6 +1043,15 @@ Action Home::touchMove(float x, float y, double now)
 	if (!down) return {};
 	tick(now);
 	fingerX = x; fingerY = y;
+	if (hand->on)
+	{
+		// near an edge the grid goes on under it (not while its corner is pulled)
+		if (!hand->pulled() && x < 24) goal = std::max(0.f, goal - 10);
+		if (!hand->pulled() && x > W - 24) goal = std::min(maxScroll(), goal + 10);
+		if (!live) scroll = goal;
+		hand->touchMove(x, y);
+		return {};
+	}
 	if (std::fabs(x - downX) > 12 || std::fabs(y - downY) > 12) dragged = true;
 	if (ask >= 0)
 	{
@@ -1060,6 +1099,16 @@ Action Home::touchUp(float x, float y, double now)
 	if (!down) return {};
 	tick(now);
 	down = false;
+	if (hand->on) return hands(hand->touchUp(x, y));
+	if (aimed)
+	{
+		// a tap takes the one there, one beside them ends it
+		if (dragged) return {};
+		const int id = stickerAt(x, y);
+		aimed = 0;
+		if (id) grab(id);
+		return {};
+	}
 	if (sizing)
 	{
 		sizing = false;	// (only tapped: the next size)
@@ -1122,6 +1171,337 @@ Action Home::touchUp(float x, float y, double now)
 	// the first tap chooses, the next one starts it
 	if (i != sel) { select(i); return {}; }
 	return open();
+}
+
+// ---- stickers ----
+
+void Home::setStuck(std::vector<Stuck> all) { stickers = std::move(all); }
+
+bool Home::sticking() const { return hand->on || aimed; }
+
+Stuck* Home::stuckOf(int id)
+{
+	for (Stuck& s : stickers) if (s.id == id) return &s;
+	return nullptr;
+}
+
+Item Home::stickerTile(const Stuck& s) const
+{
+	Item it;
+	it.key = "s:" + std::to_string(s.id);
+	it.size = s.size > 1.35f ? 2 : 0;
+	const Dressed d = dressed ? dressed(s) : Dressed();
+	it.title = d.name; it.light = d.light; it.strong = d.strong;
+	it.verb = "Change";
+	return it;
+}
+
+bool Home::where(const Stuck& s, float& x, float& y) const
+{
+	const std::string key = s.on.empty() ? "s:" + std::to_string(s.id) : s.on;
+	const float size = GRID[shape()].size;
+	if (key == "@wide") { if (!wide()) return false; middle(-1, x, y); x += s.x * size; y += s.y * size; return true; }
+	for (int i = 0; i < (int)list.size(); i++)
+		if (list[i].key == key)
+		{
+			middle(i, x, y);
+			if (!s.on.empty()) { x += s.x * size; y += s.y * size; }
+			return true;
+		}
+	return false;
+}
+
+std::vector<int> Home::here() const
+{
+	std::vector<std::pair<float, int>> all;
+	float x, y;
+	for (const Stuck& s : stickers) if (where(s, x, y)) all.push_back({ x + y * .01f, s.id });
+	std::sort(all.begin(), all.end());
+	std::vector<int> out;
+	for (const auto& a : all) out.push_back(a.second);
+	return out;
+}
+
+int Home::stickerAt(float x, float y) const
+{
+	// (the last one lies on top. While one is chosen those with a place of their own count too: else that is a tile)
+	for (size_t i = stickers.size(); i-- > 0;)
+	{
+		const Stuck& s = stickers[i];
+		float cx, cy;
+		if ((s.on.empty() && !aimed) || !where(s, cx, cy)) continue;
+		if (std::hypot(x - cx, y - cy) < std::max(20.f, s.size * GRID[shape()].size * .44f)) return s.id;
+	}
+	return 0;
+}
+
+bool Home::freeAt(int slot) const
+{
+	if (slot < 0) return false;
+	const int i = indexAt(slot);
+	return i >= (int)list.size() || (i >= 0 && list[i].key.empty());
+}
+
+// Near the middle of a free place it goes there. One of more than a place and a third takes two by two
+int Home::landing(bool& big) const
+{
+	big = false;
+	if (!inside.empty()) return -1;
+	const float size = GRID[shape()].size;
+	if (hand->size > size * 2.6f) return -1;
+	big = nrows > 1 && hand->size > size * 1.35f;
+	const int slot = big ? hit(hand->x - across() / 2, hand->y - down_() / 2) : hit(hand->x, hand->y);
+	if (slot < 0 || (big && slot % nrows + 1 >= nrows)) return -1;
+	float x, y;
+	place(slot, x, y);
+	x += (big ? size + across() : size) / 2; y += (big ? size + down_() : size) / 2;
+	if (std::fabs(x - hand->x) > size * .34f || std::fabs(y - hand->y) > size * .34f) return -1;
+	if (!freeAt(slot) || (big && !(freeAt(slot + 1) && freeAt(slot + nrows) && freeAt(slot + nrows + 1)))) return -1;
+	return slot;
+}
+
+// the empty places it takes up are its own now, so that nothing else has to move
+void Home::toPlace(int slot, bool big, const Stuck& s)
+{
+	const int i = indexAt(slot);
+	std::vector<int> others;
+	if (big) for (int k : { slot + 1, slot + nrows, slot + nrows + 1 }) if (indexAt(k) < (int)list.size()) others.push_back(indexAt(k));
+	if (i >= (int)list.size()) list.resize((size_t)i + 1);
+	list[(size_t)i] = stickerTile(s);
+	std::sort(others.rbegin(), others.rend());
+	for (int k : others) list.erase(list.begin() + k);
+}
+
+// and the other way round: they are empty again
+void Home::fromPlace(int i)
+{
+	const int slot = slotOf(i);
+	const bool big = spanY(i) == 2;
+	list[(size_t)i] = Item();
+	if (big) for (int k : { slot + 1, slot + nrows, slot + nrows + 1 })
+	{
+		const int at = indexAt(k);
+		if (at >= 0 && at < (int)list.size()) list.insert(list.begin() + at, Item());
+	}
+}
+
+bool Home::stick(const std::string& what, int look)
+{
+	if (hand->on) putBack();
+	aimed = 0;
+	// (one whose game is gone waits for it to come back, but not when there is no room left)
+	for (size_t i = 0; (int)stickers.size() >= STICKERS && i < stickers.size();)
+	{
+		const std::string& on = stickers[i].on;
+		bool there = on.empty() || on == "@wide";
+		for (const auto* v : { &list, &outer }) for (const Item& it : *v) there = there || it.key == on;
+		for (const auto& d : dirs) for (const Item& it : d.second) there = there || it.key == on;
+		if (there) i++; else stickers.erase(stickers.begin() + i);
+	}
+	if ((int)stickers.size() >= STICKERS) return false;
+	if (carry) drop();
+	pick = ask = -1; onTool = -1;
+	Stuck s;
+	s.what = what; s.look = look;
+	cameFrom = -1;
+	hand->take(s, W / 2, (BAR + H) / 2, GRID[shape()].size * (nrows == 1 ? .6f : 1), true);
+	return true;
+}
+
+bool Home::aim()
+{
+	const std::vector<int> all = here();
+	if (carry) drop();
+	pick = ask = -1; onTool = -1;
+	if (all.empty()) return false;
+	aimed = all[0];
+	float x, y;
+	for (int id : all) if (where(*stuckOf(id), x, y) && x > 0 && x < W) { aimed = id; break; }
+	return true;
+}
+
+void Home::grab(int id)
+{
+	const Stuck* s = stuckOf(id);
+	float x, y;
+	if (!s || !where(*s, x, y)) return;
+	const Stuck it = *s;
+	aimed = 0;
+	cameFrom = -1;
+	if (it.on.empty())
+		for (int i = 0; i < (int)list.size(); i++)
+			if (list[i].key == "s:" + std::to_string(id)) { cameFrom = slotOf(i); fromPlace(i); tiles.erase("s:" + std::to_string(id)); break; }
+	hand->take(it, x, y, it.size * GRID[shape()].size, false);
+	hopFor = 9;
+}
+
+void Home::putBack()
+{
+	hand->on = false;
+	if (hand->fresh) return;
+	const Stuck* s = stuckOf(hand->s.id);
+	if (s && cameFrom >= 0) toPlace(cameFrom, s->size > 1.35f && nrows > 1, *s);
+	trim();
+	if (sel >= (int)list.size()) sel = std::max(wide() ? -1 : 0, (int)list.size() - 1);
+}
+
+Action Home::letGo()
+{
+	Stuck s = hand->s;
+	const float size = GRID[shape()].size;
+	bool big;
+	const int slot = landing(big);
+	s.turn = hand->turn;
+	s.size = hand->size / size;
+	int near = -2;
+	if (slot < 0)
+	{
+		// the tile it is on, or else the nearest one
+		float best = 1e9f;
+		for (int i = wide() ? -1 : 0; i < (int)list.size(); i++)
+		{
+			if (i >= 0 && (list[i].key.empty() || isSticker(list[i].key))) continue;
+			float x, y;
+			middle(i, x, y);
+			const float w = tileW(i) / 2, h = tileH(i) / 2;
+			const float far = std::hypot(std::max(0.f, std::fabs(hand->x - x) - w), std::max(0.f, std::fabs(hand->y - y) - h)) + .01f * std::hypot(hand->x - x, hand->y - y);
+			if (far < best) { best = far; near = i; }
+		}
+		if (near == -2) return {};	// (nothing to be on: it stays in the hand)
+		float x, y;
+		middle(near, x, y);
+		s.on = near < 0 ? "@wide" : list[near].key;
+		s.x = (hand->x - x) / size; s.y = (hand->y - y) / size;
+	}
+	else { s.on.clear(); s.x = s.y = 0; s.size = big ? 2 : 1; }
+	hand->on = false;
+	if (!s.id) for (const Stuck& o : stickers) s.id = std::max(s.id, o.id);
+	if (hand->fresh) s.id++;
+	// (it is the last one now: on top of the others)
+	stickers.erase(std::remove_if(stickers.begin(), stickers.end(), [&](const Stuck& o) { return o.id == s.id; }), stickers.end());
+	stickers.push_back(s);
+	tiles.erase("s:" + std::to_string(s.id));
+	if (slot >= 0) { toPlace(slot, big, s); choose("s:" + std::to_string(s.id)); hopFor = 0; }
+	trim();
+	if (sel >= (int)list.size()) sel = std::max(wide() ? -1 : 0, (int)list.size() - 1);
+	if (live) settling[s.id] = 0;
+	modelFor.clear(); skyFor.clear();	// (it may look different now)
+	return { Action::Changed, "" };
+}
+
+Action Home::takeOff()
+{
+	hand->on = false;
+	const int id = hand->s.id;
+	if (!hand->fresh) stickers.erase(std::remove_if(stickers.begin(), stickers.end(), [&](const Stuck& o) { return o.id == id; }), stickers.end());
+	trim();
+	if (sel >= (int)list.size()) sel = std::max(wide() ? -1 : 0, (int)list.size() - 1);
+	return { Action::Changed, "" };
+}
+
+Action Home::hands(int did)
+{
+	if (did == Hand::Nothing) return {};
+	Action a;
+	if (did == Hand::Done) a = letGo();
+	if (did == Hand::Off) a = takeOff();
+	if (did == Hand::Back) putBack();
+	// (the free columns behind the last tile are gone again)
+	goal = std::min(goal, maxScroll());
+	if (!live) scroll = goal;
+	return a;
+}
+
+Action Home::aimKey(Key k)
+{
+	const std::vector<int> all = here();
+	int at = 0;
+	for (int i = 0; i < (int)all.size(); i++) if (all[i] == aimed) at = i;
+	if (k == Key::B || all.empty()) { aimed = 0; return {}; }
+	if (k == Key::A) { grab(aimed); return {}; }
+	if (k == Key::X)
+	{
+		grab(aimed);
+		const Action a = takeOff();
+		const std::vector<int> left = here();
+		aimed = left.empty() ? 0 : left[std::min(at, (int)left.size() - 1)];
+		return a;
+	}
+	if (k == Key::Left || k == Key::Up) at = (at + (int)all.size() - 1) % (int)all.size();
+	if (k == Key::Right || k == Key::Down) at = (at + 1) % (int)all.size();
+	aimed = all[at];
+	// the grid goes where it is
+	float x, y;
+	if (where(*stuckOf(aimed), x, y) && (x < 60 || x > W - 60)) goal = std::max(0.f, std::min(maxScroll(), scroll + x - W / 2));
+	if (!live) scroll = goal;
+	return {};
+}
+
+Action Home::peel(const std::string& what)
+{
+	if (hand->on) putBack();
+	aimed = 0;
+	bool any = false;
+	for (size_t i = 0; i < stickers.size();)
+	{
+		if (stickers[i].what != what) { i++; continue; }
+		const std::string key = "s:" + std::to_string(stickers[i].id);
+		for (auto* v : { &list, &outer }) for (Item& it : *v) if (it.key == key) it = Item();
+		tiles.erase(key);
+		stickers.erase(stickers.begin() + i);
+		any = true;
+	}
+	trim();
+	if (sel >= (int)list.size()) sel = std::max(wide() ? -1 : 0, (int)list.size() - 1);
+	return { any ? Action::Changed : Action::None, "" };
+}
+
+void Home::drawStuck(Canvas& c, const std::string& on)
+{
+	const float k = c.w / W, size = GRID[shape()].size * k;
+	if (lying.size() > stickers.size() + 8) lying.clear();	// (some were taken off)
+	for (const Stuck& s : stickers)
+	{
+		if ((hand->on && s.id == hand->s.id) || !dressed) continue;
+		const bool own = s.on.empty();
+		const std::string key = own ? "s:" + std::to_string(s.id) : s.on;
+		if (on.empty() ? carry && sel >= 0 && sel < (int)list.size() && key == list[sel].key : key != on) continue;
+		const auto spot = spots.find(key);
+		const auto since = settling.find(s.id);
+		if (spot == spots.end()) continue;
+		const Dressed d = dressed(s);
+		if (!d.pic) continue;
+		// (one with a place of its own is drawn with the tiles, unless it has foil on it)
+		if (own && !d.rare) continue;
+		const Wobble w = wobble(since == settling.end() ? 9 : since->second);
+		const Spot& p = spot->second;
+		const float x = p.x + s.x * size * p.sx, y = p.y + s.y * size * p.sy;
+		const float wide_ = own ? 1.04f * (s.size > 1.35f && nrows > 1 ? size + std::min(across(), down_()) * k : size) : s.size * size;
+		const float foil = d.rare ? Hand::foilAt(x / k, y / k) : -1, sx = p.sx * w.sx, sy = p.sy * w.sy;
+		if (std::fabs(sx - 1) < .004f && std::fabs(sy - 1) < .004f && std::fabs(w.turn) < .004f)
+		{
+			Lying& l = lying[s.id];
+			if (l.pic.lock() != d.pic || l.wide != wide_ || l.turn != s.turn) l = { d.pic, wide_, s.turn, std::make_shared<Sprite>(turned(*d.pic, wide_ * STICKER_ROOM, s.turn)) };
+			aurora::lay(c, *l.sprite, x, y, wide_ * STICKER_ROOM, foil);
+		}
+		else stamp(c, *d.pic, x, y, wide_ * STICKER_ROOM, s.turn + (own ? 0 : w.turn), sx, sy, 1, foil);
+	}
+}
+
+void Home::drawHand(Canvas& c)
+{
+	Pen p(c);
+	if (hand->on)
+	{
+		if (dressed) hand->draw(c, dressed(hand->s));
+		hand->bar(c, *art);
+		return;
+	}
+	const Stuck* s = stuckOf(aimed);
+	float x, y;
+	if (!s || !where(*s, x, y)) return;
+	const float r = std::max(26.f, (s->on.empty() ? GRID[shape()].size * (s->size > 1.35f ? 2 : 1) : s->size * GRID[shape()].size) * .56f);
+	p.box(x - r, y - r, 2 * r, 2 * r, r, 0, 5, ACCENT);
 }
 
 // ---- drawing ----
@@ -1292,6 +1672,21 @@ void Home::colors(const Item& it, uint32_t& a, uint32_t& b)
 	colorsOf(it.icon, it.key, a, b);
 }
 
+// a sticker as a sprite of its own, w pixels wide in the middle of it: drawn on black and on white, and what differs shows
+// through (stamp only draws on what is solid)
+static void flat(Sprite& out, const Layers& of, float w, float turn)
+{
+	Canvas black(out.w, out.h), white(out.w, out.h);
+	std::fill(white.px.begin(), white.px.end(), 0xffffffffu);
+	for (Canvas* c : { &black, &white }) stamp(*c, of, out.w / 2.f, out.h / 2.f, w, turn);
+	for (size_t i = 0; i < out.px.size(); i++)
+	{
+		const uint32_t b = black.px[i], through = (white.px[i] >> 8 & 255) - std::min(white.px[i] >> 8 & 255, b >> 8 & 255), o = 255 - through;
+		auto one = [&](int sh) { return std::min(o, b >> sh & 255) << sh; };
+		out.px[i] = o << 24 | one(16) | one(8) | one(0);
+	}
+}
+
 const Sprite& Home::tile(const Item& it, float s)
 {
 	auto have = tiles.find(it.key);
@@ -1306,6 +1701,16 @@ const Sprite& Home::tile(const Item& it, float s)
 		Sprite in = have_ != faces.end() && have_->second.w == fw && have_->second.h == fh ? have_->second : Sprite(fw, fh);
 		roundOff(in, px * .83f * .18f);
 		return tiles[it.key] = makeTile(in, it.light, it.strong, tw, th, s, line ? px * 3 / 8 : px);
+	}
+	if (isSticker(it.key))	// itself, with no tile under it
+	{
+		const Stuck* s_ = stuckOf(atoi(it.key.c_str() + 2));
+		const Dressed d = s_ && dressed ? dressed(*s_) : Dressed();
+		const int w = std::min((int)((GRID[shape()].size + (it.size ? across() : 0)) * s), (int)((GRID[shape()].size + (it.size && nrows > 1 ? down_() : 0)) * s));
+		const int tw = (int)((GRID[shape()].size + (it.size ? across() : 0)) * s + .5f), th = (int)((GRID[shape()].size + (it.size && nrows > 1 ? down_() : 0)) * s + .5f);
+		Sprite out(tw + 2 * m, th + 2 * m);
+		if (d.pic && !d.rare) flat(out, *d.pic, w * 1.04f * STICKER_ROOM, s_->turn);	// (the foil runs: drawStuck does those)
+		return tiles[it.key] = std::move(out);
 	}
 	const std::string model = modelOf(it);
 	if (model == "files" && !line)	// a sticker, with no tile under it
@@ -1406,6 +1811,14 @@ Sprite Home::toy(const Item& it, int size)
 		roundOff(inner, 34 * k);
 		return makeTile(inner, a, b, (int)(452 * k), (int)(270 * k), k);
 	}
+	if (isSticker(it.key))
+	{
+		const Stuck* s = stuckOf(atoi(it.key.c_str() + 2));
+		const Dressed d = s && dressed ? dressed(*s) : Dressed();
+		Sprite out(size, size);
+		if (d.pic) flat(out, *d.pic, size * .95f, 0);
+		return out;
+	}
 	const std::string m = modelOf(it);
 	if (it.key == "@buddies" && !it.icon.empty()) return resized(it.icon, size, size);	// (your own one, as on its tile)
 	if (!m.empty() && !picture(m).empty()) return resized(picture(m), size, size);
@@ -1458,6 +1871,8 @@ namespace {
 std::string note(const Item& it, int games)
 {
 	if (it.widget) return it.about;
+	if (isSticker(it.key)) return "One of your stickers";
+	if (it.key == "@stickers") return "Yours to stick anywhere";
 	if (it.key == "@settings") return "Sound, Wi-Fi and looks";
 	if (it.key == "@files") return "Everything on your card";
 	if (it.key == "@buddies") return "Make people for your games";
@@ -1486,7 +1901,7 @@ void Home::drawTop(Canvas& c, const Status& s)
 	// dark there is a light behind them)
 	const bool own = it && it->key == scene && it->backdrop.empty() && fetch->shown, dark = (INK >> 8 & 255) > 128;
 	const std::string want = std::to_string(c.w) + lookStamp() + "|" + (it ? it->key : "-") + "|" + std::to_string(it ? it->seconds : 0) + "|" + s.date + s.clock + std::to_string(s.battery) +
-		(s.charging ? "+" : "") + std::to_string(s.wifi) + "s" + std::to_string(s.streak) + (carry ? "c" : "") + (rested ? "r" : "") + (ask >= 0 ? "a" : "") + inside + (pick >= 0 ? has(it->key) ? "p-" : "p+" : "") + (it ? it->verb + it->about : "") + (own && dark ? "g" : "");
+		(s.charging ? "+" : "") + std::to_string(s.wifi) + "s" + std::to_string(s.streak) + (carry ? "c" : "") + (rested ? "r" : "") + (ask >= 0 ? "a" : "") + inside + (pick >= 0 ? has(it->key) ? "p-" : "p+" : "") + (it ? it->verb + it->about : "") + (own && dark ? "g" : "") + (hand->on ? hand->fresh ? "hf" : "h" : aimed ? "i" : "");
 	if (want != skyFor || !sky)
 	{
 		skyFor = want;
@@ -1517,7 +1932,9 @@ void Home::drawTop(Canvas& c, const Status& s)
 		art->status(*sky, s);
 		// (the other buttons only after a while on one tile: going through them, a name and a picture are enough)
 		std::string help;
-		if (ask >= 0) help = "B Back  A Choose";
+		if (hand->on) help = std::string(hand->fresh ? "B Not now" : "B Put back") + "  L R Turn  X Size  Y Look  A Stick on";
+		else if (aimed) help = "B Done  X Take off  A Move";
+		else if (ask >= 0) help = "B Back  A Choose";
 		else if (pick >= 0) help = std::string("B Done  <> Size  A ") + (has(it->key) ? "Take off" : "Put on");
 		else if (carry) help = std::string("B Cancel  A Drop") + (it && it->widget ? "  X Size" : "");
 		else if (it)
@@ -1528,7 +1945,7 @@ void Home::drawTop(Canvas& c, const Status& s)
 			help += "A " + (it->verb.empty() ? std::string("Open") : it->verb);
 		}
 		const float right = art->hints(*sky, help, 20) - 16;
-		if (it)
+		if (it && !hand->on && !aimed)
 		{
 			const std::string line = note(*it, isFolder(it->key) ? count(it->title) : 0);
 			const bool game = !it->system.empty() && it->key[0] != '@';
@@ -1614,7 +2031,7 @@ void Home::bubble(Canvas& c)
 	if (line) return;	// (its name stands over it)
 	const bool small = nrows > 2;
 	const Item* it = chosen();
-	if (!it || carry || down || (small && (!live || hopFor > 1.9f))) return;
+	if (!it || carry || down || hand->on || aimed || (small && (!live || hopFor > 1.9f))) return;
 	const float o = small ? std::min(1.f, (1.9f - hopFor) / .25f) : 1, k = c.w / W;
 	const float size = small ? 21 : 25, w = small ? art->width(art->heavy, it->title, (int)(size * k + .5f)) / k + 40 : 500;
 	float x, y;
@@ -1760,6 +2177,9 @@ void Home::drawBottom(Canvas& c)
 		}
 	}
 	c.px = low->px;
+	spots.clear();
+	bool big = false;
+	const int land = hand->on ? landing(big) : -1;
 	if (line) drawLine(c);
 	else if (downTool >= 0 && down)
 		p.box(downTool == 0 ? 8 : downTool == 1 ? SIZE_X + 4 : downTool == 2 ? (SIZE_X + W) / 2 + 2 : (HOME_W + SIZE_X - TOOL_W * tools.size()) / 2 + TOOL_W * (downTool - 10) + 6, 3,
@@ -1784,10 +2204,12 @@ void Home::drawBottom(Canvas& c)
 				const float hop = sel < 0 && hopFor < .6f ? .94f + .06f * spring(hopFor / .6f) : down && !dragged && indexAt(std::max(0, downSlot)) < 0 && downSlot >= 0 ? .97f : 1;
 				if (hop == 1) blit(c, t, (int)(x * s) - m, (int)(y * s) - m);
 				else blit(c, t, (int)(x * s) - m + t.w / 2.f, (int)(y * s) - m + t.h / 2.f, hop, hop);
+				spots["@wide"] = { (int)(x * s) - m + t.w / 2.f, (int)(y * s) - m + t.h / 2.f, hop, hop };
 				continue;
 			}
 			const bool there = i < (int)list.size() && !list[i].key.empty();
-			if (!there && !carry) continue;	// (an empty place is only drawn while there is something to put in it)
+			const bool lands = land >= 0 && !there && (slot == land || (big && (slot == land + 1 || slot == land + nrows || slot == land + nrows + 1)));
+			if (!there && !carry && !lands) continue;	// (an empty place is only drawn while there is something to put in it)
 			if (!there || (carry && i == sel)) {
 				const int ew = there ? (int)(tileW(i) * s + .5f) : (int)px, eh = there ? (int)(tileH(i) * s + .5f) : (int)px;
 				const std::string name = "@slot" + std::to_string(ew) + "x" + std::to_string(eh);
@@ -1811,6 +2233,7 @@ void Home::drawBottom(Canvas& c)
 			if (down && !dragged && !carry && downSlot >= 0 && i == indexAt(downSlot)) { sx = 1.04f; sy = .92f; }
 			if (sx == 1 && sy == 1) blit(c, t, (int)(x * s) - m, (int)(y * s) - m);
 			else blit(c, t, (int)(x * s) - m + t.w / 2.f, (int)(y * s) - m + t.h / 2.f, sx, sy);
+			spots[list[i].key] = { (int)(x * s) - m + t.w / 2.f, (int)(y * s) - m + t.h / 2.f, sx, sy };
 			if (news.count(list[i].key))
 			{
 				auto star = tiles.find("@news");
@@ -1818,6 +2241,7 @@ void Home::drawBottom(Canvas& c)
 				blit(c, star->second, (int)((x + tileW(i) - 13) * s) - star->second.w / 2, (int)((y + 13) * s) - star->second.h / 2);
 			}
 		}
+	drawStuck(c, "");
 	// the ring, and the tile in hand: under the finger, or lifted a little with the buttons
 	{
 		float x, y;
@@ -1826,9 +2250,9 @@ void Home::drawBottom(Canvas& c)
 		const std::string name = "@ring" + std::to_string(w) + "x" + std::to_string(h);
 		auto ring = tiles.find(name);
 		if (ring == tiles.end()) ring = tiles.emplace(name, makeRing(w, h, s, line ? (int)(px * .33f) : (int)px)).first;
-		if (sel >= -(int)wide() && (chosen() || carry) && onTool < 0) blit(c, ring->second, (int)(x * s) - (ring->second.w - w) / 2, (int)(y * s) - (ring->second.h - h) / 2);
+		if (sel >= -(int)wide() && (chosen() || carry) && onTool < 0 && !hand->on && !aimed) blit(c, ring->second, (int)(x * s) - (ring->second.w - w) / 2, (int)(y * s) - (ring->second.h - h) / 2);
 		float cx, cy;
-		if (!carry && corner(cx, cy))	// (something to pull at)
+		if (!carry && !hand->on && !aimed && corner(cx, cy))	// (something to pull at)
 		{
 			const float r = sizing ? 15 : 12;
 			const uint32_t pull = lookStamp().back() == '#' ? 0xff7a57e0 : mix(ACCENT, 0xff000000, lookName() == "-night" || lookName() == "-cozy" ? .4f : 0);
@@ -1840,10 +2264,13 @@ void Home::drawBottom(Canvas& c)
 		{
 			const Sprite& t = tile(list[sel], s);
 			const float up = 1 + .1f * spring(hopFor / .5f);
-			if (down) blit(c, t, fingerX * s, fingerY * s, up, up, .93f);
-			else blit(c, t, (x + tileW(sel) / 2) * s, (y + tileH(sel) / 2 - 6) * s, up, up, .96f);
+			const float tx = (down ? fingerX : x + tileW(sel) / 2) * s, ty = (down ? fingerY : y + tileH(sel) / 2 - 6) * s;
+			blit(c, t, tx, ty, up, up, down ? .93f : .96f);
+			spots[list[sel].key] = { tx, ty, up, up };
+			drawStuck(c, list[sel].key);
 		}
 	}
+	if (hand->on || aimed) { drawHand(c); return; }
 	if (pick < 0) bubble(c);
 	if (pick >= 0)
 	{
