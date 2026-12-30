@@ -85,7 +85,7 @@ static struct {
 	double poweroff_after_min;	/* asleep this long on the battery: the game saved, then a clean shutdown (0: never) */
 	double message_min;		/* asleep: wake this often to fetch friends' messages (0: never) */
 	int recorder;			/* the flight recorder (Developer options): everything bananad sees, written to banana/logs/sessions */
-} cfg = { "auto", 5, 8, 10, 1, 2000, 3, "deep", 128, 20, 5, 1, 4, 5, 2, 30, 12, 0, 15, 0 };
+} cfg = { "auto", 5, 8, 10, 1, 2000, 3, "deep", 128, 20, 5, 1, 1, 4, 5, 2, 30, 12, 0, 15, 0 };
 
 static int devfd[MAXDEV], ndev;
 static void leds_update(void);
